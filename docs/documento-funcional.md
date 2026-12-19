@@ -1,6 +1,6 @@
 # Documento funcional de Marcador
 
-Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.3.0** (19 dic 2026).
+Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.3.1** (19 dic 2026).
 
 Las capturas están en [`capturas/`](capturas/). Los equipos, nombres y el vídeo que aparecen en ellas son inventados.
 
