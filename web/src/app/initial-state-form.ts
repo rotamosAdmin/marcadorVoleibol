@@ -3,6 +3,7 @@ import { numberInput, readNumber, row, segmented, segmentedRow } from '../compon
 import type { InitialState, Score, TeamId } from '../domain/project';
 import { isFriendly, MAX_FRIENDLY_SETS } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
+import { createPreviousSetsFields } from './previous-sets-fields';
 import { checkSets, SET_NUMBER_KEY, scoreKey } from './sets-check';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
@@ -61,73 +62,12 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
       };
     };
 
-    /** Una sola fila: la etiqueta y, a su derecha, los puntos de los dos equipos. */
-    const scorePair = (label: string, group: string, value: Score | undefined) => {
-      const inputs = {
-        A: numberInput(value?.A, 0),
-        B: numberInput(value?.B, 0),
-      };
-      for (const team of TEAMS) {
-        fields.set(scoreKey(group, team), inputs[team]);
-        inputs[team].ariaLabel = `${label}, ${teams[team].name}`;
-      }
-      return {
-        node: element(
-          'div',
-          { className: 'ios-row' },
-          element('span', { className: 'ios-row__label' }, label),
-          element(
-            'span',
-            { className: 'score-pair' },
-            inputs.A,
-            element('span', { ariaHidden: 'true' }, '–'),
-            inputs.B,
-          ),
-        ),
-        read: (): Score => ({
-          A: readNumber(inputs.A),
-          B: readNumber(inputs.B),
-        }),
-      };
-    };
-
     // Un amistoso no tiene un último set: el número se escribe, de 1 a 99.
     const setNumber = isFriendly(rules.bestOf) ? freeSetNumber() : officialSetNumber();
     if (setNumber.input) fields.set(SET_NUMBER_KEY, setNumber.input);
 
-    const previousKind = segmented(
-      'Sets anteriores',
-      'previous',
-      [
-        ['results', 'Con sus resultados'],
-        ['won', 'Solo cuántos ganó cada equipo'],
-      ],
-      previousSets.kind,
-    );
-    // Una fila por set, creadas al hacer falta: en un amistoso puede haber hasta 98.
-    const results: ReturnType<typeof scorePair>[] = [];
-    const resultsHost = element('div', { className: 'sets-results' });
-    const showResultRows = (count: number) => {
-      while (results.length < count) {
-        const index = results.length;
-        const score = previousSets.kind === 'results' ? previousSets.results[index] : undefined;
-        const result = scorePair(`Set ${index + 1}`, `results.${index}`, score);
-        results.push(result);
-        resultsHost.append(result.node);
-      }
-    };
-    const won = scorePair('Sets ganados', 'won', previousSets.kind === 'won' ? previousSets.won : undefined);
-    const previousRows = [
-      heading('Sets anteriores'),
-      segmentedRow('Cómo se indican', previousKind),
-      element(
-        'div',
-        { className: 'ios-row score-caption', ariaHidden: 'true' },
-        `${teams.A.name} – ${teams.B.name}`,
-      ),
-      resultsHost,
-      won.node,
-    ];
+    const previous = createPreviousSetsFields(teams, previousSets, fields);
+    const previousHeading = heading('Sets anteriores');
 
     const score = scoreInputs('Marcador inicial', 'score', initialState.score);
     const timeouts = scoreInputs('Tiempos muertos ya pedidos', 'timeouts', initialState.timeouts, true);
@@ -140,11 +80,8 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
 
     const showVisibleFields = () => {
       const played = setNumber.played();
-      showResultRows(played);
-      previousRows.forEach((node) => (node.hidden = played === 0));
-      const asResults = previousKind.value === 'results';
-      results.forEach((result, index) => (result.node.hidden = !asResults || index >= played));
-      won.node.hidden = asResults;
+      previousHeading.hidden = played === 0;
+      previous.show(played);
     };
 
     /** Lo que hay escrito. Un campo vacío es `NaN`. */
@@ -152,13 +89,7 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
       const number = setNumber.read();
       return {
         setNumber: number,
-        previousSets:
-          previousKind.value === 'won' && number > 1
-            ? { kind: 'won', won: won.read() }
-            : {
-                kind: 'results',
-                results: results.slice(0, setNumber.played()).map((r) => r.read()),
-              },
+        previousSets: previous.read(number, setNumber.played()),
         score: score.read(),
         timeouts: timeouts.read(),
         serving: store.state.project!.initialState.serving,
@@ -205,7 +136,8 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
         setNumber.node,
         ...score.nodes,
         ...timeouts.nodes,
-        ...previousRows,
+        previousHeading,
+        ...previous.nodes,
         errors,
       ),
     );

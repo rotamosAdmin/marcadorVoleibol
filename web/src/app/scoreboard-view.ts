@@ -24,6 +24,7 @@ import {
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import { createInitialStateForm } from './initial-state-form';
+import { createPreviousSetsCorrection } from './previous-sets-correction';
 import {
   beforeFirstSet,
   headStartMismatch,
@@ -281,6 +282,8 @@ export function createScoreboardView(
     ),
   );
 
+  const previousSetsCorrection = createPreviousSetsCorrection(store);
+
   // --- Inicio de set ---
 
   let proposal: SetStart | null = null;
@@ -499,7 +502,7 @@ export function createScoreboardView(
     correctionDetails.hidden = !set || closed;
 
     showProposal(next);
-
+    previousSetsCorrection.sync();
   };
 
   const showShortcuts = () => {
@@ -589,6 +592,7 @@ export function createScoreboardView(
     desk,
     startCard,
     correctionDetails,
+    previousSetsCorrection.node,
     settings,
   );
 

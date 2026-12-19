@@ -304,8 +304,8 @@
   font-size: 0.9375rem;
 }
 
-/* El estado inicial, antes del primer set: un recuadro de filas bajo los botones. */
-.set-start .initial-state > .ios-list > .error > span {
+/* El estado inicial, antes del primer set: un recuadro de filas bajo los botones; igual en «Corregir los sets anteriores». */
+.initial-state > .ios-list > .error > span {
   display: block;
 }
 

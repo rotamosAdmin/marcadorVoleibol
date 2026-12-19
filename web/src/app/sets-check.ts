@@ -1,4 +1,5 @@
-import type { BestOf, InitialState, MatchRules, Score, TeamId } from '../domain/project';
+import { previousSetsProblem, type MatchLog } from '../domain/match-state';
+import type { BestOf, InitialState, MatchRules, PreviousSets, Score, TeamId } from '../domain/project';
 import { validateInitialState, validateSetRules } from '../domain/volleyball-rules';
 
 export const EMPTY_FIELDS = 'Completa con números todos los campos.';
@@ -67,6 +68,17 @@ export function checkSets(setup: { rules: MatchRules; initialState: InitialState
   const startMessages =
     rulesProblems.messages.length > 0 ? [] : validateInitialState(rules, initialState);
   return { rules: rulesProblems, start: { messages: startMessages, fields: [] } };
+}
+
+/**
+ * Por qué no se pueden guardar esos sets anteriores con la anotación empezada (D4): primero lo mismo que
+ * antes del primer set y, si vale, que no termine el partido antes de un set ya anotado.
+ */
+export function checkPreviousSetsCorrection(log: MatchLog, previousSets: PreviousSets): Problems {
+  const { start } = checkSets({ rules: log.rules, initialState: { ...log.initialState, previousSets } });
+  if (start.messages.length > 0) return start;
+  const problem = previousSetsProblem(log, previousSets);
+  return { messages: problem ? [problem] : [], fields: [] };
 }
 
 /** El texto discreto bajo «Según reglas oficiales» (D3). */
