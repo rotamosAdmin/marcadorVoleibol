@@ -965,17 +965,24 @@ describe('fin del partido', () => {
     const sized = (svg: string) =>
       [...svg.matchAll(/<text [^>]*font-size="([^"]*)"[^>]*>([^<]*)</g)].map(([, size, text]) => `${text}@${size}`);
 
-    it.each([true, false])('con los sets visibles (%s) salen los sets y el letrero', (setsWon) => {
-      const { svg } = at('A', { visible: { setsWon } });
-      expect(texts(svg)).toEqual(
-        layout === 'horizontal'
-          ? ['Alfa', '3', '21', '19', '1', 'Beta', 'FIN DEL PARTIDO']
-          : ['Alfa', '3', '21', 'Beta', '1', '19', 'FIN DEL PARTIDO'],
-      );
-    });
+    it.each([true, false])(
+      'con los sets visibles (%s) salen los sets, los resultados de todos los sets y el letrero',
+      (setsWon) => {
+        const { svg } = at('A', { visible: { setsWon } });
+        expect(texts(svg)).toEqual(
+          layout === 'horizontal'
+            ? ['Alfa', '3', '1', 'Beta', '25', '-', '21', '22', '-', '25', '25', '-', '20', '21', '-', '19', 'FIN DEL PARTIDO']
+            : ['Alfa', '3', '25', '22', '25', '21', 'Beta', '1', '21', '25', '20', '19', 'FIN DEL PARTIDO'],
+        );
+      },
+    );
 
-    it('con los sets visibles, el marcador es el de siempre', () => {
-      expect(at('A').board).toEqual(at(null).board);
+    it('con la opción de sets anteriores activada o no, se ve lo mismo', () => {
+      // La imagen puede medir distinto, porque mientras se juega la opción cambia lo que se ve.
+      const board = (svg: string) => /<g .*<\/g>/.exec(svg)![0];
+      expect(board(at('A', { visible: { previousSets: true } }).svg)).toBe(
+        board(at('A', { visible: { previousSets: false } }).svg),
+      );
     });
 
     it.each([
@@ -987,13 +994,20 @@ describe('fin del partido', () => {
       const options = { visible: { setsWon: false, ...visible } };
       const [normal, end] = [at(null, options), at('B', options)];
       const added = sized(end.svg);
-      for (const item of sized(normal.svg)) {
+      // La puntuación en grande deja su sitio al último resultado, que va con las cifras de los demás.
+      const big = new RegExp(`^(21|19)@${createDesign('x').sizes.score}$`);
+      for (const item of sized(normal.svg).filter((item) => !big.test(item))) {
         expect(added).toContain(item);
         added.splice(added.indexOf(item), 1);
       }
-      expect(added.map((item) => item.split('@')[0])).toEqual(['3', '1', 'FIN DEL PARTIDO']);
-      const sides = (svg: string) => marks(svg).map(({ width, height }) => [width, height]);
-      expect(sides(end.svg)).toEqual(sides(normal.svg));
+      const results = ['25', '21', '22', '25', '25', '20', '21', '19'];
+      const dashes = layout === 'horizontal' ? ['-', '-', '-', '-'] : [];
+      expect(added.map((item) => item.split('@')[0]).sort()).toEqual(
+        ['3', '1', ...results, ...dashes, 'FIN DEL PARTIDO'].sort(),
+      );
+      // Las marcas y el saque ya no se dibujan, pero no se mueve nada.
+      expect(marks(normal.svg).length).toBeGreaterThan(0);
+      expect(marks(end.svg)).toHaveLength(0);
       expect([end.width, end.height]).toEqual([normal.width, normal.height]);
 
       const boxes = contentBoxes(end.svg);
@@ -1012,7 +1026,11 @@ describe('fin del partido', () => {
       const normal = at(null, { visible: nothing });
       const end = at('A', { visible: nothing });
       expect(texts(normal.svg)).toEqual([]);
-      expect(texts(end.svg)).toEqual(['3', '1', 'FIN DEL PARTIDO']);
+      expect(texts(end.svg)).toEqual(
+        layout === 'horizontal'
+          ? ['3', '1', '25', '-', '21', '22', '-', '25', '25', '-', '20', '21', '-', '19', 'FIN DEL PARTIDO']
+          : ['3', '25', '22', '25', '21', '1', '21', '25', '20', '19', 'FIN DEL PARTIDO'],
+      );
       expect([end.width, end.height]).toEqual([normal.width, normal.height]);
     });
 
@@ -1056,7 +1074,9 @@ describe('fin del partido', () => {
         };
         const [normal, end] = [at(null, options), at('A', options)];
         expect([end.width, end.height]).toEqual([normal.width, normal.height]);
-        expect(end.board.width).toBeGreaterThan(normal.board.width);
+        // En el horizontal, los resultados caben bajo la fila y puede que no la ensanchen.
+        if (layout === 'compact') expect(end.board.width).toBeGreaterThan(normal.board.width);
+        else expect(end.board.width).toBeGreaterThanOrEqual(normal.board.width);
         const edges = ({ board }: typeof end) => ({
           left: board.left,
           right: board.left + board.width,
@@ -1159,10 +1179,16 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
     expectTidy(at(winner));
   });
 
-  it('desactivado, la puntuación sigue en grande', () => {
+  it('desactivado, al terminar se ven los resultados y no la puntuación en grande', () => {
     const { svg } = at('A', 3, { visible: { previousSets: false } });
-    expect(words(svg).filter(({ size }) => size === 48).map(({ text }) => text)).toEqual(['25', '18']);
-    expect(texts(svg)).toHaveLength(7);
+    expect(words(svg).filter(({ size }) => size === 48)).toEqual([]);
+    expect(texts(svg)).toEqual(texts(at('A', 3).svg));
+  });
+
+  it('desactivado, mientras se juega la puntuación sigue en grande y no hay resultados', () => {
+    const { svg } = at(null, 3, { visible: { previousSets: false } });
+    expect(words(svg).filter(({ size }) => size === 48)).toHaveLength(2);
+    expect(words(svg).filter(({ dim }) => dim)).toEqual([]);
   });
 
   it('si no ha terminado el partido, también', () => {
@@ -1187,6 +1213,16 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
       expectTidy(drawing);
     },
   );
+
+  it('con la opción desactivada y sin resultados anteriores, sale solo el del último set', () => {
+    const visible = { previousSets: false };
+    const drawing = at('A', 0, { visible });
+    const small = words(drawing.svg).filter(({ text }) => ['25', '18'].includes(text));
+    expect(small).toHaveLength(2);
+    for (const { size } of small) expect(size).toBeLessThan(36);
+    expect([drawing.width, drawing.height]).toEqual([at(null, 0, { visible }).width, at(null, 0, { visible }).height]);
+    expectTidy(drawing);
+  });
 
   const SIZES = [
     { score: 48, name: 36, logo: 48 },
@@ -1224,7 +1260,8 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
         const result = words(normal.svg).filter(({ dim }) => dim)[0]!.size;
         const dimmed = words(end.svg).filter(({ dim }) => dim);
         expect(new Set(dimmed.map(({ size }) => size))).toEqual(new Set([result]));
-        expect(marks(end.svg)).toHaveLength(marks(normal.svg).length);
+        // Terminado el partido, las marcas ya no se dibujan.
+        expect(marks(end.svg)).toHaveLength(0);
         expectTidy(end);
       }
     }
@@ -1248,18 +1285,30 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
     expect(sets[0]!.x - left).toBeLessThan(50);
   });
 
-  it('las marcas que iban bajo los puntos van bajo los sets ganados', () => {
+  it('las marcas que iban bajo los puntos ya no se ven y no mueven el marcador', () => {
     for (const setsWon of [true, false]) {
-      const { svg } = at('A', 3, { visible: { name: none, logo: none, serve: false, setsWon } });
-      const sets = words(svg).filter(({ text }) => text === '3' || text === '1');
-      const drawn = marks(svg);
-      expect(drawn).toHaveLength(4);
-      for (const [team, { x, y }] of sets.entries()) {
-        const [first, second] = drawn.slice(team * 2);
-        expect((first!.x + second!.x + second!.width) / 2).toBeCloseTo(x, 2);
-        expect(first!.y).toBeGreaterThan(y);
-      }
+      const options = { visible: { name: none, logo: none, serve: false, setsWon } };
+      const [normal, end] = [at(null, 3, options), at('A', 3, options)];
+      expect(marks(normal.svg)).toHaveLength(4);
+      expect(marks(end.svg)).toHaveLength(0);
+      expect([end.width, end.height]).toEqual([normal.width, normal.height]);
+      expect(end.board.height).toBe(normal.board.height);
+      expect(end.board.top).toBe(normal.board.top);
     }
+  });
+
+  it('el saque ya no se ve y los equipos no se mueven', () => {
+    // Los de saque son los únicos círculos: rectángulos con radio igual a la mitad de su lado.
+    const serves = (svg: string) => [...svg.matchAll(/<rect [^>]*>/g)].filter(([tag]) => {
+      const get = (key: string) => Number(new RegExp(` ${key}="([^"]*)"`).exec(tag)?.[1]);
+      return get('width') === get('height') && get('rx') === get('width') / 2 && get('width') < 30;
+    });
+    const [normal, end] = [at(null, 3), at('A', 3)];
+    expect(serves(normal.svg)).toHaveLength(1);
+    expect(serves(end.svg)).toHaveLength(0);
+    // En el horizontal, el otro equipo se acerca porque la puntuación en grande deja su sitio.
+    const names = (svg: string) => words(svg).filter(({ text }) => text === 'Alfa');
+    expect(names(end.svg)).toEqual(names(normal.svg));
   });
 
   it.each(

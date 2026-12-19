@@ -89,8 +89,8 @@ LAST_SET = Case(
         (40_000, ((2, 25, 22, 25, 23), (1, 21, 25, 19, 19), False, (2, 1), "TIEMPO MUERTO · ÑUÑ")),
         (44_000, ((2, 25, 22, 25, 24), (1, 21, 25, 19, 19), True, (2, 1), None)),
         (46_000, ((2, 25, 22, 25, 24), (1, 21, 25, 19, 19), True, (2, 2), "TIEMPO MUERTO · TIG")),
-        # The end of the match: the last set is shown as the others.
-        (50_000, ((3, 25, 22, 25, 25), (1, 21, 25, 19, 19), True, (2, 2), "FIN DEL PARTIDO")),
+        # The end of the match: the last set is shown as the others, and there is no serve nor time-outs.
+        (50_000, ((3, 25, 22, 25, 25), (1, 21, 25, 19, 19), None, (0, 0), "FIN DEL PARTIDO")),
     ],
 )
 # The same match with a cover of 3 seconds and the line-up, of 4: the recording starts at 7 seconds.
@@ -114,13 +114,14 @@ def meaning(svg):
     notice = None if texts[-1].isdigit() else texts.pop()
     numbers = [tuple(map(int, texts[1:at])), tuple(map(int, texts[at + 1 :]))]
     start_b = svg.index(">TIG<")
-    # The ball is drawn after the name of who serves.
-    (ball,) = re.findall(r'<rect [^>]*rx="7.2"', svg)
+    # The ball is drawn after the name of who serves; once the match has finished, there is none (`None`).
+    balls = re.findall(r'<rect [^>]*rx="7.2"', svg)
+    assert len(balls) == (0 if notice == "FIN DEL PARTIDO" else 1)
     # The marks are the only squares; those that have not been used are faded. Those of A go first.
     marks = re.findall(r"<rect (?![^>]*rx=)[^>]*>", svg)
     lit = ["opacity" not in mark for mark in marks]
     timeouts = sum(lit[: len(lit) // 2]), sum(lit[len(lit) // 2 :])
-    return *numbers, svg.index(ball) < start_b, timeouts, notice
+    return *numbers, svg.index(balls[0]) < start_b if balls else None, timeouts, notice
 
 
 @pytest.fixture(

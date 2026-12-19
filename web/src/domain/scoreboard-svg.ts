@@ -166,25 +166,31 @@ export function drawScoreboard(
 ): ScoreboardDrawing {
   const { previousSets, timeoutNotice } = design.visible;
   const results = previousSets ? state.resultsBefore : [];
-  const missing = previousSets ? Math.max(0, slots.results - results.length) : 0;
+  // Terminado el partido se ve el resultado de todos los sets, tenga o no activada la opción (G1).
+  const atEnd = previousSets ? design : withPreviousSets(design);
+  const padded = (list: readonly SetResult[]) => [
+    ...list,
+    ...Array<SetResult>(Math.max(0, slots.results - list.length)).fill(BLANK_RESULT),
+  ];
   const build = (earlier: readonly SetResult[], matchEnd: MatchEnd) => {
     // Terminado el partido, el último set pasa a verse como los demás (U1).
     // Un amistoso en empate puede acabar con un set ganado o empatado (D4).
     const winner = matchEnd === 'draw' ? leader(state.score) : matchEnd;
-    const last = previousSets && matchEnd ? [{ score: state.score, winner }] : [];
+    const last = matchEnd ? [{ score: state.score, winner }] : [];
     const shown = { ...state, results: [...earlier, ...last], matchEnd };
-    return buildBoard(design, teams, shown, measure, slots);
+    return buildBoard(matchEnd ? atEnd : design, teams, shown, measure, slots);
   };
 
   // Al terminar el partido puede crecer: la imagen mide lo que el mayor de los dos (F2).
-  const all = [...results, ...Array<SetResult>(missing).fill(BLANK_RESULT)];
-  const largest = [build(all, null), slots.matchEnd ? build(all, 'A') : null].filter(
-    (board) => board !== null,
-  );
+  const all = previousSets ? padded(results) : [];
+  const largest = [
+    build(all, null),
+    slots.matchEnd ? build(padded(state.resultsBefore), 'A') : null,
+  ].filter((board) => board !== null);
   if (largest.length === 0) return wrap(1, 1, '');
   const width = Math.max(...largest.map((board) => board.width));
   const boardHeight = Math.max(...largest.map((board) => board.height));
-  const board = build(results, state.matchEnd);
+  const board = build(state.matchEnd ? state.resultsBefore : results, state.matchEnd);
 
   const [vertical, horizontal] = design.position.anchor.split('-') as [
     VerticalAnchor,
@@ -211,6 +217,11 @@ export function drawScoreboard(
     width: board.width,
     height: board.height,
   });
+}
+
+/** El mismo diseño con los sets anteriores a la vista: así se dibuja el partido terminado. */
+function withPreviousSets(design: ScoreboardDesign): ScoreboardDesign {
+  return { ...design, visible: { ...design.visible, previousSets: true } };
 }
 
 const BLANK_RESULT: SetResult = { score: { A: 0, B: 0 }, winner: 'A' };
@@ -336,7 +347,8 @@ function buildBoard(
           parts.push(tag('rect', { ...box, fill: cell.fill }), finishOf(design, box));
         }
         parts.push(cell.draw(x, center, lift));
-        if (cell.marks) {
+        // Terminado el partido, las marcas conservan su sitio pero ya no se dibujan (D2).
+        if (cell.marks && state.matchEnd === null) {
           parts.push(drawMarks(cell.marks, state, x, center + marksTop, markSide));
         }
         x += cell.width + gap;
@@ -681,14 +693,14 @@ function layOut(
     };
   };
 
-  /** Ocupa su sitio aunque el equipo no saque. */
+  /** Ocupa su sitio aunque el equipo no saque o el partido haya terminado (D2). */
   const serveItem = (id: TeamId, color: Color): Item => {
     const side = sizes.name * SERVE_SIZE;
     return {
       width: side,
       height: side,
       draw: (x, y) =>
-        state.serving === id
+        state.serving === id && state.matchEnd === null
           ? tag('rect', { x, y: y - side / 2, width: side, height: side, rx: side / 2, fill: color })
           : '',
     };
