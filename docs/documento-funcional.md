@@ -821,7 +821,7 @@ Con teclado: todos los elementos se alcanzan con el tabulador y se mueven con la
 | | **Momento** | De la vista previa: «Antes del primer evento» o cualquier evento. Solo si hay eventos |
 | Cuándo se ve | **Aparece** | Al comenzar el vídeo (al crear el proyecto) o con el primer inicio de set; los proyectos anteriores conservan lo que tenían |
 | | **Desaparece** | Al acabar el vídeo o en un tiempo dado |
-| Se muestra | Un interruptor por elemento | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear) |
+| Se muestra | Un interruptor por elemento | Nombre y escudo de cada equipo, puntuaciones, sets ganados, saque, marcas de tiempos muertos, letrero de tiempo muerto y resultado de los sets anteriores (apagado al crear, solo mientras se juega: al terminar el partido se ven siempre los de todos los sets, y el saque y las marcas dejan de verse) |
 | Apariencia | **Usar los colores de cada equipo** | Interruptor. Debajo, con sangría, **Principal** y **Secundario**, solo con el interruptor desactivado (ocultarlos no cambia su valor). **Fondo** y **Texto** van después, sin sangría y siempre visibles, porque se usan en la caja y en la presentación |
 | | **Tipografía** | Inter, Oswald, Barlow Condensed o Rajdhani |
 | | **Acabado** | Control segmentado: Televisivo (al crear un diseño) o Plano. El televisivo añade a cada placa un brillo en la mitad superior, una sombra en la inferior y un filete blanco fino por dentro, y pone los nombres en mayúsculas, con la misma tipografía. Los diseños anteriores a este ajuste son planos y se ven y generan como siempre |
@@ -1056,7 +1056,7 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 - Las piezas de patrocinio del proyecto (se montan en [Patrocinadores](#48-patrocinadores)) se ven sobre la grabación y debajo del marcador, en la misma proporción a cualquier resolución: logos fijos, carrusel, cortinilla y panel en las pausas, que aparecen, cambian y desaparecen con un fundido de medio segundo salvo los logos fijos; y la barra de desplazamiento, debajo de las demás, con los logos pasando de derecha a izquierda sin saltos. Mientras la portada está encima no se ve ninguna.
 - La pantalla final de patrocinadores va justo después de la grabación. Durante ella no hay sonido, y el audio de la grabación se copia tal cual si no hay pantallas previas.
 - El letrero de tiempo muerto dura 30 s, o menos si antes hay un punto o empieza o termina un set.
-- Al terminar el partido, el marcador muestra los sets ganados y el letrero «FIN DEL PARTIDO».
+- Al terminar el partido, el marcador muestra los sets ganados, los puntos de todos los sets (el último incluido, tenga o no activado el resultado de los sets anteriores) y el letrero «FIN DEL PARTIDO»; ya no muestra el indicador de saque ni las marcas de tiempos muertos, aunque el diseño los tenga activados, y el marcador no se mueve por ello.
 
 ![Fotograma con un logo fijo, una cortinilla y la barra de desplazamiento](capturas/video-04-patrocinadores.png)
 
