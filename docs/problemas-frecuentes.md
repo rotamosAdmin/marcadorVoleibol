@@ -64,6 +64,14 @@ En un partido importado por código, si solo se desajusta a partir de un momento
 
 Comprueba también que el vídeo es el mismo sobre el que anotaste: si se ha recortado después, los tiempos cambian.
 
+## No me deja corregir los sets anteriores
+
+El motivo sale debajo de **Corregir los sets anteriores**, sin perder lo escrito. Los más habituales: falta algún número; un resultado no es el de un set terminado (a 25 puntos, 25-23 sí, 24-23 no); o con esos sets el partido habría terminado antes de un set que ya has anotado. En ese caso, o los sets de antes son otros, o el partido se jugó con **Jugar todos los sets** (en **Partido**), que lo permite. Si no aparece el apartado, comprueba que ya has empezado el primer set y que el vídeo no empieza en el set 1.
+
+## Corregí los sets anteriores y el vídeo sigue igual
+
+La corrección cambia el marcador de todo el vídeo, pero no los vídeos que ya estaban generados o en la cola: genéralos de nuevo. **Deshacer** no revierte la corrección; para volver atrás, escribe de nuevo los valores.
+
 ## Salen cuadraditos bajo los equipos
 
 Son las marcas de tiempos muertos. Para quitarlas, apaga **Marcas de tiempos muertos** en **Diseño**. Los proyectos creados antes de que existieran las muestran apagadas aunque no se anotara ninguno.

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSetRules } from '../domain/create-project';
-import type { InitialState, MatchRules } from '../domain/project';
-import { checkSets, EMPTY_FIELDS, officialRulesText, ruleKey, SET_NUMBER_KEY, scoreKey } from './sets-check';
+import { logOf, point, s, setEnd, setStart } from '../domain/match-log.testing';
+import type { MatchLog } from '../domain/match-state';
+import type { InitialState, MatchRules, PreviousSets } from '../domain/project';
+import { checkPreviousSetsCorrection, checkSets, EMPTY_FIELDS, officialRulesText, ruleKey, SET_NUMBER_KEY, scoreKey } from './sets-check';
 
 const rules: MatchRules = { bestOf: 5, sets: defaultSetRules(5) };
 const NAN = Number.NaN;
@@ -150,5 +152,53 @@ describe('officialRulesText', () => {
     expect(officialRulesText('friendly')).toBe(
       'Sets a 25 puntos con diferencia de 2; el partido termina cuando se indique. Dos tiempos muertos por set y equipo.',
     );
+  });
+});
+
+describe('checkPreviousSetsCorrection', () => {
+  const startedAtSet5 = (previousSets: PreviousSets): MatchLog =>
+    logOf([setStart({ setNumber: 5, targetPoints: 15, score: s(7, 4) })], { setNumber: 5, previousSets });
+  const results = (...scores: [number, number][]): PreviousSets => ({
+    kind: 'results',
+    results: scores.map(([A, B]) => s(A, B)),
+  });
+  const saved = startedAtSet5({ kind: 'won', won: s(2, 2) });
+
+  it('admite los resultados de cuatro sets terminados', () => {
+    const problems = checkPreviousSetsCorrection(saved, results([25, 20], [20, 25], [25, 22], [22, 25]));
+    expect(problems).toEqual({ messages: [], fields: [] });
+  });
+
+  it('un campo vacío, marcado', () => {
+    const problems = checkPreviousSetsCorrection(saved, results([25, 20], [Number.NaN, 25], [25, 22], [22, 25]));
+    expect(problems).toEqual({ messages: [EMPTY_FIELDS], fields: [scoreKey('results.1', 'A')] });
+  });
+
+  it('un set sin terminar', () => {
+    const { messages } = checkPreviousSetsCorrection(saved, results([25, 20], [20, 25], [24, 23], [22, 25]));
+    expect(messages).toEqual(['El resultado del set 3 (24-23) no es el de un set terminado.']);
+  });
+
+  it('sets ganados que no suman los sets anteriores', () => {
+    const { messages } = checkPreviousSetsCorrection(saved, { kind: 'won', won: s(2, 1) });
+    expect(messages).toEqual(['Para empezar en el set 5, los sets anteriores deben sumar 4, no 3.']);
+  });
+
+  it('los sets anotados de más, sin marcar campos', () => {
+    const log = logOf(
+      [
+        setStart({ setNumber: 3, score: s(24, 10) }),
+        point('A'),
+        setEnd(),
+        setStart({ setNumber: 4, score: s(10, 24) }),
+        point('B'),
+        setEnd(),
+        setStart({ setNumber: 5, targetPoints: 15, score: s(7, 4) }),
+      ],
+      { setNumber: 3, previousSets: { kind: 'won', won: s(1, 1) } },
+    );
+    const problems = checkPreviousSetsCorrection(log, { kind: 'won', won: s(2, 0) });
+    expect(problems.fields).toEqual([]);
+    expect(problems.messages[0]).toContain('hay sets anotados después');
   });
 });

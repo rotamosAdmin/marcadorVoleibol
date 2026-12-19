@@ -1,5 +1,5 @@
 // Estado del partido a partir de la configuración inicial y los eventos (D6). Función pura.
-import type { MatchEvent, MatchFormat, Project, Score, TeamId } from './project';
+import type { MatchEvent, MatchFormat, PreviousSets, Project, Score, TeamId } from './project';
 import {
   addPoint,
   addSetResult,
@@ -227,6 +227,27 @@ export function playAllSetsProblem(
   return finished && closed
     ? 'El partido ya ha terminado: para jugar todos los sets, deshaz antes el final del último set.'
     : null;
+}
+
+/**
+ * Por qué no se pueden cambiar así los sets anteriores con la anotación empezada (D4), o `null` si se
+ * puede: con ellos el partido habría terminado antes de un set ya anotado. Se compara con lo que había,
+ * para no bloquear por una incoherencia anterior; que el partido deje de estar terminado sí se admite.
+ */
+export function previousSetsProblem(log: MatchLog, previousSets: PreviousSets): string | null {
+  const before = new Set(
+    replay(log).flatMap(({ event, issues }) => (issues.some(({ code }) => code === 'match_finished') ? [event.id] : [])),
+  );
+  const corrected = { ...log, initialState: { ...log.initialState, previousSets } };
+  let state = initialMatchState(corrected);
+  for (const step of replay(corrected)) {
+    if (step.issues.some(({ code }) => code === 'match_finished') && !before.has(step.event.id)) {
+      const lastSet = state.set?.setNumber ?? log.initialState.setNumber - 1;
+      return `Con esos sets el partido habría terminado en el set ${lastSet} y hay sets anotados después.`;
+    }
+    state = step.state;
+  }
+  return null;
 }
 
 type Before = Pick<MatchState, 'setsWonBefore' | 'resultsBefore' | 'setsPlayedBefore'>;

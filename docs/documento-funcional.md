@@ -1,6 +1,6 @@
 # Documento funcional de Marcador
 
-Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.3.0** (19 dic 2026).
+Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.3.1** (19 dic 2026).
 
 Las capturas están en [`capturas/`](capturas/). Los equipos, nombres y el vídeo que aparecen en ellas son inventados.
 
@@ -636,7 +636,7 @@ Se sustituyen los eventos, el estado de partida y las reglas de los sets. Los da
 - Quién saca es la elección **Saca** de la propia tarjeta: antes del primer set, cambiarla lo guarda en el estado inicial.
 - Se comprueba con las reglas guardadas en **Partido**. Cada cambio válido se guarda al momento, y la tarjeta se recalcula: set propuesto, botón destacado (por ejemplo, **Empezar el set 3 desde 4-6**) y sets ganados de la consola. Si falta un dato o no vale, los motivos se listan al pie del recuadro («Completa con números todos los campos.»), los campos se marcan en rojo, lo guardado no cambia y los botones de empezar el set se desactivan hasta corregirlo.
 - Se ve desplegado al entrar si el estado guardado no es set 1, 0-0 y sin tiempos muertos. Plegarlo no cambia lo guardado; si estaba a medio corregir, los campos vuelven a lo guardado.
-- Una vez empezado el primer set ya no se ofrece: para cambiar el estado inicial, hay que deshacer el inicio del set.
+- Una vez empezado el primer set ya no se ofrece. Los sets anteriores se corrigen entonces en [Corregir los sets anteriores](#corregir-los-sets-anteriores); el resto del estado inicial (set, marcador y tiempos muertos) ya está en el inicio del set, y para cambiarlo hay que deshacer ese inicio.
 
 #### Durante el set
 
@@ -679,6 +679,19 @@ En un amistoso, el partido y cada set los cierra la persona:
 
 - **Corregir el marcador** fija los puntos del set a partir del momento actual del vídeo.
 - **Atajos de teclado**: se pulsa el botón de una acción y la tecla nueva (Esc cancela). Se admite una letra o un símbolo, sin Ctrl, Alt ni Windows, que no esté en uso; los números y `: . ,` se reservan para escribir tiempos. **Restablecer** recupera los de partida.
+
+#### Corregir los sets anteriores
+
+![Corregir los sets anteriores, con un resultado que no vale](capturas/exe-52-marcador-corregir-sets-anteriores.png)
+
+Con el vídeo empezado en el set 2 o después, se pueden corregir los sets anteriores aunque ya se haya anotado, también entre sets y con el partido terminado.
+
+- Aparece, plegado, bajo **Corregir el marcador**, desde que empieza el primer set y solo si el vídeo no empieza en el set 1. Antes del primer set no aparece: esos datos se indican en **El vídeo no comienza con el principio del partido**. El set en que empieza el vídeo no se puede cambiar.
+- Al desplegarlo se ve lo guardado: **Con sus resultados** (una fila por set, **Set 1**, **Set 2**…) o **Solo cuántos ganó cada equipo**, y se puede pasar de una forma a la otra. Sirve, por ejemplo, para añadir los puntos de cada set cuando solo se sabía cuántos ganó cada equipo y se quieren ver en el marcador del vídeo.
+- Se guarda con **Corregir**, no al escribir; entonces aparece «Sets anteriores corregidos.». Plegarlo con cambios sin confirmar los descarta: al desplegarlo se ve lo guardado. Anotar puntos con el apartado abierto no borra lo escrito, y las teclas de los atajos no actúan mientras se escribe en un campo.
+- La corrección vale para todo el vídeo, no solo desde el momento actual: cambian los sets ganados de la consola, la vista previa de **Diseño**, el marcador de partido terminado y la línea de tiempo. Los eventos anotados, con sus tiempos, y **Deshacer** y **Rehacer** no cambian; **Deshacer** no revierte la corrección (se corrige de nuevo). Si la corrección cambia quién gana o si el partido ha terminado, el panel lo refleja (por ejemplo, un partido que deja de estar terminado propone empezar el siguiente set).
+- No se guarda, y el motivo sale al pie con lo escrito intacto, si falta un dato («Completa con números todos los campos.», con los campos vacíos marcados), si un resultado no es el de un set terminado, si los sets ganados no suman los sets anteriores al del vídeo o ya darían el partido por terminado, o si con la corrección el partido habría terminado antes de un set ya anotado («Con esos sets el partido habría terminado en el set 3 y hay sets anotados después.»). Con **Jugar todos los sets** activado esto último se admite. En un amistoso, una incoherencia anterior a la corrección no la impide.
+- Los vídeos ya generados o en la cola conservan los resultados anteriores: hay que volver a generarlos.
 
 ![Confirmación de Empezar de nuevo](capturas/exe-18-dialogo-empezar-de-nuevo.png)
 
