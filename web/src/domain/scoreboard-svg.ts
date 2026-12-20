@@ -291,7 +291,12 @@ function buildBoard(
     row.reduce((sum, cell) => sum + cell.width, gap * (row.length - 1));
   const rowsHeight = rows.length * (rowHeight + gap) - gap;
 
-  const rowsWidth = Math.ceil(Math.max(...rows.map(rowWidth)) + inset * 2);
+  // Al terminar, el «-» entre los sets ganados necesita un hueco mínimo (D2).
+  const dashSize = design.sizes.score * SETS_SIZE;
+  const dashed = design.layout === 'horizontal' && state.matchEnd !== null && separates(rows[0] ?? []);
+  const dashExtra = dashed ? Math.max(0, dashSize * DASH_WIDTH + PADDING * 2 - gap) : 0;
+  const bareWidth = Math.ceil(Math.max(...rows.map(rowWidth)) + inset * 2);
+  const rowsWidth = bareWidth + Math.ceil(dashExtra);
   let width = rowsWidth;
   let height = Math.ceil(rowsHeight + inset * 2);
   let resultSize = design.sizes.score * RESULT_SIZE;
@@ -339,7 +344,16 @@ function buildBoard(
       for (const cell of row) {
         if (cell.team !== team) {
           // Si los resultados ocupan más que la fila, lo que sobra queda entre los dos equipos.
-          if (design.layout === 'horizontal') x += width - rowsWidth;
+          if (design.layout === 'horizontal') {
+            const hole = gap + width - bareWidth;
+            // El «-» va en el centro del hueco entre los sets ganados, sea cual sea su ancho (D1, D3).
+            if (dashed) {
+              parts.push(
+                label('-', x - gap + hole / 2, center, dashSize, design.fontFamily, design.colors.text, 'middle', LOSER_OPACITY),
+              );
+            }
+            x += width - bareWidth;
+          }
           team = cell.team;
         }
         if (cell.fill !== null) {
@@ -376,6 +390,12 @@ function buildBoard(
     return parts.join('');
   };
   return { width, height, rowHeight, resultSize, draw };
+}
+
+/** Si la fila tiene los sets ganados de los dos equipos, uno junto al otro, para separarlos (D4). */
+function separates(row: readonly Cell[]): boolean {
+  const first = row.findIndex((cell) => cell.team === 'B');
+  return first > 0 && row[first - 1]!.team === 'A';
 }
 
 // --- Acabado televisivo (D8) ---

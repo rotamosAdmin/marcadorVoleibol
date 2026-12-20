@@ -971,7 +971,7 @@ describe('fin del partido', () => {
         const { svg } = at('A', { visible: { setsWon } });
         expect(texts(svg)).toEqual(
           layout === 'horizontal'
-            ? ['Alfa', '3', '1', 'Beta', '25', '-', '21', '22', '-', '25', '25', '-', '20', '21', '-', '19', 'FIN DEL PARTIDO']
+            ? ['Alfa', '3', '-', '1', 'Beta', '25', '-', '21', '22', '-', '25', '25', '-', '20', '21', '-', '19', 'FIN DEL PARTIDO']
             : ['Alfa', '3', '25', '22', '25', '21', 'Beta', '1', '21', '25', '20', '19', 'FIN DEL PARTIDO'],
         );
       },
@@ -1001,7 +1001,8 @@ describe('fin del partido', () => {
         added.splice(added.indexOf(item), 1);
       }
       const results = ['25', '21', '22', '25', '25', '20', '21', '19'];
-      const dashes = layout === 'horizontal' ? ['-', '-', '-', '-'] : [];
+      // Los de cada resultado y el que separa los sets ganados.
+      const dashes = layout === 'horizontal' ? ['-', '-', '-', '-', '-'] : [];
       expect(added.map((item) => item.split('@')[0]).sort()).toEqual(
         ['3', '1', ...results, ...dashes, 'FIN DEL PARTIDO'].sort(),
       );
@@ -1028,7 +1029,7 @@ describe('fin del partido', () => {
       expect(texts(normal.svg)).toEqual([]);
       expect(texts(end.svg)).toEqual(
         layout === 'horizontal'
-          ? ['3', '1', '25', '-', '21', '22', '-', '25', '25', '-', '20', '21', '-', '19', 'FIN DEL PARTIDO']
+          ? ['3', '-', '1', '25', '-', '21', '22', '-', '25', '25', '-', '20', '21', '-', '19', 'FIN DEL PARTIDO']
           : ['3', '25', '22', '25', '21', '1', '21', '25', '20', '19', 'FIN DEL PARTIDO'],
       );
       expect([end.width, end.height]).toEqual([normal.width, normal.height]);
@@ -1157,7 +1158,7 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
     const [a, b] = winner === 'A' ? ['25', '18'] : ['18', '25'];
     expect(texts(svg)).toEqual(
       layout === 'horizontal'
-        ? ['Alfa', '3', '1', 'Beta', '25', '-', '21', '22', '-', '25', '25', '-', '19', a, '-', b, 'FIN DEL PARTIDO']
+        ? ['Alfa', '3', '-', '1', 'Beta', '25', '-', '21', '22', '-', '25', '25', '-', '19', a, '-', b, 'FIN DEL PARTIDO']
         : ['Alfa', '3', '25', '22', '25', a, 'Beta', '1', '21', '25', '19', b, 'FIN DEL PARTIDO'],
     );
     const results = words(svg).filter(({ text }) => /^\d\d$/.test(text));
@@ -1198,7 +1199,7 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
   it('con los puntos ocultos, se añade igualmente', () => {
     const visible = { score: false };
     const added = texts(at('A', 3, { visible }).svg).length - texts(at(null, 3, { visible }).svg).length;
-    expect(added).toBe(layout === 'horizontal' ? 4 : 3);
+    expect(added).toBe(layout === 'horizontal' ? 5 : 3);
     expect(texts(at('A', 3, { visible }).svg)).toContain('18');
   });
 
@@ -1258,7 +1259,10 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
         expect(images(end.svg)).toEqual(images(normal.svg));
         // Los resultados, todos iguales.
         const result = words(normal.svg).filter(({ dim }) => dim)[0]!.size;
-        const dimmed = words(end.svg).filter(({ dim }) => dim);
+        // Sin el «-» entre los sets ganados, que va con las cifras de estos.
+        const dimmed = words(end.svg).filter(
+          ({ dim, text, size }) => dim && !(text === '-' && size === sizes.score * 0.75),
+        );
         expect(new Set(dimmed.map(({ size }) => size))).toEqual(new Set([result]));
         // Terminado el partido, las marcas ya no se dibujan.
         expect(marks(end.svg)).toHaveLength(0);
@@ -1268,7 +1272,7 @@ describe.each(['horizontal', 'compact'] as const)('último set como los demás e
   });
 
   it('cinco sets caben, con el tamaño de los cuatro anteriores', () => {
-    const size = (drawing: Drawing) => words(drawing.svg).find(({ dim }) => dim)!.size;
+    const size = (drawing: Drawing) => words(drawing.svg).find(({ dim, text }) => dim && /^\d\d$/.test(text))!.size;
     const abbreviated = { design: { nameStyle: 'abbreviation' as const } };
     expect(size(at('A', 4, abbreviated))).toBe(size(at(null, 4, abbreviated)));
     expect(size(at(null, 1, { ...abbreviated, resultSlots: 4 }))).toBe(size(at('A', 4, abbreviated)));
@@ -1387,5 +1391,157 @@ describe('fin de un amistoso', () => {
     const withWinner = draw({ resultSlots: 1, visible, state: { resultsBefore: [{ score: s(20, 18), winner: 'A' }] } }).svg;
     expect(count(withTie, 'rect')).toBe(count(withWinner, 'rect') - 1);
     expect(withTie.match(/<text [^>]*opacity="0.55"[^>]*>20</g)).toHaveLength(2);
+  });
+});
+
+describe('separador de los sets ganados al terminar', () => {
+  const none = { A: false, B: false };
+  const RESULTS = [
+    { score: s(25, 21), winner: 'A' },
+    { score: s(22, 25), winner: 'B' },
+    { score: s(25, 19), winner: 'A' },
+    { score: s(20, 25), winner: 'B' },
+  ] as const;
+  const at = (
+    matchEnd: 'A' | 'B' | 'draw' | null,
+    layout: 'horizontal' | 'compact' = 'horizontal',
+    options: Options & { before?: number } = {},
+  ) => {
+    const before = options.before ?? 3;
+    return draw({
+      ends: true,
+      resultSlots: before,
+      ...options,
+      state: {
+        score: s(25, 18),
+        setsWon: matchEnd === 'draw' ? s(1, 1) : s(3, 1),
+        resultsBefore: RESULTS.slice(0, before),
+        matchEnd,
+        ...options.state,
+      },
+      visible: { previousSets: true, ...options.visible },
+      design: { layout, ...options.design },
+    });
+  };
+  const words = (svg: string) =>
+    [...svg.matchAll(/<text ([^>]*)>([^<]*)</g)].map(([, rest = '', text = '']) => {
+      const get = (key: string) => Number(new RegExp(`(?:^| )${key}="([^"]*)"`).exec(rest)?.[1]);
+      return { text, x: get('x'), y: get('y'), size: get('font-size'), dim: rest.includes(' opacity=') };
+    });
+  /** El «-» entre los sets ganados: el único atenuado del tamaño de estos. */
+  const separators = (svg: string, size = createDesign('x').sizes.score * 0.75) =>
+    words(svg).filter(({ text, dim, size: own }) => text === '-' && dim && own === size);
+  /** Las dos cifras de los sets ganados y el recuadro de cada una. */
+  const sets = (svg: string, left: string, right: string) => {
+    const [a, b] = [words(svg).find(({ text }) => text === left)!, words(svg).filter(({ text }) => text === right).at(-1)!];
+    const box = ({ x, y }: { x: number; y: number }) =>
+      rects(svg).find((rect) => Math.abs(rect.x + rect.width / 2 - x) < 0.01 && rect.y < y && y < rect.y + rect.height)!;
+    return { a, b, boxA: box(a), boxB: box(b) };
+  };
+  /** Mismo centro que el hueco entre los dos recuadros y sin tocarlos. */
+  const expectCentered = (svg: string, left = '3', right = '1') => {
+    const [dash] = separators(svg);
+    const { a, b, boxA, boxB } = sets(svg, left, right);
+    const from = boxA.x + boxA.width;
+    const to = boxB.x;
+    expect(dash).toBeDefined();
+    expect(dash!.x).toBeCloseTo((from + to) / 2, 6);
+    expect(dash!.y).toBeCloseTo(a.y, 6);
+    expect(a.y).toBe(b.y);
+    const half = (0.5 * 1 * dash!.size) / 2;
+    expect(dash!.x - half).toBeGreaterThanOrEqual(from);
+    expect(dash!.x + half).toBeLessThanOrEqual(to);
+  };
+
+  it('horizontal, 3-1: un «-» centrado entre los dos sets ganados', () => {
+    const { svg } = at('A');
+    expect(texts(svg).slice(0, 5)).toEqual(['Alfa', '3', '-', '1', 'Beta']);
+    expect(separators(svg)).toHaveLength(1);
+    expectCentered(svg);
+  });
+
+  it('en el apilado y mientras se juega no hay «-»', () => {
+    expect(separators(at('A', 'compact').svg)).toHaveLength(0);
+    expect(texts(at('A', 'compact').svg)).not.toContain('-');
+    for (const before of [0, 3]) {
+      expect(separators(at(null, 'horizontal', { before }).svg)).toHaveLength(0);
+      expect(texts(at(null, 'horizontal', { before: 0 }).svg)).not.toContain('-');
+    }
+  });
+
+  it.each([0, 1, 3, 4])('con %i sets anteriores, centrado y sin solaparse', (before) => {
+    const drawing = at('A', 'horizontal', { before });
+    expectCentered(drawing.svg);
+    const boxes = contentBoxes(drawing.svg).slice(0, -1);
+    for (const [index, a] of boxes.entries()) {
+      for (const b of boxes.slice(index + 1)) {
+        expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true);
+      }
+    }
+  });
+
+  it('con sobrante, en el centro del hueco; sin él, deja el sitio mínimo', () => {
+    // Sin nombres ni escudos y con cuatro resultados, la franja es mucho más ancha que la fila.
+    const wide = at('A', 'horizontal', { before: 4, visible: { name: none, logo: none, serve: false } });
+    const { boxA, boxB } = sets(wide.svg, '3', '1');
+    const gap = createDesign('x').gap;
+    expect(boxB.x - (boxA.x + boxA.width)).toBeGreaterThan(gap + 100);
+    expectCentered(wide.svg);
+    // Con todo, el hueco no basta para el guion y se amplía.
+    const tight = at('A', 'horizontal', { before: 0 });
+    const tightSets = sets(tight.svg, '3', '1');
+    expect(tightSets.boxB.x - (tightSets.boxA.x + tightSets.boxA.width)).toBeGreaterThan(gap);
+  });
+
+  it('la imagen mide igual y lo que había no se mueve', () => {
+    for (const before of [1, 2, 3]) {
+      const [normal, end] = [at(null, 'horizontal', { before }), at('A', 'horizontal', { before })];
+      expect([end.width, end.height]).toEqual([normal.width, normal.height]);
+      expect(end.board.top).toBe(normal.board.top);
+      expect(end.board.height).toBe(normal.board.height);
+      expect(end.board.left).toBe(normal.board.left);
+      // El equipo A y sus sets quedan en su sitio, junto al borde en el que está colocado el marcador.
+      for (const text of ['Alfa', '3']) {
+        expect(words(end.svg).find((word) => word.text === text)).toEqual(
+          words(normal.svg).find((word) => word.text === text),
+        );
+      }
+      const images = (svg: string) => [...svg.matchAll(/<image [^>]*?x="([^"]*)" y="([^"]*)"/g)].map((match) => match[2]);
+      expect(images(end.svg)).toEqual(images(normal.svg));
+    }
+  });
+
+  it('la imagen mide igual en todos los momentos aunque el guion necesite sitio', () => {
+    const options = { visible: { name: none, logo: none, serve: false, timeouts: false, score: false }, design: { gap: 0 } };
+    const [normal, end] = [at(null, 'horizontal', { ...options, before: 0 }), at('A', 'horizontal', { ...options, before: 0 })];
+    expect([end.width, end.height]).toEqual([normal.width, normal.height]);
+    expectCentered(end.svg);
+  });
+
+  it('amistoso empatado a sets: 1 - 1', () => {
+    const { svg } = at('draw');
+    expect(texts(svg).slice(0, 5)).toEqual(['Alfa', '1', '-', '1', 'Beta']);
+    expectCentered(svg, '1', '1');
+  });
+
+  it('con nombres y escudos ocultos, entre los sets ganados', () => {
+    const visible = { name: none, logo: none, serve: false, setsWon: false };
+    for (const before of [0, 3]) {
+      const { svg } = at('A', 'horizontal', { before, visible });
+      expect(texts(svg).slice(0, 3)).toEqual(['3', '-', '1']);
+      expectCentered(svg);
+    }
+  });
+
+  it('cinco sets', () => {
+    const options = { before: 4, design: { nameStyle: 'abbreviation' as const } };
+    expectCentered(at('B', 'horizontal', options).svg);
+    expect(separators(at('B', 'horizontal', options).svg)).toHaveLength(1);
+  });
+
+  it('si el partido deja de estar terminado, desaparece el guion y vuelve la puntuación', () => {
+    const corrected = at(null, 'horizontal', { state: { score: s(24, 18), setsWon: s(2, 1) } });
+    expect(separators(corrected.svg)).toHaveLength(0);
+    expect(words(corrected.svg).filter(({ size }) => size === createDesign('x').sizes.score)).toHaveLength(2);
   });
 });
