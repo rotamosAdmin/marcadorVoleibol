@@ -22,6 +22,13 @@ export const lastFinished = (queue: VideoQueue, projectId?: string): VideoJob | 
   queue.jobs.find((job) => !isActive(job) && (projectId === undefined || job.projectId === projectId));
 
 /**
+ * El resultado que enseña «Vídeo»: el último terminado del proyecto, salvo que se esté preparando o
+ * generando un vídeo (de este u otro proyecto), cuando solo se ve su avance. Uno que espera no cuenta.
+ */
+export const visibleOutcome = (queue: VideoQueue, projectId: string, preparing: boolean): VideoJob | null =>
+  preparing || runningJob(queue) ? null : (lastFinished(queue, projectId) ?? null);
+
+/**
  * Una sola consulta de la cola de vídeos para toda la interfaz (C8): «Vídeo» y la barra de estado se
  * suscriben aquí en lugar de preguntar cada una por su cuenta.
  */

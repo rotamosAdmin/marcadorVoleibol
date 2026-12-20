@@ -961,7 +961,7 @@ Mientras se genera un vídeo se puede pedir otro, de este proyecto o de otro: el
 - Al ponerlo en cola, un aviso breve dice **Puesto en cola: va el 2.º** (el puesto, contando el que está generándose). Si no había nada en marcha, empieza en el momento y no hay aviso.
 - Cada vídeo se genera con el proyecto y lo elegido tal como estaban al pulsar **Poner en cola**: lo que se edite o se cambie después no entra en él.
 - La barra de estado dice el avance del que se genera y cuántos esperan, y lleva al panel [Trabajos pendientes](#trabajos-pendientes); **Cancelar** cancela el que está en marcha y, sin más, empieza el siguiente.
-- El resultado que se ve en **Vídeo** es el del último vídeo terminado, fallido o cancelado de ese proyecto.
+- El resultado que se ve en **Vídeo** es el del último vídeo terminado, fallido o cancelado de ese proyecto. Mientras se prepara o se genera un vídeo, de este proyecto o de otro, solo se ve su avance: el resultado anterior (texto, avisos y **Abrir carpeta**) se oculta y vuelve, ya el del nuevo, cuando acaba. Si solo hay vídeos esperando o la cola está en pausa, se sigue viendo el anterior.
 
 ![Poner en cola con un vídeo generándose](capturas/exe-66-video-poner-en-cola.png)
 
