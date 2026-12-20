@@ -25,8 +25,8 @@ import { describeProgress } from '../services/video-progress';
 import {
   describeQueued,
   isActive,
-  lastFinished,
   runningJob,
+  visibleOutcome,
   type VideoQueueWatcher,
 } from '../services/video-queue';
 import { chosenName, type VideoChoice, type VideoSettings } from '../storage/video-settings';
@@ -387,11 +387,12 @@ function createGenerator(
 
   /** Se ve en el proyecto al que pertenece. */
   const renderOutcome = () => {
-    const ended = preparing ? null : (lastFinished(jobs, project.id) ?? null);
+    const running = runningJob(jobs) !== undefined;
+    const ended = visibleOutcome(jobs, project.id, preparing);
     finishedJob = ended;
     show(outcome, ended ? describeOutcome(ended) : '');
     outcome.className = ended?.state === 'failed' ? 'error' : '';
-    result.hidden = runningJob(jobs) === undefined && !preparing && !ended;
+    result.hidden = !running && !preparing && !ended;
     showItems(notices, ended?.state === 'done' ? ended.notices : []);
     openFolder.hidden = ended?.state !== 'done';
     // Mientras haya algún trabajo, de cualquier proyecto.

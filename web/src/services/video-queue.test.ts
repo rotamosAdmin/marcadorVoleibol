@@ -8,6 +8,7 @@ import {
   runningJob,
   VideoQueueWatcher,
   videosStoppedByClosing,
+  visibleOutcome,
   waitingJobs,
 } from './video-queue';
 
@@ -153,4 +154,27 @@ it('la pregunta al cerrar dice que se podrán reanudar', () => {
   expect(describeClosing(3)).toBe(
     'Quedan 3 vídeos por generar. Si cierras, se pararán y podrás reanudarlos al volver a abrir.',
   );
+});
+
+it('no enseña el resultado anterior mientras hay un vídeo en marcha ni mientras se prepara', () => {
+  const before = queue(job('old', 'cancelled'));
+  expect(visibleOutcome(before, 'p', false)?.id).toBe('old');
+  expect(visibleOutcome(before, 'p', true)).toBeNull();
+  const running = queue(job('new', 'running'), job('old', 'cancelled'));
+  expect(visibleOutcome(running, 'p', false)).toBeNull();
+});
+
+it('enseña el resultado del nuevo cuando acaba: cancelado o terminado', () => {
+  expect(visibleOutcome(queue(job('new', 'cancelled'), job('old', 'done')), 'p', false)?.id).toBe('new');
+  expect(visibleOutcome(queue(job('new', 'done'), job('old', 'cancelled')), 'p', false)?.state).toBe('done');
+});
+
+it('oculta el resultado si el vídeo en marcha es de otro proyecto', () => {
+  const other = queue(job('x', 'running', 'otro'), job('old', 'done', 'p'));
+  expect(visibleOutcome(other, 'p', false)).toBeNull();
+});
+
+it('con la cola en pausa o un vídeo esperando, sigue viéndose el resultado anterior', () => {
+  const waiting = paused(job('w', 'waiting'), job('old', 'done'));
+  expect(visibleOutcome(waiting, 'p', false)?.id).toBe('old');
 });
