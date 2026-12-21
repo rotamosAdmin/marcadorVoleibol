@@ -110,6 +110,17 @@ describe('PDF del partido', () => {
     expect(pageContents(shortPdf)[0]).not.toContain('Empate');
   });
 
+  it('un set sin datos lleva su número y «Sin datos», sin duración ni cronología, y la cabecera resuelta', () => {
+    const share = matchShare(short);
+    const missing = { number: 1, score: { A: 25, B: 21 }, winner: 'A' as const, durationMs: null, columns: [], missing: true as const };
+    const studio = { ...share, date: '20/12/2026', time: null, stats: { ...share.stats, durationMs: null, sets: [missing] } };
+    const page = pageContents(text(matchPdf(studio, null)))[0]!;
+    expect(page).toContain('(Set 1) Tj');
+    expect(page).toContain('(Sin datos) Tj');
+    expect(page).toContain('(20/12/2026) Tj');
+    expect(page).not.toContain('Duraci');
+  });
+
   it('incluye el logotipo como JPEG en el pie de cada página', () => {
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
     const pdf = text(matchPdf(matchShare(short), { jpeg, width: 1, height: 1 }));

@@ -2,7 +2,7 @@
 // imagen y del PDF, sus nombres de archivo y el texto del enlace del historial.
 import type { LiveTeam, ScoredMatch } from './live-match';
 import { viewLiveMatch } from './live-match';
-import { matchStats, type MatchStats } from './match-stats';
+import { formatStartDate, formatStartTime, matchStats, type MatchStats } from './match-stats';
 import { isDraw } from './match-end';
 import type { PerTeam } from './project';
 
@@ -17,15 +17,28 @@ export interface MatchShare {
   /** Terminó con los mismos sets: se dice «Empate» y no hay ganador (D4). */
   readonly draw: boolean;
   readonly stats: MatchStats;
+  /**
+   * La cabecera, ya resuelta (`estadisticas-en-el-estudio`, D5): en el directo, la del primer punto; en
+   * el estudio, la de «Partido». `null` si no se sabe.
+   */
+  readonly date: string | null;
+  readonly time: string | null;
+  /** `aaaa-mm-dd`, para el nombre de los archivos. */
+  readonly day: string | null;
 }
 
 export function matchShare(match: ScoredMatch & { readonly teams: PerTeam<LiveTeam> }): MatchShare {
   const { state } = viewLiveMatch(match);
+  const stats = matchStats(match);
+  const { startedAt } = stats;
   return {
     teams: match.teams,
     setsWon: state.setsWon,
     draw: isDraw(state.finished, state.matchWinner),
-    stats: matchStats(match),
+    stats,
+    date: startedAt && formatStartDate(startedAt),
+    time: startedAt && formatStartTime(startedAt),
+    day: startedAt && isoDate(new Date(startedAt)),
   };
 }
 
@@ -35,9 +48,8 @@ export function matchTitle(teams: PerTeam<LiveTeam>): string {
 }
 
 /** `2026-12-11 Local - Visitante.png`: la fecha primero, como los ZIP, para que se ordenen. */
-export function shareFileName({ teams, stats }: MatchShare, extension: 'png' | 'pdf'): string {
-  const date = stats.startedAt ? isoDate(new Date(stats.startedAt)) : '';
-  const name = `${date} ${teams.A.name} - ${teams.B.name}`
+export function shareFileName({ teams, day }: MatchShare, extension: 'png' | 'pdf'): string {
+  const name = `${day ?? ''} ${teams.A.name} - ${teams.B.name}`
     .replace(/[<>:"/\\|?*\p{Cc}]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();

@@ -19,6 +19,12 @@ TITLE = "Marcador"
 _CLOSE_EVENT = "volleyscore-close"
 _ANSWER_SECONDS = 5
 _CLOSE_DELAY_SECONDS = 0.2
+# What can be saved: project copies, and the statistics as a PDF or a picture.
+_SAVE_TYPES = {
+    ".zip": "Proyecto de Marcador (*.zip)",
+    ".pdf": "Documento PDF (*.pdf)",
+    ".png": "Imagen PNG (*.png)",
+}
 _VIDEO_TYPES = (
     "Vídeos (*.mp4;*.mov;*.mkv;*.mts;*.m2ts;*.m4v;*.avi;*.webm)",
     "Todos los archivos (*.*)",
@@ -75,9 +81,8 @@ class DesktopWindow:
     # --- Dialogs of Windows ---
 
     def ask_where_to_save(self, name: str) -> str | None:
-        return self._ask(
-            webview.FileDialog.SAVE, save_filename=name, file_types=("Proyecto de Marcador (*.zip)",)
-        )
+        kind = _SAVE_TYPES.get(Path(name).suffix.lower())
+        return self._ask(webview.FileDialog.SAVE, save_filename=name, file_types=(kind,) if kind else ())
 
     def ask_video(self, folder: Path | None) -> str | None:
         return self._ask(webview.FileDialog.OPEN, directory=_existing(folder), file_types=_VIDEO_TYPES)

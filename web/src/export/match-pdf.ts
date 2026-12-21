@@ -1,7 +1,7 @@
 // PDF del partido (`resumen-y-estadisticas`, D5): A4 vertical en blanco, con el título, la fecha,
 // el resultado y, por set, su duración y su cronología en tablas de dos filas que no se parten.
 import { matchTitle, SHARE_BRAND, SHARE_SITE, type MatchShare } from '../domain/match-share';
-import { formatDuration, formatStartDate, formatStartTime, type StatsColumn } from '../domain/match-stats';
+import { formatDuration, type StatsColumn } from '../domain/match-stats';
 import type { TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
 import { A4, fitText, PdfDocument, type PdfPage } from './pdf-writer';
@@ -52,11 +52,8 @@ export function matchPdf(share: MatchShare, logo: PdfLogo | null): Uint8Array<Ar
 
   page.text(SHARE_BRAND, MARGIN, y + 20, { font: 'bold', size: 22 });
   y += 30;
-  const when = stats.startedAt
-    ? [formatStartDate(stats.startedAt), formatStartTime(stats.startedAt)]
-    : [];
   const meta = [
-    ...when,
+    ...[share.date, share.time].filter((text) => text !== null),
     ...(stats.durationMs !== null ? [`Duración ${formatDuration(stats.durationMs)}`] : []),
     ...(share.draw ? ['Empate'] : []),
   ];
@@ -66,6 +63,14 @@ export function matchPdf(share: MatchShare, logo: PdfLogo | null): Uint8Array<Ar
   y = resultTable(page, share, y) + 18;
 
   for (const set of stats.sets) {
+    if (set.missing) {
+      // Sin otro proyecto que lo tenga: su resultado ya está en la tabla; aquí, que no hay cronología (D4).
+      room(SET_TITLE_HEIGHT);
+      page.text(`Set ${set.number}`, MARGIN, y + 13, { font: 'bold', size: 13 });
+      page.text('Sin datos', MARGIN + 60, y + 13, { size: 11, color: MUTED });
+      y += SET_TITLE_HEIGHT + 10;
+      continue;
+    }
     const blocks = chunks(set.columns, COLUMNS_PER_BLOCK);
     // El título va con su primera tabla: no se queda solo al pie de una página.
     room(SET_TITLE_HEIGHT + BLOCK_HEIGHT);

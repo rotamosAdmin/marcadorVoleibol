@@ -3,7 +3,7 @@
 ## Context
 
 - `matchStats` (`web/src/domain/match-stats.ts`) recibe un `ScoredMatch` del directo, lo pasa por `liveLog` y `replay`, y mide con `recordedAt`. Devuelve `MatchStats` (`startedAt`, `durationMs`, `sets[]` con `score`, `winner`, `durationMs`, `columns`). Las columnas ya tienen el tipo `correction`, que se dibuja como un tanteo de partida.
-- `matchStatsScreen` (`web/src/components/match-stats-screen.ts`) dibuja la pantalla a partir de `MatchStats`, los equipos (`LiveTeam`: nombre y color) y los sets ganados. `openShareMenu` (`web/src/app/share-menu.ts`) genera imagen y PDF a partir de un `MatchShare` y ofrece «Compartir historial» (apagado sin código). `shareOrDownload` ya descarga cuando no se pueden compartir archivos, que es lo que ocurre en el `.exe`.
+- `matchStatsScreen` (`web/src/components/match-stats-screen.ts`) dibuja la pantalla a partir de `MatchStats`, los equipos (`LiveTeam`: nombre y color) y los sets ganados. `openShareMenu` (`web/src/app/share-menu.ts`) genera imagen y PDF a partir de un `MatchShare` y ofrece «Compartir historial» (apagado sin código). `shareOrDownload` descarga cuando no se pueden compartir archivos; en el `.exe` esa descarga se cancela (ver D9).
 - Un `Project` guarda `initialState` (`setNumber`, `previousSets` como `results` o solo `won`, tanteo, saque y tiempos muertos de partida), `events` con `videoTimeMs` (puede ser `null` en un importado sin situar) y `recordedAt`, `match.date`/`match.time` y, si viene de la nube, `liveSource`. `currentState` y `replay` reconstruyen el marcador del proyecto; `state.finished` dice si el partido ha terminado.
 - Los proyectos se guardan en `ProjectRepository` (IndexedDB), que ya lista todos para «Abrir proyecto existente».
 
@@ -57,7 +57,7 @@ Para el set `k`, son candidatos los demás proyectos guardados en los que, tras 
 
 ### D9. Compartir sin historial
 
-`openShareMenu` recibe `history: false` para no crear ese botón (en lugar de dejarlo apagado). Los equipos del proyecto se pasan como `LiveTeam` con su nombre y `colors.primary`. El tema de la imagen es el de la aplicación, que ya lee `currentImageTheme`.
+`openShareMenu` recibe `history: false` para no crear ese botón (en lugar de dejarlo apagado). En el `.exe` no se puede descargar (pywebview cancela las descargas), así que `openShareMenu` recibe también `save`, que guarda con el puente: `save_zip` pasa a ser `save_file` y la ventana «Guardar como» de Windows toma el tipo de la extensión (ZIP, PDF o PNG). En el navegador se comparte o se descarga como hasta ahora. Los equipos del proyecto se pasan como `LiveTeam` con su nombre y `colors.primary`. El tema de la imagen es el de la aplicación, que ya lee `currentImageTheme`.
 
 ## Risks / Trade-offs
 

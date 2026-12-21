@@ -70,22 +70,22 @@ def test_bridge_stores_projects(tmp_path):
         api.save_project("../a", "{}")
 
 
-def test_save_zip(tmp_path):
+def test_save_file(tmp_path):
     target, asked = tmp_path / "Peñón.zip", []
     data = bytes(range(256))
     api = make_bridge(tmp_path, str(target), asked)
-    assert api.save_zip("..\\..\\Peñón.zip", base64.b64encode(data).decode()) == str(target)
+    assert api.save_file("..\\..\\Peñón.zip", base64.b64encode(data).decode()) == str(target)
     assert asked == ["Peñón.zip"] and target.read_bytes() == data
 
 
-def test_save_zip_cancelled_or_failed(tmp_path):
-    assert make_bridge(tmp_path).save_zip("a.zip", "AAAA") is None
+def test_save_file_cancelled_or_failed(tmp_path):
+    assert make_bridge(tmp_path).save_file("a.zip", "AAAA") is None
     with pytest.raises(ValueError):
-        make_bridge(tmp_path, str(tmp_path / "a.zip")).save_zip("a.zip", "no!")
+        make_bridge(tmp_path, str(tmp_path / "a.zip")).save_file("a.zip", "no!")
     blocked = tmp_path / "file"
     blocked.write_bytes(b"")
     with pytest.raises(OSError):
-        make_bridge(tmp_path, str(blocked / "a.zip")).save_zip("a.zip", "AAAA")
+        make_bridge(tmp_path, str(blocked / "a.zip")).save_file("a.zip", "AAAA")
     assert list(tmp_path.iterdir()) == [blocked]
 
 

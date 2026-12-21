@@ -13,7 +13,7 @@ export async function createPackage(project: Project): Promise<Blob> {
 export async function saveCopy(project: Project, desktop: Desktop | null): Promise<string | null> {
   const zip = await createPackage(project);
   const name = exportFileName(project);
-  if (desktop) return desktop.saveZip(name, zip);
+  if (desktop) return desktop.saveFile(name, zip);
   downloadBlob(zip, name);
   return name;
 }

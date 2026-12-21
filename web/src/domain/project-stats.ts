@@ -1,6 +1,7 @@
 // Estadísticas de un proyecto del estudio (`estadisticas-en-el-estudio`): de un set o del partido
 // entero, combinadas con los proyectos de los sets anteriores. Funciones puras: no tocan los proyectos.
 import { collectSets, recordedClock, videoClock, type Clock, type CollectedSets, type MatchStats, type SetStats } from './match-stats';
+import type { MatchShare } from './match-share';
 import { currentState, replay } from './match-state';
 import type { Project, Score } from './project';
 import { addSetResult, closedSetWinner, setRules } from './volleyball-rules';
@@ -146,4 +147,41 @@ function sameName(a: string, b: string): boolean {
 
 function sameScore(a: Score, b: Score): boolean {
   return a.A === b.A && a.B === b.B;
+}
+
+/**
+ * Lo que se ve y se comparte (D5, D9): la cabecera es la de «Partido» del proyecto, sin fecha ni hora
+ * si están vacías, y los equipos llevan su color principal. Solo el partido entero puede ser empate.
+ */
+export function projectShare(main: Project, { stats, result }: StudioStats, wholeMatch: boolean): MatchShare {
+  const { date, time } = main.match;
+  const team = ({ name, colors }: Project['teams']['A']) => ({ name, color: colors.primary });
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
+  return {
+    teams: { A: team(main.teams.A), B: team(main.teams.B) },
+    setsWon: result,
+    draw: wholeMatch && currentState(main).finished && result.A === result.B,
+    stats,
+    date: day && day.split('-').reverse().join('/'),
+    time: time || null,
+    day,
+  };
+}
+
+/**
+ * El aviso de los sets sin datos (D4): «Solo el set 4 tendrá su cronología; los sets 1, 2 y 3, solo su
+ * resultado.» `null` si todos tienen datos.
+ */
+export function missingSetsWarning(sets: readonly SetStats[]): string | null {
+  const missing = sets.filter((set) => set.missing).map(({ number }) => number);
+  if (missing.length === 0) return null;
+  const timed = sets.filter((set) => !set.missing).map(({ number }) => number);
+  const verb = timed.length === 1 ? 'tendrá' : 'tendrán';
+  return `Solo ${setList(timed)} ${verb} su cronología; ${setList(missing)}, solo su resultado.`;
+}
+
+/** «el set 4», «los sets 1 y 2», «los sets 1, 2 y 3». */
+function setList(numbers: readonly number[]): string {
+  if (numbers.length === 1) return `el set ${numbers[0]}`;
+  return `los sets ${numbers.slice(0, -1).join(', ')} y ${numbers.at(-1)}`;
 }

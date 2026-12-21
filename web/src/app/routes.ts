@@ -13,6 +13,15 @@ export const SECTIONS = [
 
 export type SectionId = (typeof SECTIONS)[number]['id'];
 
+/** Qué estadísticas se piden desde un proyecto (`estadisticas-en-el-estudio`, D8). */
+export type StatsSelection =
+  | { readonly kind: 'set'; readonly number: number }
+  /**
+   * El partido entero. Por cada set anterior al proyecto, del set 1 en adelante, el proyecto elegido
+   * o `null` si queda sin datos.
+   */
+  | { readonly kind: 'match'; readonly picks: readonly (string | null)[] };
+
 export type Route =
   | { readonly kind: 'home' }
   /** Partidos ya disputados: proyectos nuevos, importados o guardados. */
@@ -38,7 +47,9 @@ export type Route =
       readonly section: SectionId;
       /** En la cronología, solo los eventos con un tiempo que impide generar el vídeo. */
       readonly timeProblems: boolean;
-    };
+    }
+  /** Estadísticas de un proyecto del estudio, desde «Marcador». */
+  | { readonly kind: 'project-stats'; readonly projectId: string; readonly selection: StatsSelection };
 
 export type ProjectRoute = Extract<Route, { kind: 'project' }>;
 
@@ -57,6 +68,8 @@ const LIVE_PATTERN = /^#\/anotar\/([^/?]+)\/?(\?.*)?$/;
 const FOLLOW_PATTERN = /^#\/ver\/([^/?]+)\/?(?:\?.*)?$/;
 const LIVE_STATS_PATTERN = /^#\/anotar\/([^/?]+)\/estadisticas\/?(?:\?.*)?$/;
 const FOLLOW_STATS_PATTERN = /^#\/ver\/([^/?]+)\/estadisticas\/?(?:\?.*)?$/;
+const PROJECT_STATS_PATTERN = /^#\/proyecto\/([^/?]+)\/estadisticas\/?(\?.*)?$/;
+const PICK_KEY = /^s([1-9]\d?)$/;
 
 /**
  * Lo que no se reconoce lleva al inicio; una sección desconocida, a la del partido. También la
@@ -77,6 +90,14 @@ export function parseHash(hash: string): Route {
   }
   const code = FOLLOW_PATTERN.exec(hash)?.[1];
   if (code) return { kind: 'follow', code: code };
+  const [, statsProjectId, statsQuery] = PROJECT_STATS_PATTERN.exec(hash) ?? [];
+  if (statsProjectId) {
+    const selection = parseStatsSelection(statsQuery ?? '');
+    // Sin saber qué estadísticas, a «Marcador», que es desde donde se piden.
+    return selection
+      ? { kind: 'project-stats', projectId: statsProjectId, selection }
+      : { kind: 'project', projectId: statsProjectId, section: 'scoreboard', timeProblems: false };
+  }
   const [, projectId, slug, query] = PROJECT_HASH.exec(hash) ?? [];
   if (!projectId) return { kind: 'home' };
   const section = SECTIONS.find((candidate) => candidate.slug === slug)?.id ?? 'match';
@@ -110,4 +131,27 @@ export function projectHash(projectId: string, section: SectionId = 'match'): st
 /** La cronología con solo los eventos que impiden generar el vídeo. */
 export function timeProblemsHash(projectId: string): string {
   return projectHash(projectId, 'timeline') + TIME_PROBLEMS_QUERY;
+}
+
+/** `?set=2`, o `?partido&s1=<id>&s2=` con un proyecto por set anterior (vacío: sin datos). */
+export function projectStatsHash(projectId: string, selection: StatsSelection): string {
+  const query =
+    selection.kind === 'set'
+      ? `?set=${selection.number}`
+      : '?partido' + selection.picks.map((id, index) => `&s${index + 1}=${encodeURIComponent(id ?? '')}`).join('');
+  return `#/proyecto/${projectId}/estadisticas${query}`;
+}
+
+function parseStatsSelection(query: string): StatsSelection | null {
+  const params = new URLSearchParams(query);
+  if (params.has('partido')) {
+    const picks: (string | null)[] = [];
+    for (const [key, value] of params) {
+      const index = Number(PICK_KEY.exec(key)?.[1] ?? 0) - 1;
+      if (index >= 0) picks[index] = value || null;
+    }
+    return { kind: 'match', picks: Array.from(picks, (id) => id ?? null) };
+  }
+  const number = Number(params.get('set'));
+  return Number.isInteger(number) && number > 0 ? { kind: 'set', number } : null;
 }

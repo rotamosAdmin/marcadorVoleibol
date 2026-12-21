@@ -2,13 +2,14 @@ import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
 import { element } from '../components/element';
 import { choice, field, group, numberInput, radio, readNumber } from '../components/field';
-import { redoIcon, undoIcon } from '../components/icons';
+import { barChartIcon, redoIcon, undoIcon } from '../components/icons';
 import { isTyping, keepFocusOnClick } from '../components/keyboard';
 import { createPlayerPanel } from '../components/player-panel';
 import { createShortcutSettings } from '../components/shortcut-settings';
 import { appendEvent, clearEvents, createEvent, type NewEvent } from '../domain/event-list';
 import { currentState, type MatchState } from '../domain/match-state';
 import type { Project, Score, TeamId } from '../domain/project';
+import { statsOptions } from '../domain/project-stats';
 import { scoreboardState } from '../domain/scoreboard-svg';
 import { findAction, type ShortcutAction } from '../domain/shortcuts';
 import { winnerLine } from '../domain/winner-line';
@@ -25,6 +26,7 @@ import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import { createInitialStateForm } from './initial-state-form';
 import { createPreviousSetsCorrection } from './previous-sets-correction';
+import { askForStats } from './project-stats-choice';
 import {
   beforeFirstSet,
   headStartMismatch,
@@ -137,6 +139,11 @@ export function createScoreboardView(
   };
 
   const startOverButton = button('Empezar de nuevo', () => void confirmStartOver(), 'button--destructive');
+
+  // --- Estadísticas ---
+
+  const statsButton = button('', () => void askForStats(store.state.project!, store, signal));
+  statsButton.append(barChartIcon(), 'Estadísticas');
 
   // --- Final de set y del partido ---
 
@@ -492,6 +499,8 @@ export function createScoreboardView(
     floatEndSet.hidden = endSetButton.hidden;
     floatEndMatch.hidden = endMatchButton.hidden;
     startOverButton.disabled = project.events.length === 0;
+    // Solo con algún punto que cuente en el marcador.
+    statsButton.hidden = statsOptions(project).sets.length === 0;
 
     const scoreText = `${score.A}-${score.B}`;
     if (scoreText !== shownScore) {
@@ -578,6 +587,7 @@ export function createScoreboardView(
       serveButton,
       endSetButton,
       endMatchButton,
+      statsButton,
       startOverButton,
     ),
     problem,

@@ -206,3 +206,13 @@ Solo se importan los archivos `.patrocinadores.zip` que exporta **Patrocinadores
 ## Un nombre sale con «?» en el PDF del partido
 
 El PDF usa la fuente Helvetica, que no tiene algunas letras de otros alfabetos (por ejemplo, *Ł* o *ś*): salen como «?». La imagen del partido sí las muestra; compártela en su lugar.
+
+## Las estadísticas no proponen el proyecto de un set
+
+Se propone solo el proyecto que tiene los mismos nombres de equipo en el mismo lado (local y visitante) y el mismo resultado que indicaste en los sets anteriores. Si en un proyecto los equipos están cambiados de lado, si el resultado no coincide o si hay dos que encajan, no se propone ninguno: elígelo en el desplegable. Si los equipos están cambiados, la cronología de ese set sale con los colores de su proyecto. Si el resultado no coincide, debajo se indica cómo acabó y las estadísticas usan el del proyecto elegido; para cambiar el del estado inicial, usa **Corregir los sets anteriores**.
+
+Solo aparecen los proyectos con ese set terminado: un set sin cerrar no se ofrece.
+
+## Un set sale sin duración en las estadísticas
+
+La duración se mide en el vídeo, del primer punto al cierre del set. Si a alguno de los dos le falta el tiempo, pónselo (con el vídeo abierto, **Ponerle este momento**, o en **Cronología**). En un partido importado por código se usa la hora real a la que se anotó. Si falta la duración de algún set, tampoco sale la del partido.

@@ -1,12 +1,6 @@
 import type { LiveTeam } from '../domain/live-match';
-import {
-  formatDuration,
-  formatStartDate,
-  formatStartTime,
-  type MatchStats,
-  type SetStats,
-  type StatsColumn,
-} from '../domain/match-stats';
+import type { MatchShare } from '../domain/match-share';
+import { formatDuration, type SetStats, type StatsColumn } from '../domain/match-stats';
 import type { PerTeam, TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
 import { element } from './element';
@@ -17,22 +11,15 @@ const TEAMS = ['A', 'B'] as const;
 /**
  * Pantalla «Estadísticas» (D2): barra con «Volver» y compartir, cabecera con fecha, hora, duración y
  * resultado, y una tarjeta con todos los sets. La cronología de cada set se desliza en horizontal
- * mientras su tanteo final queda fijo.
+ * mientras su tanteo final queda fijo. Un set sin datos solo lleva su número y su tanteo.
  */
-export function matchStatsScreen(
-  stats: MatchStats,
-  teams: PerTeam<LiveTeam>,
-  setsWon: PerTeam<number>,
-  backHref: string,
-  onShare: () => void,
-  draw = false,
-): HTMLElement {
+export function matchStatsScreen(share: MatchShare, backHref: string, onShare: () => void): HTMLElement {
   return element(
     'section',
     { className: 'stats', ariaLabel: 'Estadísticas del partido' },
     bar(backHref, onShare),
-    head(stats, teams, setsWon, draw),
-    element('div', { className: 'stats-card' }, ...stats.sets.map((set) => setBlock(set, teams))),
+    head(share),
+    element('div', { className: 'stats-card' }, ...share.stats.sets.map((set) => setBlock(set, share.teams))),
   );
 }
 
@@ -53,16 +40,12 @@ function bar(backHref: string, onShare: () => void): HTMLElement {
   );
 }
 
-function head(stats: MatchStats, teams: PerTeam<LiveTeam>, setsWon: PerTeam<number>, draw: boolean): HTMLElement {
-  const { startedAt, durationMs } = stats;
+function head({ stats, teams, setsWon, draw, date, time }: MatchShare): HTMLElement {
+  const { durationMs } = stats;
   const meta = element('div', { className: 'stats-meta numeric' });
   if (draw) meta.append(element('span', { className: 'stats-draw' }, 'Empate'));
-  if (startedAt) {
-    meta.append(
-      element('span', {}, formatStartDate(startedAt)),
-      iconText(clockIcon(), formatStartTime(startedAt), 'Hora de inicio'),
-    );
-  }
+  if (date) meta.append(element('span', {}, date));
+  if (time) meta.append(iconText(clockIcon(), time, 'Hora de inicio'));
   if (durationMs !== null) meta.append(iconText(stopwatchIcon(), formatDuration(durationMs), 'Duración'));
 
   const side = (team: TeamId) => {
@@ -115,10 +98,21 @@ function setBlock(set: SetStats, teams: PerTeam<LiveTeam>): HTMLElement {
     {
       className: 'stats-final',
       role: 'img',
-      ariaLabel: `Tanteo final: ${teams.A.name} ${set.score?.A ?? '?'}, ${teams.B.name} ${set.score?.B ?? '?'}`,
+      ariaLabel: set.score
+        ? `Tanteo final: ${teams.A.name} ${set.score.A}, ${teams.B.name} ${set.score.B}`
+        : 'Tanteo final desconocido',
     },
     ...TEAMS.map((team) => scoreBox(String(set.score?.[team] ?? ''), teams[team].color, 'stats-box--final')),
   );
+  if (set.missing) {
+    // Sin otro proyecto que lo tenga: ni duración ni cronología (D4).
+    return element(
+      'section',
+      { className: 'stats-set stats-set--missing' },
+      title,
+      element('div', { className: 'stats-set-body' }, final, element('p', { className: 'stats-missing' }, 'Sin datos')),
+    );
+  }
   const strip = element(
     'div',
     {

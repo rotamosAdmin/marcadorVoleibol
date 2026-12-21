@@ -8,6 +8,7 @@ import {
   LIVE_NEW_HASH,
   parseHash,
   projectHash,
+  projectStatsHash,
   SECTIONS,
   SPONSORS_HASH,
   timeProblemsHash,
@@ -120,5 +121,44 @@ describe('ruta de la biblioteca de patrocinadores', () => {
 
   it('una dirección más larga no es la biblioteca', () => {
     expect(parseHash('#/patrocinadores/otra')).toEqual({ kind: 'home' });
+  });
+});
+
+describe('estadísticas de un proyecto del estudio', () => {
+  it('un set', () => {
+    expect(projectStatsHash('abc', { kind: 'set', number: 2 })).toBe('#/proyecto/abc/estadisticas?set=2');
+    expect(parseHash('#/proyecto/abc/estadisticas?set=2')).toEqual({
+      kind: 'project-stats',
+      projectId: 'abc',
+      selection: { kind: 'set', number: 2 },
+    });
+  });
+
+  it('el partido entero, con un proyecto o sin datos por cada set anterior', () => {
+    const selection = { kind: 'match', picks: ['p1', null, 'p3'] } as const;
+    const hash = projectStatsHash('abc', selection);
+    expect(hash).toBe('#/proyecto/abc/estadisticas?partido&s1=p1&s2=&s3=p3');
+    expect(parseHash(hash)).toEqual({ kind: 'project-stats', projectId: 'abc', selection });
+  });
+
+  it('el partido entero de un proyecto que empieza en el set 1', () => {
+    const hash = projectStatsHash('abc', { kind: 'match', picks: [] });
+    expect(hash).toBe('#/proyecto/abc/estadisticas?partido');
+    expect(parseHash(hash)).toEqual({ kind: 'project-stats', projectId: 'abc', selection: { kind: 'match', picks: [] } });
+  });
+
+  it('un set anterior que falta en la dirección queda sin datos', () => {
+    expect(parseHash('#/proyecto/abc/estadisticas?partido&s2=p2')).toMatchObject({
+      selection: { kind: 'match', picks: [null, 'p2'] },
+    });
+  });
+
+  it.each(['', '?set=0', '?set=x', '?set=1.5', '?otra'])('sin saber qué estadísticas, lleva a «Marcador» con "%s"', (query) => {
+    expect(parseHash(`#/proyecto/abc/estadisticas${query}`)).toEqual({
+      kind: 'project',
+      projectId: 'abc',
+      section: 'scoreboard',
+      timeProblems: false,
+    });
   });
 });

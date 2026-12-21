@@ -11,6 +11,12 @@
   background: var(--bg-canvas);
 }
 
+/* En el estudio va bajo la cabecera de la aplicación, que ya ocupa su sitio. */
+.stats-page--studio {
+  min-height: 0;
+  background: none;
+}
+
 .stats-note {
   margin: 0;
   padding: var(--space-4);
@@ -182,6 +188,13 @@
   font-size: 1.0625rem;
 }
 
+/* Un set sin datos (D4): su tanteo y, al lado, que no tiene cronología. */
+.stats-missing {
+  align-self: center;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+}
+
 .stats-strip {
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -278,4 +291,25 @@
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     padding: var(--space-1) var(--space-3);
   }
+}
+
+/* Diálogo de los sets anteriores: cada set con su desplegable y, debajo, si acabó distinto. */
+.previous-sets-dialog .previous-set {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.previous-sets-dialog .previous-set > span {
+  font-weight: 600;
+}
+
+.previous-sets-dialog select {
+  min-width: 0;
+}
+
+.previous-sets-dialog .previous-set-note {
+  margin: var(--space-1) 0 0 calc(3.5rem + var(--space-3));
 }

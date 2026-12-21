@@ -14,17 +14,17 @@ Cada grupo es una incidencia y un PR. El grupo 2 depende del 1. Todo PR que camb
 
 ## 2. [OPUS] Botón, elección y pantalla de estadísticas en el estudio
 
-- [ ] 2.1 Ruta `#/proyecto/<id>/estadisticas` con `?set=N` o `?partido&s1=…` (D8) en `routes.ts`, con pruebas en `routes.test.ts`; un proyecto elegido que ya no existe cuenta como «Sin datos»
-- [ ] 2.2 Botón «Estadísticas» con icono en «Marcador», solo con algún punto
-- [ ] 2.3 Diálogo de set o «Partido entero» y, si el proyecto no empieza en el set 1, el de los proyectos de cada set anterior con «Sin datos» y la nota de resultado distinto; «Cancelar» deja en «Marcador»
-- [ ] 2.4 Aviso de sets sin datos que nombra cuáles, con seguir y volver a la elección; sin aviso si todos tienen proyecto
-- [ ] 2.5 Cabecera resuelta fuera de la pantalla (D5): «Partido» del proyecto en el estudio, sin fecha ni hora si están vacías; el directo se ve igual que antes
-- [ ] 2.6 Tarjeta de set sin datos en la pantalla, la imagen y el PDF (D4), y sin duración total si falta alguna
-- [ ] 2.7 Compartir sin «Compartir historial» (D9); «Volver» a «Marcador». Comprobar en el `.exe` que imagen y PDF se guardan en el equipo
-- [ ] 2.8 Comprobar sin conexión y que los proyectos usados no cambian su fecha de modificación
-- [ ] 2.9 Comprobar a mano en el `.exe` un partido de 4 sets llevado en 4 proyectos: todo elegido, uno sin datos y ninguno; y un proyecto con el partido entero
-- [ ] 2.10 `docs/documento-funcional.md`: botón, elección de set o partido entero, proyectos de los sets anteriores, aviso y sets sin datos
-- [ ] 2.11 `docs/guia-de-uso.md`: cómo sacar las estadísticas de un partido llevado set a set
-- [ ] 2.12 `docs/problemas-frecuentes.md`: proyecto que no se propone (equipos cambiados de lado o resultado distinto) y set sin duración
-- [ ] 2.13 Capturas nuevas en `docs/capturas/` desde el `.exe` (botón en «Marcador», diálogo de proyectos, aviso y pantalla con un set sin datos), según `docs/desarrollo.md`
-- [ ] 2.14 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.1 Ruta `#/proyecto/<id>/estadisticas` con `?set=N` o `?partido&s1=…` (D8) en `routes.ts`, con pruebas en `routes.test.ts`; un proyecto elegido que ya no existe cuenta como «Sin datos»
+- [x] 2.2 Botón «Estadísticas» con icono en «Marcador», solo con algún punto
+- [x] 2.3 Diálogo de set o «Partido entero» y, si el proyecto no empieza en el set 1, el de los proyectos de cada set anterior con «Sin datos» y la nota de resultado distinto; «Cancelar» deja en «Marcador»
+- [x] 2.4 Aviso de sets sin datos que nombra cuáles, con seguir y volver a la elección; sin aviso si todos tienen proyecto
+- [x] 2.5 Cabecera resuelta fuera de la pantalla (D5): «Partido» del proyecto en el estudio, sin fecha ni hora si están vacías; el directo se ve igual que antes
+- [x] 2.6 Tarjeta de set sin datos en la pantalla, la imagen y el PDF (D4), y sin duración total si falta alguna
+- [x] 2.7 Compartir sin «Compartir historial» (D9); «Volver» a «Marcador». Comprobar en el `.exe` que imagen y PDF se guardan en el equipo
+- [x] 2.8 Comprobar sin conexión y que los proyectos usados no cambian su fecha de modificación
+- [x] 2.9 Comprobar a mano en el `.exe` un partido de 4 sets llevado en 4 proyectos: todo elegido, uno sin datos y ninguno; y un proyecto con el partido entero
+- [x] 2.10 `docs/documento-funcional.md`: botón, elección de set o partido entero, proyectos de los sets anteriores, aviso y sets sin datos
+- [x] 2.11 `docs/guia-de-uso.md`: cómo sacar las estadísticas de un partido llevado set a set
+- [x] 2.12 `docs/problemas-frecuentes.md`: proyecto que no se propone (equipos cambiados de lado o resultado distinto) y set sin duración
+- [x] 2.13 Capturas nuevas en `docs/capturas/` desde el `.exe` (botón en «Marcador», diálogo de proyectos, aviso y pantalla con un set sin datos), según `docs/desarrollo.md`
+- [x] 2.14 `npm test`, `npm run lint` y `npm run build` en `web/`

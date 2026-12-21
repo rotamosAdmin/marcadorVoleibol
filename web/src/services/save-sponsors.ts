@@ -10,7 +10,7 @@ export async function saveSponsorLibrary(
 ): Promise<string | null> {
   const zip = await exportSponsors(sponsors);
   const name = sponsorLibraryFileName();
-  if (desktop) return desktop.saveZip(name, zip);
+  if (desktop) return desktop.saveFile(name, zip);
   downloadBlob(zip, name);
   return name;
 }
