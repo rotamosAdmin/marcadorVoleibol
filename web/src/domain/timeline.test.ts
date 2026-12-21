@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createProject, defaultSetRules } from './create-project';
 import { correction, point, s, serve, setEnd, setStart, timeout } from './match-log.testing';
 import type { CoverDesign, InitialState, MatchEvent, OverlayVisibility } from './project';
+import { alignInitialState } from './align-initial-state';
 import { checkEvents } from './event-issues';
 import {
   hasTimeProblem,
@@ -57,6 +58,29 @@ const changes = (project: TimelineSource) =>
   );
 
 describe('scoreboardChanges', () => {
+  it('saque del set 1 corregido en la cronología: se ve desde el principio del vídeo', () => {
+    // Empezado con saque de A en 0:40 y cambiado después a B; el estado inicial seguía en A.
+    const project = alignInitialState(
+      source([setStart({ serving: 'B' }, 40_000), point('B', 50_000)], { start: 'video_start' }, { serving: 'A' }),
+    );
+    expect(changes(project)).toEqual([
+      [0, '0-0', '0-0', 'B'],
+      [40_000, '0-0', '0-0', 'B'],
+      [50_000, '0-1', '0-0', 'B'],
+    ]);
+    const preview = scoreboardPreview(project);
+    expect(preview(0)?.serving).toBe('B');
+    expect(preview(39_999)?.serving).toBe('B');
+  });
+
+  it('marcador inicial del set 1 corregido: se ve antes del inicio del set', () => {
+    const project = alignInitialState(
+      source([setStart({ score: s(5, 3) }, 40_000)], { start: 'video_start' }),
+    );
+    expect(changes(project)[0]).toEqual([0, '5-3', '0-0', 'A']);
+    expect(scoreboardPreview(project)(0)?.score).toEqual(s(5, 3));
+  });
+
   it('un punto en 18,5 s se ve desde el milisegundo 18500', () => {
     expect(changes(source([setStart({}, 2000), point('B', 18500)]))).toEqual([
       [2000, '0-0', '0-0', 'A'],

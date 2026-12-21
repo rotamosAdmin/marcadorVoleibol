@@ -6,6 +6,7 @@ import {
   type EventHistory,
   type HistoryMove,
 } from '../domain/event-history';
+import { alignInitialState } from '../domain/align-initial-state';
 import type { EventList } from '../domain/event-list';
 import type { Project } from '../domain/project';
 import type { ProjectRepository } from '../storage/project-repository';
@@ -66,12 +67,16 @@ export class ProjectStore {
     return this.#pending.get(id) ?? (await this.#repository.get(id));
   }
 
-  /** Devuelve `false` si no existe. */
+  /**
+   * Devuelve `false` si no existe. Lo abre con el estado inicial alineado con el inicio del primer
+   * set, sin guardarlo: se guarda así con el siguiente cambio (D3).
+   */
   async open(id: string): Promise<boolean> {
     const opening = ++this.#opening;
     if (this.#state.project?.id === id) return true;
-    const project = await this.get(id);
-    if (!project) return false;
+    const stored = await this.get(id);
+    if (!stored) return false;
+    const project = alignInitialState(stored);
     // Mientras se leía se ha podido abrir o cerrar otro.
     if (opening === this.#opening) this.#setState({ project });
     return true;
@@ -99,14 +104,17 @@ export class ProjectStore {
     this.#opening++;
     // Deshacer no debe traer los eventos del reemplazado.
     this.#histories.delete(project.id);
-    return this.#change(project);
+    return this.#change(alignInitialState(project));
   }
 
-  /** Modifica el proyecto abierto. `change` no debe alterar el que recibe. */
+  /**
+   * Modifica el proyecto abierto. `change` no debe alterar el que recibe. El estado inicial sigue
+   * siempre al inicio del primer set, también al deshacer y rehacer (D3).
+   */
   update(change: (project: Project) => Project): void {
     const current = this.#state.project;
     if (!current) throw new Error('No hay ningún proyecto abierto.');
-    const changed = change(current);
+    const changed = alignInitialState(change(current));
     if (changed === current) return;
     void this.#change({ ...changed, id: current.id, updatedAt: new Date().toISOString() });
   }

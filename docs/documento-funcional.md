@@ -621,7 +621,7 @@ Se sustituyen los eventos, el estado de partida y las reglas de los sets. Los da
 - Se elige quién saca y **Empezar el set N desde 0-0**, o se pulsa directamente el primer punto, que empieza el set y cuenta.
 - Si en el estado inicial hay un marcador de partida, aparece además, destacado, **Empezar el set N desde** ese resultado.
 - En la línea del botón destacado, más discreto, **Modificar los puntos de partida** despliega el marcador inicial y los tiempos muertos ya pedidos del set propuesto.
-- Si el primer set se empieza con un marcador distinto del indicado, se pide confirmación («…pero en el estado inicial está indicado que el vídeo empieza con 13-10. El estado inicial pasará a indicar 0-0.») y el estado inicial pasa a indicar el nuevo. El marcador, los tiempos muertos y el saque con los que empieza el primer set quedan siempre en el estado inicial.
+- Si el primer set se empieza con un marcador distinto del indicado, se pide confirmación («…pero en el estado inicial está indicado que el vídeo empieza con 13-10. El estado inicial pasará a indicar 0-0.») y el estado inicial pasa a indicar el nuevo. El marcador, los tiempos muertos y el saque con los que empieza el primer set quedan siempre en el estado inicial, también cuando después se corrige, inserta, elimina o reordena ese inicio de set en [Cronología](#46-cronología), y al deshacerlo o rehacerlo; así el marcador muestra la corrección también antes del inicio del set. Un proyecto guardado con el estado inicial distinto del inicio de su primer set se corrige al abrirlo. El número de set y los sets anteriores no cambian por ello.
 
 **Vídeo empezado a mitad del partido.** Antes del primer set (sin ningún set empezado), en lugar de **Modificar los puntos de partida** está **El vídeo no comienza con el principio del partido**, que despliega en la tarjeta el estado inicial completo. Ese botón, como **Modificar los puntos de partida** y **Restablecer** de «Atajos de teclado», tiene forma de botón, con fondo de color suave. Entre las filas del estado inicial no hay líneas, salvo una, centrada, entre el marcador inicial y **Tiempos muertos ya pedidos**:
 
@@ -637,7 +637,7 @@ Se sustituyen los eventos, el estado de partida y las reglas de los sets. Los da
 - Quién saca es la elección **Saca** de la propia tarjeta: antes del primer set, cambiarla lo guarda en el estado inicial.
 - Se comprueba con las reglas guardadas en **Partido**. Cada cambio válido se guarda al momento, y la tarjeta se recalcula: set propuesto, botón destacado (por ejemplo, **Empezar el set 3 desde 4-6**) y sets ganados de la consola. Si falta un dato o no vale, los motivos se listan al pie del recuadro («Completa con números todos los campos.»), los campos se marcan en rojo, lo guardado no cambia y los botones de empezar el set se desactivan hasta corregirlo.
 - Se ve desplegado al entrar si el estado guardado no es set 1, 0-0 y sin tiempos muertos. Plegarlo no cambia lo guardado; si estaba a medio corregir, los campos vuelven a lo guardado.
-- Una vez empezado el primer set ya no se ofrece. Los sets anteriores se corrigen entonces en [Corregir los sets anteriores](#corregir-los-sets-anteriores); el resto del estado inicial (set, marcador y tiempos muertos) ya está en el inicio del set, y para cambiarlo hay que deshacer ese inicio.
+- Una vez empezado el primer set ya no se ofrece. Los sets anteriores se corrigen entonces en [Corregir los sets anteriores](#corregir-los-sets-anteriores); el saque, el marcador y los tiempos muertos se corrigen en el inicio del set, desde [Cronología](#46-cronología).
 
 #### Durante el set
 
@@ -773,6 +773,8 @@ Campos comunes: **Tipo** (solo al insertar) y **Tiempo del vídeo** (vacío: pen
 | Corrección | Marcador del set |
 | Inicio de set | Número de set, saque, marcador inicial, tiempos muertos pedidos y reglas |
 | Final de set, Fin del partido | Ninguno más |
+
+Corregir el saque, el marcador inicial o los tiempos muertos del inicio del primer set cambia también el estado inicial (ver [Inicio de set](#inicio-de-set)): el marcador muestra la corrección desde el principio del vídeo, y no solo desde el inicio del set.
 
 | Editar | Insertar un inicio de set |
 |---|---|
