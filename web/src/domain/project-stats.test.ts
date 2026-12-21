@@ -5,7 +5,9 @@ import { formatDuration } from './match-stats';
 import type { BestOf, MatchEvent, PreviousSets, Project, Score, TeamId } from './project';
 import {
   combineStats,
+  missingSetsWarning,
   projectSetStats,
+  projectShare,
   proposedCandidate,
   resultMismatch,
   setCandidates,
@@ -346,5 +348,40 @@ describe('candidatos para un set anterior (D7)', () => {
   it('avisa si el elegido acabó distinto del estado inicial', () => {
     expect(resultMismatch(main, 1, s(25, 19))).toBe('Acabó 25-19, no 25-21');
     expect(resultMismatch(main, 1, s(25, 21))).toBeNull();
+  });
+});
+
+describe('cabecera y aviso en el estudio (D4, D5)', () => {
+  const set2 = projectOf(new Log().setStart(2).points(setOf('B', 23), 0, 30).setEnd(1565), {
+    setNumber: 2,
+    previousSets: results(s(25, 21)),
+  });
+
+  it('la fecha y la hora son las de «Partido», y el color, el principal de cada equipo', () => {
+    const dated = { ...set2, match: { ...set2.match, date: '2026-12-20', time: '18:30' } };
+    const share = projectShare(dated, singleSetStats(dated, 2)!, false);
+    expect(share).toMatchObject({ date: '20/12/2026', time: '18:30', day: '2026-12-20', setsWon: s(23, 25), draw: false });
+    expect(share.teams.A).toEqual({ name: 'Peñón', color: dated.teams.A.colors.primary });
+  });
+
+  it('sin fecha ni hora en «Partido», no hay', () => {
+    const undated = { ...set2, match: { ...set2.match, date: '', time: '' } };
+    expect(projectShare(undated, singleSetStats(undated, 2)!, false)).toMatchObject({ date: null, time: null, day: null });
+  });
+
+  it('nombra los sets sin datos y los que tendrán cronología', () => {
+    const set4 = projectOf(new Log().setStart(4).points(setOf('A', 18), 0, 30).setEnd(1260), {
+      setNumber: 4,
+      previousSets: results(s(25, 21), s(23, 25), s(25, 20)),
+    });
+    expect(missingSetsWarning(combineStats(set4, []).stats.sets)).toBe(
+      'Solo el set 4 tendrá su cronología; los sets 1, 2 y 3, solo su resultado.',
+    );
+    const set1 = projectOf(new Log().setStart(1).points(setOf('A', 21), 0, 30).setEnd(1450));
+    const set3 = projectOf(new Log().setStart(3).points(setOf('A', 20), 0, 30).setEnd(1320));
+    expect(missingSetsWarning(combineStats(set4, [set1, null, set3]).stats.sets)).toBe(
+      'Solo los sets 1, 3 y 4 tendrán su cronología; el set 2, solo su resultado.',
+    );
+    expect(missingSetsWarning(combineStats(set4, [set1, set2, set3]).stats.sets)).toBeNull();
   });
 });

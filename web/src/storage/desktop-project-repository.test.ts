@@ -42,7 +42,7 @@ beforeEach(() => {
     delete_project: async (id) => void files.delete(id),
     read_settings: async () => settings,
     save_settings: async (content) => void (settings = content),
-    save_zip: async (name) => `C:\\Copias\\${name}`,
+    save_file: async (name) => `C:\\Copias\\${name}`,
     choose_video: async () => null,
     choose_folder: async () => null,
     check_video: async () => Promise.reject(new Error()),
@@ -215,9 +215,9 @@ describe('atajos en disco', () => {
 });
 
 it('guardar el ZIP pasa su contenido en base64', async () => {
-  const save = vi.spyOn(api, 'save_zip');
+  const save = vi.spyOn(api, 'save_file');
   const zip = new Blob([new Uint8Array([0, 255, 128])]);
-  expect(await createDesktop(api).saveZip('a.zip', zip)).toBe('C:\\Copias\\a.zip');
+  expect(await createDesktop(api).saveFile('a.zip', zip)).toBe('C:\\Copias\\a.zip');
   expect(save).toHaveBeenCalledWith('a.zip', 'AP+A');
 });
 

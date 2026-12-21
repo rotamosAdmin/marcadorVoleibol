@@ -6,7 +6,8 @@ import { shareFileName, type MatchShare } from '../domain/match-share';
 import { matchImage, type ImageTheme } from '../export/match-image';
 import { matchPdf, type PdfLogo } from '../export/match-pdf';
 
-const LOGO_URL = '/apple-touch-icon.png';
+// Relativa: en el programa la interfaz no se sirve desde la raíz.
+const LOGO_URL = './apple-touch-icon.png';
 
 interface ShareAssets {
   readonly logo: HTMLImageElement | null;

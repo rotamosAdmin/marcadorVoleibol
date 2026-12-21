@@ -48,6 +48,7 @@ flowchart LR
 | Web y Windows | Biblioteca de patrocinadores | `#/patrocinadores` | [3.8](#38-biblioteca-de-patrocinadores) |
 | Windows | Inicio (proyectos) | `#/disputado` | [4.2](#42-inicio) |
 | Windows | Partido, Equipos, Marcador, Cronología, Diseño, Patrocinadores, Vídeo | `#/proyecto/<id>/<sección>` | [4.3](#43-partido) a [4.9](#49-vídeo) |
+| Windows | Estadísticas del proyecto | `#/proyecto/<id>/estadisticas?set=<N>` o `?partido&s1=<id>&s2=…` | [4.5](#estadísticas-del-proyecto) |
 
 Una dirección que no se reconoce lleva a la portada. En la web no se gestionan proyectos; en el programa no se anota en directo.
 
@@ -695,6 +696,32 @@ Con el vídeo empezado en el set 2 o después, se pueden corregir los sets anter
 
 ![Confirmación de Empezar de nuevo](capturas/exe-18-dialogo-empezar-de-nuevo.png)
 
+#### Estadísticas del proyecto
+
+**Estadísticas** (con el icono de gráfico), junto a **Cambiar saque**, aparece cuando el proyecto tiene al menos un punto. Da las mismas estadísticas que se ven al [anotar en directo](#estadísticas-del-partido), de un set o del partido entero, aunque el partido esté repartido en un proyecto por set. Se calculan en el equipo, sin conexión, y no cambian ningún proyecto.
+
+![Botón Estadísticas en Marcador](capturas/exe-78-marcador-estadisticas.png)
+
+- **Qué estadísticas.** Se ofrece un botón por cada set del proyecto con algún punto («Set 2») y, solo si con el proyecto termina el partido (también un amistoso con su fin), **Partido entero**. Si la única opción es un set, se abre sin preguntar. **Cancelar** deja en **Marcador**.
+- **Sets anteriores.** Si el proyecto no empieza en el set 1, **Partido entero** pregunta qué proyecto guardado tiene cada set anterior, con un desplegable por set: **Sin datos** y los proyectos que tienen ese set terminado, del más reciente al más antiguo, con su nombre y cómo acabó ese set («Norte - Sur, set 1 · 25-21»). Se propone el único con los mismos nombres de equipo y el resultado que guarda el estado inicial (con solo los sets ganados, el único con los mismos equipos); si hay varios o ninguno, **Sin datos**. Si el elegido acabó distinto, debajo se indica «Acabó 25-19, no 25-21», y las estadísticas usan el resultado del elegido. **Ver estadísticas** sigue; **Cancelar** deja en **Marcador**.
+
+![Sets anteriores, con un resultado distinto y un set sin datos](capturas/exe-79-dialogo-sets-anteriores.png)
+
+- **Sets sin datos.** Si algún set queda en **Sin datos**, antes se avisa: «Solo los sets 1, 3 y 4 tendrán su cronología; el set 2, solo su resultado.». **Seguir** abre las estadísticas; **Volver** regresa a la elección, con lo elegido. Si todos tienen proyecto, no se avisa.
+
+![Aviso de sets sin datos](capturas/exe-80-aviso-sets-sin-datos.png)
+
+- **Pantalla.** La misma que en el directo, bajo la cabecera del programa y con **Marcador** marcado. **Volver** regresa a **Marcador** (el **‹ Volver** de la cabecera no se muestra). La fecha y la hora son las de **Partido**; si están vacías, no salen. De un set, el resultado es su tanteo; del partido entero, los sets ganados.
+- **Duraciones.** Cada set se mide en el vídeo, de su primer punto a su cierre. Si a alguno de los dos le falta el tiempo y el proyecto se importó por código, se mide con la hora real a la que se anotaron, como en el móvil; si no, el set sale sin duración. Con todo el partido en un proyecto, la duración total va del primer punto al cierre del último set, descansos incluidos; al combinar proyectos, es la suma de los sets. Si falta la de algún set, no hay duración total.
+- **Set sin datos.** Sale con su número y su tanteo en los colores de cada equipo y «Sin datos», sin duración ni cronología; si el estado inicial solo guarda cuántos sets ganó cada equipo, sin tanteo. El resultado del partido sigue siendo el correcto.
+- Si el vídeo empezó a mitad de set, su cronología empieza con ese tanteo en gris, sin inventar los puntos anteriores.
+
+![Estadísticas con un set sin datos](capturas/exe-81-estadisticas-set-sin-datos.png)
+
+**Compartir** ofrece **Compartir imagen** y **Compartir PDF**, con el mismo contenido que en el directo y el tema del programa; no hay **Compartir historial**. Un set sin datos sale en la imagen con su tanteo y «Sin datos», y en el PDF con su tanteo en la tabla y «Set N  Sin datos». Al elegir una opción se abre la ventana de Windows para guardar, con el nombre «AAAA-MM-DD Local - Visitante» (sin fecha si **Partido** no la tiene) y el tipo `.pdf` o `.png`.
+
+La dirección guarda qué proyectos se eligieron, pero no el proyecto: cada vez se proponen de nuevo. Si un proyecto elegido se ha eliminado, su set sale sin datos.
+
 #### Eventos sin tiempo
 
 Si quedan eventos sin tiempo, bajo el vídeo se indica cuál toca y **Ponerle este momento** se lo asigna. En un partido importado por código basta con situar un punto: **Situar todos desde aquí** coloca los demás según la hora real a la que se anotaron.
@@ -1044,6 +1071,8 @@ Desde **Marcador**, **Cronología** o **Vídeo**. Filtra `mp4, mov, mkv, mts, m2
 ### Guardar el ZIP
 
 ![Diálogo para guardar el ZIP](capturas/exe-53-dialogo-guardar-zip.png)
+
+La misma ventana guarda la imagen y el PDF de las [estadísticas del proyecto](#estadísticas-del-proyecto), con el tipo «Imagen PNG» o «Documento PDF».
 
 ### Avisos de arranque
 

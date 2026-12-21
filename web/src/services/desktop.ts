@@ -120,8 +120,11 @@ export interface Desktop {
   /** `null` si aún no hay. */
   readSettings(): Promise<string | null>;
   saveSettings(content: string): Promise<void>;
-  /** Pregunta dónde guardarlo. Devuelve la ruta, o `null` si se cancela. */
-  saveZip(name: string, zip: Blob): Promise<string | null>;
+  /**
+   * Un ZIP, un PDF o una imagen: pregunta dónde guardarlo, con el tipo de su extensión. Devuelve la
+   * ruta, o `null` si se cancela.
+   */
+  saveFile(name: string, content: Blob): Promise<string | null>;
   /** Pregunta por un vídeo, empezando junto al actual. Devuelve la ruta, o `null` si se cancela. */
   chooseVideo(current: string | null): Promise<string | null>;
   chooseFolder(current: string | null): Promise<string | null>;
@@ -184,7 +187,7 @@ export interface PythonApi {
   delete_project(id: string): Promise<void>;
   read_settings(): Promise<string | null>;
   save_settings(content: string): Promise<void>;
-  save_zip(name: string, base64: string): Promise<string | null>;
+  save_file(name: string, base64: string): Promise<string | null>;
   choose_video(current: string | null): Promise<string | null>;
   choose_folder(current: string | null): Promise<string | null>;
   check_video(path: string): Promise<VideoCheck>;
@@ -245,7 +248,7 @@ export function createDesktop(api: PythonApi): Desktop {
     deleteProject: (id) => api.delete_project(id),
     readSettings: () => api.read_settings(),
     saveSettings: (content) => api.save_settings(content),
-    saveZip: async (name, zip) => api.save_zip(name, await encode(zip)),
+    saveFile: async (name, content) => api.save_file(name, await encode(content)),
     chooseVideo: (current) => api.choose_video(current),
     chooseFolder: (current) => api.choose_folder(current),
     checkVideo: (path) => api.check_video(path),

@@ -65,8 +65,8 @@ class Bridge:
     def save_settings(self, content):
         self._storage.save_settings(content)
 
-    def save_zip(self, name, content):
-        """`content` in base64. Returns the path, or `None` if the user cancels."""
+    def save_file(self, name, content):
+        """A ZIP, a PDF or a picture. `content` in base64. Returns the path, or `None` if the user cancels."""
         data = base64.b64decode(content, validate=True)
         chosen = self._host.ask_where_to_save(Path(name).name)
         if not chosen:

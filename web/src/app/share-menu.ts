@@ -15,6 +15,13 @@ export interface ShareMenuOptions {
   readonly signal?: AbortSignal;
   /** El partido acabó en empate: el texto del historial lo dice. */
   readonly draw?: boolean;
+  /** Sin historial que compartir, como en el estudio (`estadisticas-en-el-estudio`, D9): no se ofrece. */
+  readonly history?: boolean;
+  /**
+   * Cómo se guarda la imagen o el PDF donde no se pueden compartir ni descargar, como en el
+   * programa de Windows: pregunta dónde. Sin ella, se comparte o se descarga.
+   */
+  readonly save?: (file: File) => Promise<unknown>;
 }
 
 /**
@@ -22,7 +29,15 @@ export interface ShareMenuOptions {
  * enlace del historial. La imagen y el PDF se preparan al abrirlo, no al elegir: iOS solo deja
  * compartir justo después del toque.
  */
-export function openShareMenu({ teams, source, code, signal, draw = false }: ShareMenuOptions): void {
+export function openShareMenu({
+  teams,
+  source,
+  code,
+  signal,
+  draw = false,
+  history: withHistory = true,
+  save = shareOrDownload,
+}: ShareMenuOptions): void {
   const data = source();
   // El tema se toma ahora: la hoja es modal, así que no cambia mientras se prepara la imagen.
   const theme = currentImageTheme();
@@ -38,7 +53,13 @@ export function openShareMenu({ teams, source, code, signal, draw = false }: Sha
   const dialog = element(
     'dialog',
     { className: 'share-sheet', ariaLabel: 'Compartir' },
-    element('div', { className: 'share-sheet__group', role: 'group' }, image.button, pdf.button, history.button),
+    element(
+      'div',
+      { className: 'share-sheet__group', role: 'group' },
+      image.button,
+      pdf.button,
+      ...(withHistory ? [history.button] : []),
+    ),
     cancel,
   );
   const close = () => dialog.close();
@@ -62,8 +83,14 @@ export function openShareMenu({ teams, source, code, signal, draw = false }: Sha
         note.textContent = '';
         button.addEventListener('click', async () => {
           button.disabled = true;
-          await shareOrDownload(ready);
-          close();
+          try {
+            await save(ready);
+            close();
+          } catch (error) {
+            console.error(failure, error);
+            button.disabled = false;
+            note.textContent = 'No se ha podido guardar';
+          }
         });
       },
       (error) => {
@@ -75,13 +102,13 @@ export function openShareMenu({ teams, source, code, signal, draw = false }: Sha
   prepare(image, files.image, 'No se ha podido crear la imagen');
   prepare(pdf, files.pdf, 'No se ha podido crear el PDF');
 
-  if (code) {
+  if (withHistory && code) {
     history.button.addEventListener('click', async () => {
       const result = await shareHistoryLink(teams, code, draw);
       if (result === 'shared') close();
       else history.note.textContent = result === 'copied' ? 'Enlace copiado' : historyLink(location.origin, code);
     });
-  } else {
+  } else if (withHistory) {
     // Aún no ha llegado a la nube: no hay enlace que pasar.
     history.button.disabled = true;
     history.note.textContent = 'Sin conexión';

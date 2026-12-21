@@ -23,6 +23,7 @@ import {
   type SectionId,
 } from './routes';
 import { createProjectSponsorsView } from './project-sponsors-view';
+import { createProjectStatsView } from './project-stats-view';
 import { createScoreboardView } from './scoreboard-view';
 import { createSponsorsView } from './sponsors-view';
 import { createFollowStatsView, createLiveStatsView } from './stats-view';
@@ -48,9 +49,12 @@ const VIEWS: Record<SectionId, View> = {
   video: createVideoView,
 };
 
+/** Lo que se ve con un proyecto abierto: una de sus secciones o sus estadísticas. */
+type OpenProjectRoute = Extract<Route, { kind: 'project' | 'project-stats' }>;
+
 /** Lo que no es un proyecto: la portada, los partidos disputados y el directo (solo en el navegador). */
 function createOtherView(
-  route: Exclude<Route, ProjectRoute>,
+  route: Exclude<Route, OpenProjectRoute>,
   store: ProjectStore,
   signal: AbortSignal,
   context: AppContext,
@@ -169,7 +173,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     main.classList.toggle('live-main', liveScreen);
     main.dataset.section = route.kind === 'project' ? route.section : route.kind;
 
-    if (route.kind !== 'project') {
+    if (route.kind !== 'project' && route.kind !== 'project-stats') {
       store.close();
       current = null;
       showNavigation(null);
@@ -197,8 +201,15 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
       location.replace(HOME_HASH);
       return;
     }
-    current = route.section;
+    // Las estadísticas se piden desde «Marcador» y vuelven a él.
+    current = route.kind === 'project' ? route.section : 'scoreboard';
     showNavigation(route.projectId);
+    // Las estadísticas tienen su propio «Volver», a «Marcador»: dos confundirían.
+    back.hidden = route.kind === 'project-stats';
+    if (route.kind === 'project-stats') {
+      main.replaceChildren(createProjectStatsView(store, route.selection, context.desktop, signal));
+      return;
+    }
     const { label } = SECTIONS.find(({ id }) => id === route.section)!;
     // La pestaña marcada ya dice dónde se está; el título queda para los lectores de pantalla.
     const heading = element('h2', { className: 'visually-hidden' }, label);

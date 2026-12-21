@@ -155,6 +155,12 @@ Un punto mal anotado no obliga a empezar de nuevo:
 
 **Empezar de nuevo** (en **Marcador**, junto a **Deshacer**) sirve cuando prefieres anotar todo otra vez: borra todos los eventos de la cronología. Antes te dice cuántos eventos se borrarán. Equipos, formato, diseños, portada y vídeo se conservan, y vuelves a empezar desde el primer set. Si te arrepientes, **Deshacer** devuelve los eventos.
 
+### Ver las estadísticas
+
+Pulsa **Estadísticas** en **Marcador** para ver las de un set o las del partido entero, como en el móvil, y compartirlas en imagen o PDF (el programa pregunta dónde guardarlas).
+
+Si llevas un proyecto por set, abre el del último set y elige **Partido entero**: el programa pregunta qué proyecto tiene cada set anterior y ya propone el que encaja, el que tiene los mismos equipos y el resultado que indicaste al empezar. Si para algún set no tienes proyecto, deja **Sin datos**: ese set saldrá con su resultado, sin cronología ni duración. Elegir no cambia ningún proyecto, y no se guarda: la próxima vez se vuelve a proponer.
+
 ### Anotar sin el vídeo
 
 Se puede anotar sin abrir el vídeo aquí (o si [no se puede ver](problemas-frecuentes.md#el-vídeo-no-se-ve-en-marcador)): los eventos quedan sin tiempo y se completan después, con el vídeo abierto o en **Cronología**. Allí se puede escribir cada tiempo sin signos: `1830` es 18:30 y `11830` es 1:18:30. También `18:30` o `1:18:30.250`.

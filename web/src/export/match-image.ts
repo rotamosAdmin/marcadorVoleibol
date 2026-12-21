@@ -4,7 +4,7 @@
 // como en «Estadísticas» pero sin desplazamiento; al pie, el logotipo y «Marcador · Rotamos».
 // Se dibuja en `<canvas>` en el dispositivo: no hace falta conexión si el logotipo ya se cargó.
 import { SHARE_BRAND, type MatchShare } from '../domain/match-share';
-import { formatDuration, formatStartDate, formatStartTime, type SetStats, type StatsColumn } from '../domain/match-stats';
+import { formatDuration, type SetStats, type StatsColumn } from '../domain/match-stats';
 import type { TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
 
@@ -113,21 +113,21 @@ export async function matchImage(share: MatchShare, logo: CanvasImageSource | nu
 /** A la izquierda, fecha, hora y duración; en el centro, `Local [3] - [1] Visitante`. */
 function header(
   context: CanvasRenderingContext2D,
-  { teams, setsWon, stats, draw }: MatchShare,
+  { teams, setsWon, stats, draw, date, time }: MatchShare,
   width: number,
   palette: Palette,
 ): void {
   const top = PAD;
   let metaRight = PAD;
-  if (stats.startedAt) {
+  if (date) {
     context.font = `700 32px ${FONT}`;
     context.fillStyle = palette.text;
     context.textAlign = 'left';
-    context.fillText(formatStartDate(stats.startedAt), PAD, top + 20);
-    metaRight = PAD + context.measureText(formatStartDate(stats.startedAt)).width;
+    context.fillText(date, PAD, top + 20);
+    metaRight = PAD + context.measureText(date).width;
   }
   const details: [string, string][] = [];
-  if (stats.startedAt) details.push([CLOCK, formatStartTime(stats.startedAt)]);
+  if (time) details.push([CLOCK, time]);
   if (stats.durationMs !== null) details.push([STOPWATCH, formatDuration(stats.durationMs)]);
   let x = PAD;
   context.font = `400 28px ${FONT}`;
@@ -192,6 +192,14 @@ function setBlock(
     scoreBox(context, String(set.score?.[team] ?? ''), teams[team].color, left + (FINAL_COLUMN - FINAL_BOX) / 2, y, FINAL_BOX, 28, palette);
   });
   const stripLeft = left + FINAL_COLUMN + STRIP_GAP;
+  if (set.missing) {
+    // Sin otro proyecto que lo tenga: ni duración ni cronología (D4).
+    context.font = `400 28px ${FONT}`;
+    context.fillStyle = palette.secondary;
+    context.textAlign = 'left';
+    context.fillText('Sin datos', stripLeft, rowsTop + ROW);
+    return;
+  }
   // El filete entre las dos filas.
   context.fillStyle = palette.separator;
   context.fillRect(stripLeft, rowsTop + ROW, Math.max(CELL, set.columns.length * CELL), 1);
