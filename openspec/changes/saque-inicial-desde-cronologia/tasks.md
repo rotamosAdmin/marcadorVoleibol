@@ -14,12 +14,12 @@ Dos grupos, cada uno con su incidencia y su PR; el segundo, tras el primero. Cad
 
 ## 2. Saque propuesto alternado
 
-- [ ] 2.1 `proposeSet` admite los eventos y propone el saque contrario al del último `set_start`, o el del estado inicial si no hay ninguno (D4); pruebas en `volleyball-rules.test.ts`: segundo set tras un primero con saque de A, primer set del proyecto sin eventos, saque del set anterior corregido, y llamada sin eventos como la de `validateInitialState`
-- [ ] 2.2 Pasar los eventos desde «Marcador» y desde `draftsAt` en `timeline-view.ts`; pruebas: el set 2 propuesto en «Marcador» saca B tras un set 1 que empezó A, y el inicio de set insertado tras un set que empezó B propone A
-- [ ] 2.3 Comprobar que la consola en directo sigue alternando igual: pasan las pruebas de `live-match.test.ts` sin cambiarlas
-- [ ] 2.4 Comprobar en la aplicación: terminar el set 1 empezado con saque de A y ver propuesto en «Marcador» el set 2 con saque de B; elegir A y empezarlo con saque de A
-- [ ] 2.5 Documentación: en `docs/documento-funcional.md`, «Inicio de set» indica qué saque se propone en cada set; revisar `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`. Si la captura `exe-13-marcador-inicio-set.png` u otra muestra un set 2 o posterior propuesto, repetirla (cómo, en `docs/desarrollo.md`)
-- [ ] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.1 `proposeSet` admite los eventos y propone el saque contrario al del último `set_start`, o el del estado inicial si no hay ninguno (D4); pruebas en `volleyball-rules.test.ts`: segundo set tras un primero con saque de A, primer set del proyecto sin eventos, saque del set anterior corregido, y llamada sin eventos como la de `validateInitialState`
+- [x] 2.2 Pasar los eventos desde «Marcador» y desde `draftsAt` en `timeline-view.ts`; pruebas: el set 2 propuesto en «Marcador» saca B tras un set 1 que empezó A, y el inicio de set insertado tras un set que empezó B propone A
+- [x] 2.3 Comprobar que la consola en directo sigue alternando igual: pasan las pruebas de `live-match.test.ts` sin cambiarlas
+- [x] 2.4 Comprobar en la aplicación: terminar el set 1 empezado con saque de A y ver propuesto en «Marcador» el set 2 con saque de B; elegir A y empezarlo con saque de A
+- [x] 2.5 Documentación: en `docs/documento-funcional.md`, «Inicio de set» indica qué saque se propone en cada set; revisar `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`. Si la captura `exe-13-marcador-inicio-set.png` u otra muestra un set 2 o posterior propuesto, repetirla (cómo, en `docs/desarrollo.md`)
+- [x] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## Workflow follow-up
 

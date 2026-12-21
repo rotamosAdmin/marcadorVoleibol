@@ -1,7 +1,8 @@
-// Reglas de voleibol: el único sitio donde existen. No conocen los eventos.
+// Reglas de voleibol: el único sitio donde existen. Solo `proposeSet` mira los eventos, para el saque.
 import type {
   BestOf,
   InitialState,
+  MatchEvent,
   MatchFormat,
   MatchRules,
   OfficialBestOf,
@@ -193,19 +194,33 @@ export function withPreviousResults(
   };
 }
 
-/** Lo que se propone al empezar un set; se puede modificar antes de confirmarlo. */
+function lastSetStart(events: readonly MatchEvent[] = []): SetStart | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]!;
+    if (event.type === 'set_start') return event.payload;
+  }
+  return null;
+}
+
+/**
+ * Lo que se propone al empezar un set; se puede modificar antes de confirmarlo.
+ * Saca el equipo contrario al que sacó al empezar el último set registrado en `events`;
+ * sin ninguno (o sin eventos), el del estado inicial.
+ */
 export function proposeSet(
-  { rules, initialState }: Pick<Project, 'rules' | 'initialState'>,
+  { rules, initialState, events }: Pick<Project, 'rules' | 'initialState'> & { events?: readonly MatchEvent[] },
   setNumber: number,
 ): SetStart {
   const rulesOfSet = setRules(rules, setNumber);
   if (!rulesOfSet) throw new RangeError(`El partido no tiene set ${setNumber}.`);
   const isFirst = setNumber === initialState.setNumber;
+  const previous = lastSetStart(events);
+  const serving = previous ? (previous.serving === 'A' ? 'B' : 'A') : initialState.serving;
   return {
     ...rulesOfSet,
     setNumber,
     score: isFirst ? initialState.score : { A: 0, B: 0 },
-    serving: initialState.serving,
+    serving,
     timeouts: isFirst ? initialState.timeouts : { A: 0, B: 0 },
   };
 }
