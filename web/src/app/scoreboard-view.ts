@@ -31,7 +31,6 @@ import {
   beforeFirstSet,
   headStartMismatch,
   headStartOf,
-  initialStateAfterStart,
   startOptions,
   startsAtBeginning,
 } from './set-start-text';
@@ -303,8 +302,8 @@ export function createScoreboardView(
 
   /**
    * Empieza el set propuesto, con sus reglas, desde el marcador que se indique; con `scorer`, además
-   * suma su primer punto. El primer set del proyecto deja en el estado inicial el marcador con el
-   * que empieza.
+   * suma su primer punto. El almacén deja en el estado inicial el marcador, los tiempos muertos y
+   * el saque con los que empieza el primer set del proyecto.
    */
   const startSet = async (from: Pick<SetStart, 'score' | 'timeouts'>, scorer?: TeamId) => {
     if (!proposal) return;
@@ -326,12 +325,6 @@ export function createScoreboardView(
     if (isFirst && expected && (score.A !== expected.A || score.B !== expected.B)) {
       const message = headStartMismatch(payload.setNumber, score, expected);
       if (!(await confirmDialog(message, `Empezar desde ${score.A}-${score.B}`))) return;
-    }
-    if (isFirst) {
-      store.update((project) => ({
-        ...project,
-        initialState: initialStateAfterStart(project.initialState, payload),
-      }));
     }
     const start = { type: 'set_start', payload } as const;
     const point = scorer && ({ type: 'point', team: scorer, payload: {} } as const);

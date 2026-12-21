@@ -3,9 +3,9 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
 import { appendEvent, clearEvents, removeEvents, replaceEvent } from '../domain/event-list';
-import { point, s, serve, setStart, timeout } from '../domain/match-log.testing';
+import { point, s, serve, setEnd, setStart, timeout } from '../domain/match-log.testing';
 import { currentState } from '../domain/match-state';
-import type { MatchEvent, Project } from '../domain/project';
+import type { MatchEvent, Project, SetStartEvent } from '../domain/project';
 import { IndexedDbProjectRepository } from '../storage/project-repository';
 import { ProjectStore } from './project-store';
 
@@ -357,5 +357,79 @@ describe('proyecto nuevo', () => {
     expect(store.isNew).toBe(false);
     await vi.waitFor(() => expect(store.state.unsaved).toBe(false));
     expect(await storedName(project.id)).toBe('Final');
+  });
+});
+
+describe('estado inicial alineado con el inicio del primer set', () => {
+  const add = (event: MatchEvent) => store.updateEvents((project) => appendEvent(project, event));
+  const initial = () => store.state.project!.initialState;
+  const starts = () =>
+    store.state.project!.events.filter((event): event is SetStartEvent => event.type === 'set_start');
+  const firstStart = () => starts()[0]!;
+  const changeServing = (event: SetStartEvent, serving: 'A' | 'B') =>
+    store.updateEvents((project) => replaceEvent(project, { ...event, payload: { ...event.payload, serving } }));
+
+  it('cambiar el saque del inicio del set 1 cambia el del estado inicial; deshacer y rehacer lo siguen', async () => {
+    await addProject();
+    add(setStart({ serving: 'A' }));
+    add(point('A', 1000));
+    expect(initial().serving).toBe('A');
+
+    changeServing(firstStart(), 'B');
+    expect(initial().serving).toBe('B');
+    store.undo();
+    expect(initial().serving).toBe('A');
+    expect(firstStart().payload.serving).toBe('A');
+    store.redo();
+    expect(initial().serving).toBe('B');
+    await store.flush();
+    expect((await repository.get(store.state.project!.id))?.initialState.serving).toBe('B');
+  });
+
+  it('el marcador y los tiempos muertos también', async () => {
+    await addProject();
+    add(setStart());
+    const start = firstStart();
+    store.updateEvents((project) =>
+      replaceEvent(project, { ...start, payload: { ...start.payload, score: s(5, 3), timeouts: s(1, 0) } }),
+    );
+    expect(initial()).toMatchObject({ score: s(5, 3), timeouts: s(1, 0) });
+  });
+
+  it('empezar el set 1 desde 0-0 con 13-10 indicado deja 0-0 en el estado inicial', async () => {
+    await addProject();
+    store.update((project) => ({ ...project, initialState: { ...project.initialState, score: s(13, 10) } }));
+    add(setStart({ score: s(0, 0), serving: 'B' }));
+    expect(initial()).toMatchObject({ score: s(0, 0), serving: 'B' });
+  });
+
+  it('cambiar el inicio del set 2 no toca el estado inicial', async () => {
+    await addProject();
+    add(setStart({ serving: 'A' }));
+    store.updateEvents((project) => [...project.events, setEnd(), setStart({ setNumber: 2, serving: 'A' })]);
+    const second = starts()[1]!;
+    const before = initial();
+    changeServing(second, 'B');
+    expect(initial()).toBe(before);
+  });
+
+  it('abrir un proyecto desalineado lo muestra alineado sin guardarlo', async () => {
+    const project = createProject({ name: 'Desalineado' }, new Date('2026-01-01'));
+    const stored: Project = { ...project, events: [setStart({ serving: 'B' })] };
+    await repository.save(stored);
+    expect(await store.open(stored.id)).toBe(true);
+    expect(store.state.project?.initialState.serving).toBe('B');
+    expect(store.state.project?.events).toEqual(stored.events);
+    expect(store.state.project?.updatedAt).toBe(stored.updatedAt);
+    expect(store.state.unsaved).toBe(false);
+    const saved = await repository.get(stored.id);
+    expect(saved?.initialState.serving).toBe('A');
+    expect(saved?.updatedAt).toBe(stored.updatedAt);
+  });
+
+  it('importar un proyecto desalineado lo guarda alineado', async () => {
+    const project = createProject({ name: 'Importado' }, new Date('2026-01-01'));
+    await store.add({ ...project, events: [setStart({ serving: 'B' })] });
+    expect((await repository.get(project.id))?.initialState.serving).toBe('B');
   });
 });

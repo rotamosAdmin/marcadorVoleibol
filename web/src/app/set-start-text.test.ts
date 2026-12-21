@@ -9,7 +9,6 @@ import {
   beforeFirstSet,
   formatBlocked,
   headStartMismatch,
-  initialStateAfterStart,
   startOptions,
   startsAtBeginning,
 } from './set-start-text';
@@ -117,22 +116,6 @@ describe('coherencia con el estado inicial', () => {
       'Vas a empezar el set 1 desde 0-0, pero en el estado inicial está indicado que el vídeo ' +
         'empieza con 13-10. El estado inicial pasará a indicar 0-0.',
     );
-  });
-
-  it('el primer set empezado 5-3 deja 5-3 en el estado inicial, con su saque', () => {
-    const project = withInitial({});
-    const start = {
-      ...proposal(project),
-      score: { A: 5, B: 3 },
-      timeouts: { A: 1, B: 0 },
-      serving: 'B' as const,
-    };
-    expect(initialStateAfterStart(project.initialState, start)).toEqual({
-      ...project.initialState,
-      score: { A: 5, B: 3 },
-      timeouts: { A: 1, B: 0 },
-      serving: 'B',
-    });
   });
 });
 

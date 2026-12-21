@@ -51,12 +51,6 @@ export function headStartMismatch(setNumber: number, chosen: Score, expected: Sc
   );
 }
 
-/** El estado inicial tras empezar el primer set: con su marcador, tiempos muertos y saque. */
-export function initialStateAfterStart(initialState: InitialState, start: SetStart): InitialState {
-  const { score, timeouts, serving } = start;
-  return { ...initialState, score, timeouts, serving };
-}
-
 /** El aviso del formato cuando el estado inicial no cabe en el nuevo (D5). */
 export function formatBlocked(target: string, reason: string, setsStarted: boolean): string {
   const fix = setsStarted
