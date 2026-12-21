@@ -115,9 +115,9 @@ function setBlock(set: SetStats, teams: PerTeam<LiveTeam>): HTMLElement {
     {
       className: 'stats-final',
       role: 'img',
-      ariaLabel: `Tanteo final: ${teams.A.name} ${set.score.A}, ${teams.B.name} ${set.score.B}`,
+      ariaLabel: `Tanteo final: ${teams.A.name} ${set.score?.A ?? '?'}, ${teams.B.name} ${set.score?.B ?? '?'}`,
     },
-    ...TEAMS.map((team) => scoreBox(String(set.score[team]), teams[team].color, 'stats-box--final')),
+    ...TEAMS.map((team) => scoreBox(String(set.score?.[team] ?? ''), teams[team].color, 'stats-box--final')),
   );
   const strip = element(
     'div',

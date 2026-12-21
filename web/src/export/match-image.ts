@@ -189,7 +189,7 @@ function setBlock(
   // El tanteo final, fijo a la izquierda, uno encima de otro.
   TEAMS.forEach((team, row) => {
     const y = rowsTop + row * (ROW + 1) + (ROW - FINAL_BOX) / 2;
-    scoreBox(context, String(set.score[team]), teams[team].color, left + (FINAL_COLUMN - FINAL_BOX) / 2, y, FINAL_BOX, 28, palette);
+    scoreBox(context, String(set.score?.[team] ?? ''), teams[team].color, left + (FINAL_COLUMN - FINAL_BOX) / 2, y, FINAL_BOX, 28, palette);
   });
   const stripLeft = left + FINAL_COLUMN + STRIP_GAP;
   // El filete entre las dos filas.

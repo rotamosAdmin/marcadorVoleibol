@@ -4,13 +4,13 @@ Cada grupo es una incidencia y un PR. El grupo 2 depende del 1. Todo PR que camb
 
 ## 1. [OPUS] Cálculo de las estadísticas de un proyecto
 
-- [ ] 1.1 Partir `matchStats` en `collectSets(steps, clock)` y el envoltorio del directo (D1); las pruebas actuales de `match-stats.test.ts` pasan sin cambios
-- [ ] 1.2 `projectSetStats(project)` con el reloj de D3: vídeo si el primer punto y el cierre tienen tiempo, `recordedAt` si falta alguno y hay `liveSource`, y `null` si no. Pruebas: anotado sobre el vídeo (2:10 → 27:36 = 25:26 aunque `recordedAt` diga otra cosa), importado sin situar, mezclado sin `liveSource`
-- [ ] 1.3 Estado inicial a mitad de set: la cronología empieza con una columna `correction` con el tanteo de partida. Prueba con el set 3 empezado 8-5
-- [ ] 1.4 `SetStats.missing` y `combineStats(main, picks)` (D2, D4, D6): sets sin datos con tanteo de `previousSets.results` o sin tanteo con `won`, resultado en sets correcto en ambos casos, duración total sumada o `null` si falta alguna. Pruebas: 3-1 con todo elegido, con el set 2 sin datos, con nada elegido y con `won`
-- [ ] 1.5 Opciones del botón: sets con algún punto y «Partido entero» solo si `currentState(...).finished`; abrir directo si solo hay un set. Pruebas: set 2 que no termina, set 4 que termina, sets 1-3 ganados 3-0, amistoso terminado
-- [ ] 1.6 Candidatos y propuesta para cada set anterior (D7), y el aviso de resultado distinto («Acabó 25-19, no 25-21»). Pruebas: propuesta única, dos que encajan (nada propuesto), ninguno, `won`
-- [ ] 1.7 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.1 Partir `matchStats` en `collectSets(steps, clock)` y el envoltorio del directo (D1); las pruebas actuales de `match-stats.test.ts` pasan sin cambios
+- [x] 1.2 `projectSetStats(project)` con el reloj de D3: vídeo si el primer punto y el cierre tienen tiempo, `recordedAt` si falta alguno y hay `liveSource`, y `null` si no. Pruebas: anotado sobre el vídeo (2:10 → 27:36 = 25:26 aunque `recordedAt` diga otra cosa), importado sin situar, mezclado sin `liveSource`
+- [x] 1.3 Estado inicial a mitad de set: la cronología empieza con una columna `correction` con el tanteo de partida. Prueba con el set 3 empezado 8-5
+- [x] 1.4 `SetStats.missing` y `combineStats(main, picks)` (D2, D4, D6): sets sin datos con tanteo de `previousSets.results` o sin tanteo con `won`, resultado en sets correcto en ambos casos, duración total sumada o `null` si falta alguna. Pruebas: 3-1 con todo elegido, con el set 2 sin datos, con nada elegido y con `won`
+- [x] 1.5 Opciones del botón: sets con algún punto y «Partido entero» solo si `currentState(...).finished`; abrir directo si solo hay un set. Pruebas: set 2 que no termina, set 4 que termina, sets 1-3 ganados 3-0, amistoso terminado
+- [x] 1.6 Candidatos y propuesta para cada set anterior (D7), y el aviso de resultado distinto («Acabó 25-19, no 25-21»). Pruebas: propuesta única, dos que encajan (nada propuesto), ninguno, `won`
+- [x] 1.7 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. [OPUS] Botón, elección y pantalla de estadísticas en el estudio
 
