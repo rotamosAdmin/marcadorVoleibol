@@ -423,7 +423,7 @@ export function createTimelineView(
 }
 
 /** Valores propuestos para cada tipo de evento al insertarlo en `index`. */
-function draftsAt(project: Project, index: number): NewEvent[] {
+export function draftsAt(project: Project, index: number): NewEvent[] {
   const log = { ...project, events: project.events.slice(0, index) };
   const { set, nextSet, setsPlayedBefore } = currentState(log);
   const { bestOf } = project.rules;

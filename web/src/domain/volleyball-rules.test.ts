@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProject, defaultSetRules } from './create-project';
+import { logOf, setEnd, setStart } from './match-log.testing';
 import { initialMatchState } from './match-state';
 import type { BestOf, InitialState, MatchRules, Score, TeamId } from './project';
 import {
@@ -76,6 +77,37 @@ describe('reglas de cada set', () => {
     );
     expect(proposeSet(project, 3)).toMatchObject({ score: s(0, 0), timeouts: s(0, 0) });
     expect(() => proposeSet(project, 6)).toThrow('set 6');
+  });
+
+  describe('saque propuesto', () => {
+    const log = (events: Parameters<typeof logOf>[0], initial: Parameters<typeof logOf>[1] = {}) =>
+      logOf(events, initial);
+
+    it('el segundo set propone el saque contrario al que empezó el primero', () => {
+      const project = log([setStart({ serving: 'A' }), setEnd()]);
+      expect(proposeSet(project, 2).serving).toBe('B');
+    });
+
+    it('el primer set del proyecto propone el saque del estado inicial', () => {
+      const project = log([], { setNumber: 3, serving: 'B' });
+      expect(proposeSet(project, 3).serving).toBe('B');
+    });
+
+    it('sigue el saque corregido del set anterior', () => {
+      const project = log([setStart({ serving: 'B' }), setEnd()]);
+      expect(proposeSet(project, 2).serving).toBe('A');
+    });
+
+    it('alterna respecto al último inicio de set registrado', () => {
+      const project = log([setStart({ serving: 'A' }), setEnd(), setStart({ setNumber: 2, serving: 'B' }), setEnd()]);
+      expect(proposeSet(project, 3).serving).toBe('A');
+    });
+
+    it('sin eventos propone el saque del estado inicial, como al validarlo', () => {
+      const project = { rules: match(5), initialState: initial({ serving: 'B' }) };
+      expect(proposeSet(project, 1).serving).toBe('B');
+      expect(proposeSet(project, 2).serving).toBe('B');
+    });
   });
 
   it('admite reglas personalizadas', () => {

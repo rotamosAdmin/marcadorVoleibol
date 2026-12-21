@@ -619,6 +619,7 @@ Se sustituyen los eventos, el estado de partida y las reglas de los sets. Los da
 ![Antes de empezar el primer set](capturas/exe-13-marcador-inicio-set.png)
 
 - Se elige quién saca y **Empezar el set N desde 0-0**, o se pulsa directamente el primer punto, que empieza el set y cuenta.
+- **Saca** propone el equipo contrario al que sacó al empezar el set anterior; en el primer set del proyecto, el del estado inicial. Si el saque de ese set anterior se corrigió en [Cronología](#46-cronología), la propuesta sigue la corrección. Se puede elegir el otro equipo antes de empezar.
 - Si en el estado inicial hay un marcador de partida, aparece además, destacado, **Empezar el set N desde** ese resultado.
 - En la línea del botón destacado, más discreto, **Modificar los puntos de partida** despliega el marcador inicial y los tiempos muertos ya pedidos del set propuesto.
 - Si el primer set se empieza con un marcador distinto del indicado, se pide confirmación («…pero en el estado inicial está indicado que el vídeo empieza con 13-10. El estado inicial pasará a indicar 0-0.») y el estado inicial pasa a indicar el nuevo. El marcador, los tiempos muertos y el saque con los que empieza el primer set quedan siempre en el estado inicial, también cuando después se corrige, inserta, elimina o reordena ese inicio de set en [Cronología](#46-cronología), y al deshacerlo o rehacerlo; así el marcador muestra la corrección también antes del inicio del set. Un proyecto guardado con el estado inicial distinto del inicio de su primer set se corrige al abrirlo. El número de set y los sets anteriores no cambian por ello.
@@ -773,6 +774,8 @@ Campos comunes: **Tipo** (solo al insertar) y **Tiempo del vídeo** (vacío: pen
 | Corrección | Marcador del set |
 | Inicio de set | Número de set, saque, marcador inicial, tiempos muertos pedidos y reglas |
 | Final de set, Fin del partido | Ninguno más |
+
+Al insertar un inicio de set, el saque propuesto es el contrario al del último inicio de set anterior a esa posición (o el del estado inicial si no hay ninguno); se puede cambiar en el diálogo.
 
 Corregir el saque, el marcador inicial o los tiempos muertos del inicio del primer set cambia también el estado inicial (ver [Inicio de set](#inicio-de-set)): el marcador muestra la corrección desde el principio del vídeo, y no solo desde el inicio del set.
 
