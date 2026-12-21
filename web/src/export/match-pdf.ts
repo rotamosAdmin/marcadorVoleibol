@@ -112,7 +112,7 @@ function resultTable(page: PdfPage, { teams, setsWon, stats }: MatchShare, top: 
     });
     stats.sets.forEach((set, index) => {
       const won = set.winner === team;
-      page.text(String(set.score[team]), MARGIN + nameWidth + wonColumn + setColumn * (index + 0.5), middle + 4, {
+      page.text(String(set.score?.[team] ?? ''), MARGIN + nameWidth + wonColumn + setColumn * (index + 0.5), middle + 4, {
         font: won ? 'bold' : 'regular',
         size: 11,
         color: won ? TEXT : MUTED,

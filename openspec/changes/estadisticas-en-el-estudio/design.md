@@ -23,7 +23,7 @@ Motivación y alcance: ver `proposal.md`. Requisitos: ver `specs/project-statist
 
 ### D1. El cálculo trabaja sobre pasos de `replay` con un reloj inyectado
 
-`matchStats` se parte en dos: `collectSets(steps, clock)` hace lo que hoy hace `collect` sobre cualquier secuencia de `MatchStep`, y `clock(event)` devuelve el instante del evento en milisegundos o `null`. El directo pasa `Date.parse(event.recordedAt)`; el proyecto pasa `videoTimeMs` (D3). `matchStats(match)` sigue existiendo para el directo con la misma salida, y se añade `projectSetStats(project)` que devuelve los sets del proyecto. Las pruebas actuales de `match-stats` no cambian.
+`matchStats` se parte en dos: `collectSets(steps, clocks)` hace lo que hoy hace `collect` sobre cualquier secuencia de `MatchStep` y devuelve los sets, si cada uno está cerrado o ganado y la duración del primer punto al final; cada `clock(event)` devuelve el instante del evento en milisegundos o `null`, y cada duración se mide con el primer reloj que da tiempo a sus dos extremos. El directo pasa `Date.parse(event.recordedAt)`; el proyecto pasa `videoTimeMs` (D3). `matchStats(match)` sigue existiendo para el directo con la misma salida, y se añade `projectSetStats(project)` que devuelve los sets del proyecto. Las pruebas actuales de `match-stats` no cambian.
 
 *Alternativa descartada*: convertir el proyecto en un `ScoredMatch` falso. Perdería el estado inicial a mitad de partido y obligaría a inventar horas reales.
 
