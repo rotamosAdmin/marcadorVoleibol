@@ -5,7 +5,7 @@ La coherencia entre el inicio del primer set y el estado inicial MUST mantenerse
 
 #### Scenario: Saque corregido en la cronología
 - **WHEN** el set 1 se ha empezado con saque de A y en la cronología se cambia su inicio a saque de B
-- **THEN** el estado inicial indica que saca B, y el set que se propone después también lo toma de ahí
+- **THEN** el estado inicial indica que saca B
 
 #### Scenario: Deshacer la corrección
 - **WHEN** tras cambiar en la cronología el saque del inicio del set 1 de A a B se pulsa «Deshacer»

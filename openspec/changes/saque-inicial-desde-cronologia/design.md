@@ -16,9 +16,8 @@
 
 **Non-Goals:**
 
-- Alternar el saque propuesto en los sets siguientes según el reglamento: hoy se propone el del estado inicial y así sigue. Si se quiere, va en otro cambio.
 - Alinear el número de set o los sets anteriores: tienen sus propias vías de corrección.
-- La consola de anotar en directo: no permite editar eventos y su `firstServe` no interviene aquí.
+- La consola de anotar en directo: no permite editar eventos, y ya alterna el saque con su propia `alternateServe`, que se conserva.
 
 ## Decisions
 
@@ -42,8 +41,20 @@ Sin ningún `set_start`, el estado inicial se queda como esté, que es el valor 
 
 Con esto, la copia de `startSet` en `scoreboard-view.ts` sobra: se quita `initialStateAfterStart` si no queda otro uso. El aviso y la confirmación cuando el marcador difiere del indicado se conservan.
 
+### D4. Alternar el saque en `proposeSet`
+
+`proposeSet` recibe también los eventos (opcionales en su tipo, para no obligar a `validateInitialState`, que valida sin ellos) y propone el contrario del `serving` del último `set_start` registrado; sin ninguno, `initialState.serving`. Es el mismo criterio que `alternateServe` en `live-match.ts`. Lo usan los dos sitios que proponen un set en el estudio:
+
+- «Marcador» (`scoreboard-view.ts`), que ya le pasa el proyecto con sus eventos.
+- La inserción en «Cronología» (`draftsAt` en `timeline-view.ts`), que le pasa los eventos anteriores a la posición, de modo que se alterna respecto al último inicio de set previo.
+
+El set decisivo (5.º, o 3.º al mejor de 3) se sortea en el reglamento; no se trata aparte: se propone el contrario y se puede elegir el otro, como en la consola en directo.
+
+Alternativa descartada: guardar el saque propuesto en el estado inicial. Sería otro dato que mantener coherente; derivarlo del último inicio de set hace que una corrección en «Cronología» cambie también la propuesta siguiente.
+
 ## Risks / Trade-offs
 
 - [Un proyecto abierto pero no tocado sigue guardado con el estado viejo, y otro proyecto que lo lea desde el repositorio, como las estadísticas del estudio, lo verá así] → Las estadísticas solo usan el número de set y los sets anteriores, que no cambian. Al exportarlo desde el proyecto abierto ya sale alineado.
 - [Alinear en cada `update` recorre los eventos hasta el primer `set_start`] → Casi siempre es de los primeros eventos; coste despreciable.
+- [Quien está acostumbrado a que se proponga siempre el mismo saque puede no fijarse en el cambio] → La elección «Saca» sigue en la tarjeta de inicio de set, con la propuesta marcada.
 - [Un `update` que no cambia nada salvo por la alineación generaría un guardado] → `update` ya descarta el cambio si devuelve el mismo objeto; `alignInitialState` devuelve el mismo objeto si ya está alineado.
