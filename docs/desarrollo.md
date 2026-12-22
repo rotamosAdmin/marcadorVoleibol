@@ -35,7 +35,7 @@ Los componentes comunes (botones, campos, píldoras, listas agrupadas, interrupt
 
 ### Pruebas y aspecto
 
-Cambiar el aspecto no puede obligar a cambiar pruebas. Las pruebas de Vitest no recorren hoy el DOM (se ejecutan en Node, sin `jsdom`); las que se escriban y lo recorran deben localizar los elementos por su rol y nombre accesible, por atributos `aria-*` o, si no hay otro modo, por `data-testid`. Nunca por clase: las clases son de presentación y pueden cambiar en cualquier momento. Por lo mismo, cada control conserva su semántica aunque cambie de aspecto (`role="switch"`, `<fieldset>` con `<legend>`, `aria-current`).
+Cambiar el aspecto no puede obligar a cambiar pruebas. Las pruebas de Vitest se ejecutan en Node; la que necesite DOM (hoy `disputed-view.test.ts`) lo pide con `// @vitest-environment jsdom` en su primera línea. Las que recorran el DOM deben localizar los elementos por su rol y nombre accesible, por atributos `aria-*` o, si no hay otro modo, por `data-testid`. Nunca por clase: las clases son de presentación y pueden cambiar en cualquier momento. Por lo mismo, cada control conserva su semántica aunque cambie de aspecto (`role="switch"`, `<fieldset>` con `<legend>`, `aria-current`).
 
 ## Capturas del documento funcional
 

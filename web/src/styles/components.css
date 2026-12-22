@@ -99,7 +99,8 @@
 /*
  * La línea de reposo, solo en lo que se escribe: no en desplegables, interruptores, casillas, colores
  * ni archivos, que ya se reconocen, ni en lo desactivado o de solo lectura. «Anotar», «Seguir» y la
- * portada web la apagan con `--field-line: none` porque ya tienen su propio aspecto.
+ * portada web la apagan con `--field-line: none` porque ya tienen su propio aspecto; el panel
+ * «Importar proyecto» de los partidos disputados la lleva.
  */
 :where(main, dialog, .project-bar)
   :where(
@@ -121,7 +122,7 @@
 main.live-main,
 dialog.live-settings,
 dialog.color-picker,
-.menu {
+.menu.home {
   --field-line: none;
 }
 

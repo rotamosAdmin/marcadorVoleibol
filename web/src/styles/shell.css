@@ -385,7 +385,8 @@ main[data-section='design'] {
 
 @media (min-width: 48rem) {
   .menu {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Tantas columnas como botones visibles: 3, o 4 con «N vídeos en cola». */
+    grid-template-columns: repeat(var(--menu-columns, 3), minmax(0, 1fr));
     max-width: none;
   }
 
@@ -416,8 +417,8 @@ main[data-section='design'] {
     border-radius: var(--radius-card);
   }
 
-  /* El del último botón queda bajo su esquina derecha. Ningún botón desplegable va el primero. */
-  .menu > .panel:last-child {
+  /* El del último botón desplegable queda bajo su esquina derecha. Ningún botón desplegable va el primero. */
+  .menu > button[aria-expanded]:last-of-type + .panel {
     border-top-right-radius: 0;
   }
 
