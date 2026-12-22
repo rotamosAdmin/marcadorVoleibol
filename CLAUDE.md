@@ -31,3 +31,7 @@ El repositorio es de la cuenta `oianer`, que no suele ser la activa en `gh`. No 
     git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push
 
 Nunca trabajar directamente en `main`.
+
+## Ramas
+
+Como máximo `main` y la rama en curso, en local y en el remoto. Al fusionar un PR se borra su rama: `gh pr merge N --merge --delete-branch`, y después `git checkout main`, `git pull` y `git branch -d` para la local. Comprobar con `git branch` y `git ls-remote --heads origin`.
