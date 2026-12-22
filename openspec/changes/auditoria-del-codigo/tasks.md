@@ -4,10 +4,10 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 1. Preparación
 
-- [ ] 1.1 Inventario en `docs/auditoria/00-inventario.md`: todos los ficheros de código y configuración del repositorio, con líneas y área asignada; ningún fichero sin área
-- [ ] 1.2 Plantilla `docs/auditoria/plantilla.md` con el formato de D6 y la escala de D5
-- [ ] 1.3 Línea base: ejecutar `typecheck`, `lint`, `test` y `build` del estudio y `ruff` y `pytest` del `renderer` sobre `main`, y anotar el commit y los resultados
-- [ ] 1.4 Comprobar qué herramientas de D3 funcionan en este equipo sin instalarlas en el proyecto, y anotar las órdenes exactas y versiones
+- [x] 1.1 Inventario en `docs/auditoria/00-inventario.md`: todos los ficheros de código y configuración del repositorio, con líneas y área asignada; ningún fichero sin área
+- [x] 1.2 Plantilla `docs/auditoria/plantilla.md` con el formato de D6 y la escala de D5
+- [x] 1.3 Línea base: ejecutar `typecheck`, `lint`, `test` y `build` del estudio y `ruff` y `pytest` del `renderer` sobre `main`, y anotar el commit y los resultados
+- [x] 1.4 Comprobar qué herramientas de D3 funcionan en este equipo sin instalarlas en el proyecto, y anotar las órdenes exactas y versiones
 
 ## 2. Estudio: arquitectura y calidad
 
