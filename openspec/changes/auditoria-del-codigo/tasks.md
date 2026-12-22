@@ -20,12 +20,12 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 3. API y servidor
 
-- [ ] 3.1 Rutas, métodos, códigos, errores e idempotencia de `api/` y `web/src/server`
-- [ ] 3.2 Validación de entradas, autorización y secretos, comparación en tiempo constante
-- [ ] 3.3 Redis: claves, caducidad, concurrencia; límites de uso y fallo de Redis
-- [ ] 3.4 Duplicidad entre producción, desarrollo y pruebas; contenido de los registros
-- [ ] 3.5 Capas y proveedores (D4): Vercel y Upstash solo en sus adaptadores; simulacros «pasar a Cloudflare Workers» y «cambiar Redis por otra base de datos», con ficheros afectados y esfuerzo
-- [ ] 3.6 Informe `docs/auditoria/03-api.md` con hallazgos `AUD-API-NNN`
+- [x] 3.1 Rutas, métodos, códigos, errores e idempotencia de `api/` y `web/src/server`
+- [x] 3.2 Validación de entradas, autorización y secretos, comparación en tiempo constante
+- [x] 3.3 Redis: claves, caducidad, concurrencia; límites de uso y fallo de Redis
+- [x] 3.4 Duplicidad entre producción, desarrollo y pruebas; contenido de los registros
+- [x] 3.5 Capas y proveedores (D4): Vercel y Upstash solo en sus adaptadores; simulacros «pasar a Cloudflare Workers» y «cambiar Redis por otra base de datos», con ficheros afectados y esfuerzo
+- [x] 3.6 Informe `docs/auditoria/03-api.md` con hallazgos `AUD-API-NNN`
 
 ## 4. Seguridad del estudio y del despliegue
 
