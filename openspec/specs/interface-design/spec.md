@@ -102,7 +102,7 @@ Las pruebas automáticas que recorran la interfaz MUST localizar los elementos p
 - **THEN** todas las pruebas siguen pasando sin tocarlas
 
 ### Requirement: Campos editables visibles
-Todo campo en el que se escribe (texto, número, fecha, hora y tiempo), en las secciones del proyecto, en sus diálogos y en la cabecera, MUST llevar en reposo una línea fina del color del foco, para que se vea dónde escribir. Con el foco MUST verse el anillo de siempre y, con un error, la línea roja. Desplegables, interruptores, casillas, selectores de color y de archivo MUST NOT llevarla.
+Todo campo en el que se escribe (texto, número, fecha, hora y tiempo), en las secciones del proyecto, en sus diálogos, en la cabecera y en el panel «Importar proyecto» de los partidos disputados, MUST llevar en reposo una línea fina del color del foco, para que se vea dónde escribir. Con el foco MUST verse el anillo de siempre y, con un error, la línea roja. Desplegables, interruptores, casillas, selectores de color y de archivo MUST NOT llevarla.
 
 #### Scenario: Campo sin tocar
 - **WHEN** se abre «Partido» en un proyecto nuevo
@@ -115,6 +115,10 @@ Todo campo en el que se escribe (texto, número, fecha, hora y tiempo), en las s
 #### Scenario: Desplegable
 - **WHEN** se mira «Tipografía» en «Diseño»
 - **THEN** no lleva línea
+
+#### Scenario: Importar por código
+- **WHEN** se pulsa «Importar proyecto» en los partidos disputados
+- **THEN** «Código o enlace del partido» lleva la línea fina azul sin pulsarlo, y el selector del archivo ZIP no la lleva
 
 ### Requirement: Títulos de grupo legibles
 Los títulos de cada grupo («Partido», «Formato», «Se muestra», «Nombres»…) y las etiquetas que van encima de un campo MUST usar un gris más oscuro que el de los textos de nota, el mismo tono que la etiqueta «Código del partido» de la portada web, en modo claro y oscuro.
