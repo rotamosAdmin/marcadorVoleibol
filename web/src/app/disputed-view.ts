@@ -126,6 +126,10 @@ export function createDisputedView(
 
   // Los vídeos que se generan o esperan, o ya terminados; nada si no hay trabajos.
   const videoQueue = element('button', { type: 'button', className: 'button button--tinted', hidden: true });
+  const menu = element('div', { className: 'menu' });
+  // Tantas columnas como botones visibles: el panel abierto ocupa toda la fila bajo el suyo.
+  const setColumns = () => menu.style.setProperty('--menu-columns', videoQueue.hidden ? '3' : '4');
+  setColumns();
   if (desktop && queue) {
     videoQueue.addEventListener('click', () => openQueuePanel(desktop, queue));
     signal.addEventListener(
@@ -134,6 +138,7 @@ export function createDisputedView(
         const text = describeHomeQueue(next);
         videoQueue.hidden = text === '';
         if (videoQueue.textContent !== text) videoQueue.textContent = text;
+        setColumns();
       }),
     );
   }
@@ -155,20 +160,9 @@ export function createDisputedView(
   ]);
   const existing = disclosure('Abrir proyecto existente', [status, saved, list]);
 
-  return element(
-    'div',
-    { className: 'disputed-view' },
-    element(
-      'div',
-      { className: 'menu' },
-      create,
-      videoQueue,
-      ...imports.nodes,
-      ...existing.nodes,
-      createLibraryLink(sponsors),
-    ),
-    createVersionLine(desktop),
-  );
+  menu.append(create, videoQueue, ...imports.nodes, ...existing.nodes, createLibraryLink(sponsors));
+
+  return element('div', { className: 'disputed-view' }, menu, createVersionLine(desktop));
 }
 
 /** Se puede exportar igualmente, como copia de seguridad. */

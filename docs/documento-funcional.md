@@ -399,7 +399,7 @@ Si no se puede escribir en el disco, la barra de estado lo dice en naranja («No
 
 ### 4.2 Inicio
 
-Es la portada del programa. **Nuevo proyecto** es el botón azul relleno; **Importar proyecto** y **Abrir proyecto existente**, azul claro, despliegan su contenido pegado a ellos y en su mismo color, de uno en uno. En una ventana ancha los tres van en fila y lo desplegado ocupa todo el ancho. Al pie se ve la versión y su fecha. Sigue el tema claro u oscuro del sistema.
+Es la portada del programa. **Nuevo proyecto** es el botón azul relleno; **Importar proyecto** y **Abrir proyecto existente**, azul claro, despliegan su contenido pegado a ellos y en su mismo color, de uno en uno. En una ventana ancha los tres van en fila (cuatro cuando hay «N vídeos en cola», todos del mismo ancho) y lo desplegado ocupa todo el ancho bajo su botón, sin recortes en la unión. Los campos de texto de **Importar proyecto** llevan la línea fina azul de los demás campos. Al pie se ve la versión y su fecha. Sigue el tema claro u oscuro del sistema.
 
 ![Inicio](capturas/exe-01-inicio.png)
 
