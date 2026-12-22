@@ -18,3 +18,7 @@ La coherencia entre el inicio del primer set y el estado inicial MUST mantenerse
 #### Scenario: Proyecto guardado con el fallo
 - **WHEN** se abre un proyecto cuyo estado inicial indica saque de A y el inicio de su primer set, saque de B
 - **THEN** el estado inicial pasa a indicar saque de B, sin cambiar los eventos
+
+#### Scenario: Leer un proyecto guardado con el fallo sin abrirlo ni cambiarlo
+- **WHEN** se lee del almacén, para exportarlo o generar el vídeo, un proyecto guardado con el estado inicial distinto del inicio de su primer set
+- **THEN** el proyecto leído tiene el estado inicial alineado con ese inicio de set, sin cambiar los eventos ni la fecha de modificación, y lo guardado no se altera

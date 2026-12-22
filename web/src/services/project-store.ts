@@ -50,11 +50,13 @@ export class ProjectStore {
     return () => this.#listeners.delete(listener);
   }
 
-  /** Incluye los proyectos que no se han podido guardar. */
+  /** Incluye los proyectos que no se han podido guardar. Todos salen con el estado inicial alineado (D5). */
   async list(): Promise<Project[]> {
     const projects = new Map((await this.#repository.list()).map((p) => [p.id, p]));
     for (const project of this.#pending.values()) projects.set(project.id, project);
-    return [...projects.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return [...projects.values()]
+      .map((project) => alignInitialState(project))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   /** Identificadores de los proyectos que `list` no ha podido leer. */
@@ -62,9 +64,14 @@ export class ProjectStore {
     return this.#repository.unreadable ?? [];
   }
 
-  /** La última versión, aunque no se haya podido guardar. */
+  /**
+   * La última versión, aunque no se haya podido guardar, con el estado inicial alineado con el inicio
+   * del primer set aunque lo guardado no lo esté (D5): lo que sale de aquí, como el paquete del vídeo,
+   * no puede mostrar un saque distinto del que se ve en pantalla.
+   */
   async get(id: string): Promise<Project | undefined> {
-    return this.#pending.get(id) ?? (await this.#repository.get(id));
+    const project = this.#pending.get(id) ?? (await this.#repository.get(id));
+    return project && alignInitialState(project);
   }
 
   /**
