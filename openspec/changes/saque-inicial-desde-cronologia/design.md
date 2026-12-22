@@ -52,9 +52,17 @@ El set decisivo (5.º, o 3.º al mejor de 3) se sortea en el reglamento; no se t
 
 Alternativa descartada: guardar el saque propuesto en el estado inicial. Sería otro dato que mantener coherente; derivarlo del último inicio de set hace que una corrección en «Cronología» cambie también la propuesta siguiente.
 
+### D5. Alinear también lo que se lee del almacén
+
+Con solo D3 hay un hueco: `open` alinea en memoria y no guarda, así que un proyecto abierto y no tocado sigue guardado con el estado inicial viejo. La vista previa lee el proyecto abierto y se ve bien; pero `ProjectStore.get`, que usa la vista de vídeo para crear el paquete («la última versión: el nombre ha podido cambiar»), y `list` devolvían la copia guardada. El vídeo salía con el saque anterior hasta el siguiente cambio del proyecto.
+
+`get` y `list` aplican `alignInitialState` al resultado. Sigue sin guardarse nada al leer, y `alignInitialState` devuelve el mismo objeto si ya está alineado, así que no cuesta nada en el caso normal. Un solo sitio —el almacén— garantiza que lo que sale de él es coherente, también para lectores futuros.
+
+Alternativa descartada: guardar el proyecto alineado al abrirlo. Alteraría `updatedAt` y el orden de la lista solo por abrir un proyecto (D3).
+
 ## Risks / Trade-offs
 
-- [Un proyecto abierto pero no tocado sigue guardado con el estado viejo, y otro proyecto que lo lea desde el repositorio, como las estadísticas del estudio, lo verá así] → Las estadísticas solo usan el número de set y los sets anteriores, que no cambian. Al exportarlo desde el proyecto abierto ya sale alineado.
+- [Un proyecto abierto pero no tocado sigue guardado con el estado viejo] → Lo que se lee del almacén (`get`, `list`) sale alineado (D5), así que el vídeo, las estadísticas y la exportación lo ven bien; lo guardado se corrige con el siguiente cambio.
 - [Alinear en cada `update` recorre los eventos hasta el primer `set_start`] → Casi siempre es de los primeros eventos; coste despreciable.
 - [Quien está acostumbrado a que se proponga siempre el mismo saque puede no fijarse en el cambio] → La elección «Saca» sigue en la tarjeta de inicio de set, con la propuesta marcada.
 - [Un `update` que no cambia nada salvo por la alineación generaría un guardado] → `update` ya descarta el cambio si devuelve el mismo objeto; `alignInitialState` devuelve el mismo objeto si ya está alineado.

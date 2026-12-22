@@ -6,6 +6,7 @@ import { appendEvent, clearEvents, removeEvents, replaceEvent } from '../domain/
 import { point, s, serve, setEnd, setStart, timeout } from '../domain/match-log.testing';
 import { currentState } from '../domain/match-state';
 import type { MatchEvent, Project, SetStartEvent } from '../domain/project';
+import { scoreboardChanges } from '../domain/timeline';
 import { IndexedDbProjectRepository } from '../storage/project-repository';
 import { ProjectStore } from './project-store';
 
@@ -425,6 +426,23 @@ describe('estado inicial alineado con el inicio del primer set', () => {
     const saved = await repository.get(stored.id);
     expect(saved?.initialState.serving).toBe('A');
     expect(saved?.updatedAt).toBe(stored.updatedAt);
+  });
+
+  it('quien lee el proyecto abierto sin guardar, como el vídeo, lo recibe alineado', async () => {
+    const project = createProject({ name: 'Desalineado' }, new Date('2026-01-01'));
+    // El set empieza a los 40 s: hasta entonces el marcador muestra el estado inicial.
+    const stored: Project = { ...project, events: [setStart({ serving: 'B' }, 40_000)] };
+    await repository.save(stored);
+    await store.open(stored.id);
+    expect((await store.get(stored.id))?.initialState.serving).toBe('B');
+    expect((await store.list()).find(({ id }) => id === stored.id)?.initialState.serving).toBe('B');
+    // El marcador del vídeo, desde su primer fotograma, ya muestra el saque corregido.
+    const forVideo = (await store.get(stored.id))!;
+    expect(scoreboardChanges(forVideo)[0]?.state?.serving).toBe('B');
+    expect(scoreboardChanges(stored)[0]?.state?.serving).toBe('A');
+    // Sin guardarlo: ni `updatedAt` ni el contenido guardado cambian por leerlo.
+    expect((await store.get(stored.id))?.updatedAt).toBe(stored.updatedAt);
+    expect((await repository.get(stored.id))?.initialState.serving).toBe('A');
   });
 
   it('importar un proyecto desalineado lo guarda alineado', async () => {

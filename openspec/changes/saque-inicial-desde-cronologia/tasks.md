@@ -1,6 +1,6 @@
 # Tasks
 
-Dos grupos, cada uno con su incidencia y su PR; el segundo, tras el primero. Cada PR actualiza en el mismo cambio `docs/documento-funcional.md` y, si les afecta, `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`. El primer grupo no cambia ninguna pantalla; el segundo solo la propuesta de saque. El `.exe` no se regenera hasta que se pida.
+Tres grupos, cada uno con su incidencia y su PR; el segundo, tras el primero, y el tercero, un fallo del primero hallado al probar el vídeo. Cada PR actualiza en el mismo cambio `docs/documento-funcional.md` y, si les afecta, `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`. El primer grupo no cambia ninguna pantalla; el segundo solo la propuesta de saque. El `.exe` no se regenera hasta que se pida.
 
 ## 1. Estado inicial alineado con el inicio del primer set
 
@@ -21,6 +21,13 @@ Dos grupos, cada uno con su incidencia y su PR; el segundo, tras el primero. Cad
 - [x] 2.5 Documentación: en `docs/documento-funcional.md`, «Inicio de set» indica qué saque se propone en cada set; revisar `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`. Si la captura `exe-13-marcador-inicio-set.png` u otra muestra un set 2 o posterior propuesto, repetirla (cómo, en `docs/desarrollo.md`)
 - [x] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
+## 3. Estado inicial alineado también al leer (vídeo)
+
+- [x] 3.1 `ProjectStore.get` y `list` aplican `alignInitialState` al resultado (D5), sin guardar nada; pruebas en `project-store.test.ts`: un proyecto guardado desalineado, abierto sin cambios, se lee con el saque del inicio del set 1, con su `updatedAt` y su contenido guardado intactos, y su primer cambio del marcador (`scoreboardChanges`), el del vídeo, muestra ese saque desde el principio mientras el proyecto sin alinear mostraba el anterior
+- [ ] 3.2 Comprobar en la aplicación: con un proyecto guardado antes de la corrección y con el set 1 empezado después del 0:00, abrirlo sin tocar nada, generar el vídeo y ver en su primer fotograma el saque que muestra la vista previa
+- [x] 3.3 Documentación: en `docs/documento-funcional.md`, «Inicio de set» indica que el vídeo y la exportación usan también el estado inicial alineado; revisar `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`
+- [x] 3.4 `npm test`, `npm run lint` y `npm run build` en `web/`
+
 ## Workflow follow-up
 
-- Archivar el cambio cuando las dos incidencias estén fusionadas.
+- Archivar el cambio cuando las tres incidencias estén fusionadas.
