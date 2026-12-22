@@ -1,6 +1,6 @@
 # API y servidor (`AUD-API`)
 
-- **Fecha:** 2026-12-23
+- **Fecha:** 2026-12-23 (`AUD-API-001` y `002`, revisados el mismo día con los datos del panel de Upstash y las cabeceras de la web publicada)
 - **Commit de `main` auditado:** `b59d89d` (el código de `api/` y `web/src/server` no ha cambiado desde `a6ad884`, el de la línea base).
 - **Alcance:** los 14 ficheros del área 3 en `00-inventario.md`: `api/live/[code].mjs`, `api/log/[code].mjs`, `api/matches.mjs`, `api/matches/[id].mjs`, `api/matches/[id]/control.mjs`, `web/src/server/{dev-api,live-api,live-router,live-store,memory-store.testing,rate-limits,redis-store,vercel}.ts` y `web/vite.server.config.ts`. Para seguir el flujo se leyeron también, sin auditarlos (son de las áreas 2, 4 y 8): `web/src/domain/live-cloud.ts` (códigos, secretos e ids), `parseCloudMatch` de `web/src/import/project-parser.ts`, los clientes `web/src/services/live-cloud-client.ts`, `live-follower.ts` y `live-match-pruner.ts`, `web/vite.config.ts` (servidor de desarrollo), `vercel.json` y `web/src/server/live-api.test.ts`. También el código de `@upstash/ratelimit` 2.2.4 y `@upstash/redis` 1.41.1 de `web/node_modules`, para confirmar su comportamiento ante fallos. `api/_lib/` es el paquete generado (no versionado) y queda fuera. No se ha hecho ninguna petición a la web publicada (`design.md`, «Non-Goals»).
 - **Herramientas y órdenes** (ninguna queda instalada; tras cada una, `git status` solo mostraba `docs/auditoria/`):
@@ -14,46 +14,41 @@
 
 | Severidad | Hallazgos |
 |---|---:|
-| Crítica | 0 |
-| Alta | 2 (por confirmar) |
+| Crítica | 1 |
+| Alta | 0 |
 | Media | 3 |
 | Baja | 6 |
-| Informativa | 4 |
+| Informativa | 5 |
 
-La API está bien planteada: la lógica no conoce Vercel ni Upstash salvo por la IP del cliente, el almacén es una interfaz propia con escritura condicional atómica, el secreto solo se guarda como SHA-256 y un secreto falso recibe lo mismo que un partido que no existe. Lo importante son dos riesgos **por confirmar** de los límites de uso: que cualquiera pueda gastar la cuota de Upstash con envíos que no tienen límite (`AUD-API-001`) y que la CDN no guarde el resumen porque el estudio lo pide con `cache: 'no-store'` (`AUD-API-002`). Ambos se confirman mirando los paneles de Upstash y Vercel, sin atacar nada. Confirmado está que el estudio puede bloquearse a sí mismo las lecturas al limpiar partidos caducados (`AUD-API-003`).
+La API está bien planteada: la lógica no conoce Vercel ni Upstash salvo por la IP del cliente, el almacén es una interfaz propia con escritura condicional atómica, el secreto solo se guarda como SHA-256 y un secreto falso recibe lo mismo que un partido que no existe. Lo importante es un hallazgo **Crítico** de los límites de uso (`AUD-API-001`): cualquiera puede agotar los 500 000 comandos al mes del plan Free de Upstash con envíos falsos sin límite, o llenar sus 250 MB creando partidos desde varias IP, y dejar el marcador en directo sin funcionar; tiene la incidencia #343. La sospecha sobre la caché de la CDN (`AUD-API-002`) se descartó mirando las cabeceras en la web publicada. Confirmado está que el estudio puede bloquearse a sí mismo las lecturas al limpiar partidos caducados (`AUD-API-003`).
 
 ## Hallazgos
 
-### AUD-API-001 · Enviar y relevar no tienen límite de uso, y validar va antes del límite
+### AUD-API-001 · Cualquiera puede agotar los comandos del mes o llenar la base de datos
 
-- **Severidad:** Alta (sería Crítica si se confirma que se puede agotar la cuota y dejar el servicio sin funcionar)
+- **Severidad:** Crítica
 - **Categoría:** seguridad
-- **Esfuerzo:** S
+- **Esfuerzo:** M
 - **Decisión propuesta:** corregir
-- **Estado:** por confirmar. El código está confirmado; falta saber (1) el plan de Upstash y su límite de comandos diarios o mensuales y qué pasa al llegar (bloqueo o cobro), y (2) si el proyecto de Vercel tiene reglas de Firewall o límites de gasto. Se mira en los paneles de Upstash y de Vercel; no hace falta probarlo contra la web publicada.
+- **Estado:** confirmado (lectura del código y límites del plan Free de Upstash vistos en su panel el 2026-12-23: **500 000 comandos al mes**, 10 000 por segundo, **250 MB de datos** y 10 GB de tráfico al mes; uso de diciembre hasta el día 23: 127 000 comandos, 255 KB de datos y 22 MB de tráfico). No se ha probado contra la web publicada. La expulsión de claves (*eviction*) está **desactivada** (pestaña Settings del panel, comprobado el mismo día): al llenarse, Upstash rechaza las escrituras y no borra partidos.
 - **Evidencia:**
-  - `web/src/server/live-api.ts:130-153` (`sendMatch`) y `:156-177` (`takeControl`) no llaman a `limits`: cada `PUT /api/matches/<uuid>` o `POST …/control` con un secreto con forma válida (`isEditKey`, `web/src/domain/live-cloud.ts:29`) y un UUID cualquiera cuesta un `GET` en Redis (`authorize`, `live-api.ts:78-82`) antes de responder 403.
-  - `live-api.ts:131` y `:101-102`: el cuerpo (hasta 256 KB) se lee, se analiza con `parseCloudMatch` y se calcula el marcador (`summarizeLiveMatch`, `:239`) **antes** de comprobar el secreto y, en `createMatch`, antes del límite (`:107`).
-  - `live-api.ts:85-95`: las lecturas por código cuestan dos comandos de límites (`hit('read')` y `allowed('miss')`) **también cuando se rechazan**, así que el límite de lectura frena a quien lee, pero no protege la cuota de Redis.
+  - `web/src/server/live-api.ts:27`: un partido puede ocupar hasta 256 KB, y `parseCloudMatch` no limita el número de eventos (`web/src/import/project-parser.ts:612`, `events: listById(event)`), solo la longitud de los nombres.
+  - `live-api.ts:61-75`: cada partido guarda el registro entero (`live:log:<código>`) y el resumen, durante 30 días (`MATCH_TTL_SECONDS`, `:25`).
+  - `web/src/server/rate-limits.ts:10`: el único freno para crear es 10 partidos por hora **y por IP**; no hay un tope global ni por red. Con IPv6, una sola conexión doméstica tiene millones de direcciones.
+  - Cuenta: 250 MB / 256 KB ≈ 1 000 partidos. Con 10 IP basta con unas 10 horas; con direcciones IPv6 distintas, minutos. Lo ocupado no se libera hasta 30 días después.
+  - `live-api.ts:130-153` (`sendMatch`) y `:156-177` (`takeControl`) no llaman a `limits`: cada `PUT /api/matches/<uuid>` o `POST …/control` con un secreto con forma válida (`isEditKey`, `web/src/domain/live-cloud.ts:29`) y un UUID cualquiera gasta un `GET` en Redis (`authorize`, `live-api.ts:78-82`) antes de responder 403. Además, el cuerpo se analiza (`parseCloudMatch` y `summarizeLiveMatch`, `:239`) antes de comprobar el secreto; en `createMatch`, también antes del límite (`:101-107`).
+  - `live-api.ts:85-95`: las lecturas por código gastan dos comandos de límites (`hit('read')` y `allowed('miss')`) **también cuando se rechazan**: el límite de lectura frena a quien lee, pero no protege la cuota.
   - Coste por petición (lectura del código): crear 3 comandos; enviar 2; relevo 3; borrar 3; leer por código 3, o 4 si no existe (cada `limit()` y `getRemaining()` de `@upstash/ratelimit` es un `EVALSHA`).
-- **Impacto:** cualquiera en internet, sin conocer ningún partido, puede repetir envíos falsos sin límite. Cada uno gasta un comando de Upstash, una invocación de Vercel y CPU para validar hasta 256 KB. Si la cuota de Upstash se agota, todas las rutas responden 503 (`web/src/server/vercel.ts:28-33`): nadie puede anotar ni seguir partidos.
-- **Recomendación:** contar `sendMatch` y `takeControl` en un límite por IP (por ejemplo, `write`, generoso: un dispositivo envía como mucho un registro por punto), y ordenar las comprobaciones de barato a caro en todas las rutas: forma del secreto y del id → límite → secreto en Redis → validar el cuerpo. Valorar una regla de límite en el Firewall de Vercel para `/api/*`, que frena antes de llegar a la función y no gasta Redis.
-
-### AUD-API-002 · El estudio pide el resumen con `cache: 'no-store'`, que puede saltarse la caché de la CDN
-
-- **Severidad:** Alta (si se confirma: quien sigue un partido desde una wifi compartida recibe errores)
-- **Categoría:** rendimiento
-- **Esfuerzo:** S
-- **Decisión propuesta:** corregir si se confirma
-- **Estado:** por confirmar. Falta comprobar si la CDN de Vercel respeta la cabecera `Cache-Control: no-cache` de la petición. Se ve sin carga extra: al seguir un partido real en la web publicada, en las herramientas de desarrollo del navegador, la cabecera de respuesta `x-vercel-cache` de `/api/live/<código>` (`HIT` o `STALE`: la caché funciona; `MISS` en todas: no).
-- **Evidencia:**
-  - `web/src/services/live-cloud-client.ts:132`: todas las lecturas por código usan `fetch(…, { cache: 'no-store' })`. Según la especificación Fetch, con ese modo el navegador añade `Cache-Control: no-cache` y `Pragma: no-cache` a la petición.
-  - `web/src/server/live-api.ts:30`: el resumen se sirve con `s-maxage=2, stale-while-revalidate=8`, pensado para que la CDN absorba las consultas (L5).
-  - `web/src/services/live-follower.ts:29`: cada persona consulta cada 4 s, es decir, 15 por minuto.
-  - `web/src/server/rate-limits.ts:12`: el límite de lectura es 60 por minuto y por IP.
-  - `web/src/server/live-api.test.ts:626-640` («cincuenta familias en la misma wifi…») simula una CDN que **ignora** las cabeceras de la petición; con caché pasa.
-- **Impacto:** si la CDN obedece a la petición, todas las consultas llegan a la función. Con cinco o más personas siguiendo el partido desde la misma IP pública (la wifi del polideportivo), se pasa de 60 por minuto y reciben 429: el marcador se queda parado. Además, cada consulta gasta 3 comandos de Upstash (`AUD-API-001`).
-- **Recomendación:** pedir el resumen con el modo por defecto o `cache: 'no-cache'` y dejar la frescura a `max-age=0` de la respuesta, o añadir una marca a la URL solo cuando haga falta forzar. Si la CDN se salta la caché, revisar también el límite de lectura.
+  - Cuenta: los 373 000 comandos que quedaban en diciembre se gastan con unos 4 envíos falsos por segundo durante un día, desde una sola IP y sin ningún límite que lo frene.
+- **Impacto:** cualquiera en internet, sin conocer ningún partido, deja el marcador en directo sin funcionar para todo el mundo. Con envíos falsos agota los comandos del mes: todas las rutas responden 503 (`web/src/server/vercel.ts:28-33`) hasta que empiece el mes siguiente. Creando partidos desde varias IP llena los 250 MB, y lo ocupado dura 30 días. Con la base de datos llena, como la expulsión está desactivada, Upstash rechaza las escrituras: nadie puede crear ni enviar partidos, aunque no se pierde lo ya guardado. Si algún día se activa la expulsión, Redis borraría claves para hacer sitio y se perderían en silencio partidos reales, o solo una de sus tres claves. Todo ello es Crítico según D5. Aparte del abuso, el uso normal ya gastó el 25 % de los comandos en diciembre: un mes con muchos partidos seguidos podría acercarse al tope sin ataque.
+- **Recomendación:**
+  - Un tope global de partidos nuevos (por ejemplo, unos cientos al día para toda la web) además del de por IP, y agrupar IPv6 por `/64` al contar.
+  - Acotar el tamaño real de un partido (número máximo de eventos según las reglas, o bajar `MAX_BODY_BYTES`) y dar una caducidad corta a lo que se crea y no se vuelve a enviar.
+  - Contar `sendMatch` y `takeControl` en un límite por IP (por ejemplo, `write`, generoso: un dispositivo envía como mucho un registro por punto) y ordenar las comprobaciones de barato a caro: forma del secreto y del id → límite → secreto en Redis → validar el cuerpo.
+  - Bajar los comandos por lectura (por ejemplo, un solo script que compruebe los dos límites y lea el resumen en un comando, o llevar los límites de lectura al Firewall de Vercel) y vigilar el consumo mensual: con el uso real, el tope de 500 000 está a un factor 4.
+  - Mantener desactivada la expulsión de claves en Upstash (lo está), y activar el aviso de uso si el plan lo permite.
+  - Valorar una regla de límite en el Firewall de Vercel para `/api/*`.
+- **Incidencia:** #343.
 
 ### AUD-API-003 · Limpiar partidos caducados cuenta como «códigos que no existen» y bloquea las lecturas
 
@@ -160,6 +155,20 @@ La API está bien planteada: la lógica no conoce Vercel ni Upstash salvo por la
 - **Evidencia:** `web/src/server/live-api.ts:246-254`: `request.text()` lee todo el cuerpo y después se copia a bytes para comparar con `MAX_BODY_BYTES` (256 KB). No se mira `Content-Length`.
 - **Impacto:** Vercel corta los cuerpos en 4,5 MB, así que el gasto máximo es acotado; en otra plataforma o en desarrollo no hay ese tope.
 - **Recomendación:** rechazar antes por `Content-Length` y medir con `text.length * 3` como cota antes de codificar. Si se corrige `AUD-API-001`, agruparlo.
+
+### AUD-API-002 · El estudio pide el resumen con `cache: 'no-store'`, pero la CDN lo sirve igual
+
+- **Severidad:** Informativa
+- **Categoría:** rendimiento
+- **Esfuerzo:** S
+- **Decisión propuesta:** descartar
+- **Estado:** descartado tras comprobarlo en la web publicada (2026-12-23, `GET /api/live/<código>` de un partido real, desde las herramientas de desarrollo del navegador): la petición lleva `Cache-Control: no-cache` y `Pragma: no-cache`, y la respuesta trae `X-Vercel-Cache: STALE` y `Age: 4`. La CDN de Vercel no obedece a esas cabeceras de la petición.
+- **Evidencia:**
+  - `web/src/services/live-cloud-client.ts:132`: las lecturas por código usan `fetch(…, { cache: 'no-store' })`, que según la especificación Fetch añade esas dos cabeceras.
+  - `web/src/server/live-api.ts:30`: el resumen se sirve con `s-maxage=2, stale-while-revalidate=8` (L5); la CDN lo respeta.
+  - `web/src/server/live-api.test.ts:626-640` («cincuenta familias en la misma wifi…») simula una CDN que ignora las cabeceras de la petición: coincide con lo observado.
+- **Impacto:** ninguno en Vercel. Si se cambia de plataforma, hay que volver a comprobarlo (ver «Pasar a Cloudflare Workers»).
+- **Recomendación:** ninguna.
 
 ### AUD-API-012 · El resumen del secreto no se compara en tiempo constante
 
