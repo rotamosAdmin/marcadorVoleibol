@@ -11,12 +11,12 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 2. Estudio: arquitectura y calidad
 
-- [ ] 2.1 Revisar capas y dependencias entre carpetas de `web/src` y buscar ciclos (lista de D4, área 2)
-- [ ] 2.2 Duplicidades: `jscpd` y lectura de reglas, dibujo del marcador, utilidades y estilos
-- [ ] 2.3 Tamaño, complejidad, tipos, estado y eventos, errores y código muerto (`knip`)
-- [ ] 2.4 Textos de la interfaz: lenguaje inclusivo y consistencia
-- [ ] 2.5 Capas y proveedores (D4): dirección de dependencias, IndexedDB y almacenamiento del navegador tras su interfaz, simulacro «cambiar IndexedDB»
-- [ ] 2.6 Informe `docs/auditoria/02-estudio.md` con hallazgos `AUD-WEB-NNN`
+- [x] 2.1 Revisar capas y dependencias entre carpetas de `web/src` y buscar ciclos (lista de D4, área 2)
+- [x] 2.2 Duplicidades: `jscpd` y lectura de reglas, dibujo del marcador, utilidades y estilos
+- [x] 2.3 Tamaño, complejidad, tipos, estado y eventos, errores y código muerto (`knip`)
+- [x] 2.4 Textos de la interfaz: lenguaje inclusivo y consistencia
+- [x] 2.5 Capas y proveedores (D4): dirección de dependencias, IndexedDB y almacenamiento del navegador tras su interfaz, simulacro «cambiar IndexedDB»
+- [x] 2.6 Informe `docs/auditoria/02-estudio.md` con hallazgos `AUD-WEB-NNN`
 
 ## 3. API y servidor
 
