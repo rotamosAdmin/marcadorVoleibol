@@ -24,7 +24,7 @@ Tres grupos, cada uno con su incidencia y su PR; el segundo, tras el primero, y 
 ## 3. Estado inicial alineado también al leer (vídeo)
 
 - [x] 3.1 `ProjectStore.get` y `list` aplican `alignInitialState` al resultado (D5), sin guardar nada; pruebas en `project-store.test.ts`: un proyecto guardado desalineado, abierto sin cambios, se lee con el saque del inicio del set 1, con su `updatedAt` y su contenido guardado intactos, y su primer cambio del marcador (`scoreboardChanges`), el del vídeo, muestra ese saque desde el principio mientras el proyecto sin alinear mostraba el anterior
-- [ ] 3.2 Comprobar en la aplicación: con un proyecto guardado antes de la corrección y con el set 1 empezado después del 0:00, abrirlo sin tocar nada, generar el vídeo y ver en su primer fotograma el saque que muestra la vista previa
+- [x] 3.2 Comprobar en la aplicación: con un proyecto guardado antes de la corrección y con el set 1 empezado después del 0:00, abrirlo sin tocar nada, generar el vídeo y ver en su primer fotograma el saque que muestra la vista previa
 - [x] 3.3 Documentación: en `docs/documento-funcional.md`, «Inicio de set» indica que el vídeo y la exportación usan también el estado inicial alineado; revisar `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`
 - [x] 3.4 `npm test`, `npm run lint` y `npm run build` en `web/`
 
