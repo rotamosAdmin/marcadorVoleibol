@@ -25,7 +25,7 @@ El sistema MUST ofrecer un marcador horizontal de estilo televisivo, con un equi
 - **THEN** la vista previa lo muestra con los mismos equipos y marcador, el equipo A encima del B
 
 ### Requirement: Elementos visibles
-El sistema MUST permitir mostrar u ocultar por separado el nombre y escudo de cada equipo, las puntuaciones, los sets ganados, el saque, las marcas de tiempos muertos y el aviso de tiempo muerto. Los sets ganados MUST mostrarse siempre una vez terminado el partido.
+El sistema MUST permitir mostrar u ocultar por separado el nombre y escudo de cada equipo, las puntuaciones, los sets ganados, el saque, las marcas de tiempos muertos y el aviso de tiempo muerto. Los sets ganados y el resultado de cada set MUST mostrarse siempre una vez terminado el partido, y el saque y las marcas de tiempos muertos MUST NOT mostrarse.
 
 #### Scenario: Ocultar
 - **WHEN** el usuario oculta los sets ganados y el partido no ha terminado
@@ -34,6 +34,10 @@ El sistema MUST permitir mostrar u ocultar por separado el nombre y escudo de ca
 #### Scenario: Ocultos al terminar el partido
 - **WHEN** los sets ganados están ocultos y termina el partido
 - **THEN** aparecen en su sitio habitual
+
+#### Scenario: Visibles en el diseño, fuera al terminar
+- **WHEN** el diseño muestra el saque y las marcas de tiempos muertos y termina el partido
+- **THEN** el diseño sigue marcándolos como visibles, pero el marcador de partido terminado no los dibuja
 
 ### Requirement: Apariencia
 El sistema MUST permitir configurar colores principal, secundario, de fondo y de texto, usar o no los de cada equipo, tipografía de una lista incluida, tamaños de números, nombres y escudos, opacidad, bordes, radios, separación y acabado plano o televisivo.
@@ -217,11 +221,11 @@ Las marcas de tiempos muertos MUST ir debajo del escudo de su equipo, con el gru
 - **THEN** las marcas se reducen hasta caber, centradas
 
 ### Requirement: Opción de sets anteriores
-El sistema MUST permitir elegir en cada diseño si se muestra el resultado de los sets anteriores. MUST estar desactivada por defecto y ser independiente de los sets ganados y de los demás elementos.
+El sistema MUST permitir elegir en cada diseño si se muestra el resultado de los sets anteriores mientras se juega. MUST estar desactivada por defecto y ser independiente de los sets ganados y de los demás elementos. Terminado el partido MUST NOT influir: el resultado de todos los sets se muestra siempre.
 
 #### Scenario: Diseño que ya existía
 - **WHEN** se abre un proyecto o se importa un paquete creado sin esta opción
-- **THEN** aparece desactivada y el marcador se ve igual que antes
+- **THEN** aparece desactivada y el marcador se ve igual que antes mientras se juega
 
 #### Scenario: Activarla
 - **WHEN** el usuario la activa estando en el 2.º set
@@ -230,6 +234,10 @@ El sistema MUST permitir elegir en cada diseño si se muestra el resultado de lo
 #### Scenario: Conservarla
 - **WHEN** se exporta e importa un proyecto con la opción activada
 - **THEN** sigue activada
+
+#### Scenario: Desactivada al terminar el partido
+- **WHEN** la opción está desactivada y termina el partido
+- **THEN** el marcador muestra los resultados de todos los sets, sin que la opción cambie
 
 ### Requirement: Resultados que se muestran
 Con la opción activada, el marcador MUST mostrar los puntos de ambos equipos en cada set terminado antes del actual, en orden de juego y, terminado el partido, también los del último. Un set MUST pasar a esa lista cuando empieza el siguiente o, si decide el partido, en cuanto se gana, y MUST proceder de los resultados indicados como estado inicial o de los eventos del proyecto.
@@ -296,7 +304,7 @@ Al añadirse un resultado, el marcador MUST conservar su tamaño de letra y los 
 - **THEN** se mueve lo que ve, y las distancias son las de su borde visible
 
 ### Requirement: Marcador al terminar el partido
-Desde el evento con el que termina el partido (el que da los sets necesarios o, si se juegan todos, el que gana el último) y hasta que el marcador desaparece, el sistema MUST mostrar los sets ganados de ambos equipos, incluido el último. Si la opción de sets anteriores está activada, el resultado del último set MUST pasar a verse como el de los demás y la puntuación actual MUST ocultarse. Los demás elementos MUST seguir visibles u ocultos según el diseño.
+Desde el evento con el que termina el partido (el que da los sets necesarios o, si se juegan todos, el que gana el último) y hasta que el marcador desaparece, el sistema MUST mostrar los sets ganados de ambos equipos y los puntos de todos los sets, el último incluido, sean cuales sean la opción de sets anteriores y los elementos visibles del diseño, y MUST ocultar la puntuación actual.
 
 #### Scenario: Último punto
 - **WHEN** en un partido al mejor de 5, con 2-1 en sets, el equipo A gana el 4.º por 25-18
@@ -308,15 +316,19 @@ Desde el evento con el que termina el partido (el que da los sets necesarios o, 
 
 #### Scenario: Sin sets anteriores
 - **WHEN** termina el partido con esa opción desactivada
-- **THEN** no se muestra ningún resultado anterior y la puntuación actual sigue según el diseño
+- **THEN** se ven igualmente los resultados de todos los sets con el mismo formato, el último incluido, y no se ve la puntuación en grande
+
+#### Scenario: Corrección
+- **WHEN** se corrige el marcador y el partido deja de estar ganado
+- **THEN** desde la corrección vuelve a verse según el diseño, con el saque, las marcas y la puntuación en su sitio y sin letrero
 
 #### Scenario: Set que no decide el partido
 - **WHEN** un equipo gana un set y aún no ha ganado el partido
-- **THEN** el marcador no cambia más que como hasta ahora
+- **THEN** el marcador no cambia más que como hasta ahora, con su saque y sus marcas
 
 #### Scenario: Todos los sets, ganador decidido
 - **WHEN** al mejor de 3 con todos los sets el equipo A gana el set 2 tras ganar el 1
-- **THEN** el marcador no cambia más que como en cualquier set ganado, sin letrero de fin del partido, y el set 3 se muestra como los demás
+- **THEN** el marcador no cambia más que como en cualquier set ganado, con su saque y sus marcas, sin letrero de fin del partido, y el set 3 se muestra como los demás
 
 #### Scenario: Todos los sets, último set
 - **WHEN** al mejor de 3 con todos los sets se gana el set 3
@@ -325,10 +337,6 @@ Desde el evento con el que termina el partido (el que da los sets necesarios o, 
 #### Scenario: El marcador crece
 - **WHEN** los sets estaban ocultos y el marcador está junto al borde derecho
 - **THEN** al aparecer, su borde derecho no se mueve y sus letras conservan el tamaño
-
-#### Scenario: Corrección
-- **WHEN** se corrige el marcador y el partido deja de estar ganado
-- **THEN** desde la corrección vuelve a verse según el diseño, con la puntuación en su sitio y sin letrero
 
 ### Requirement: Letrero de fin del partido
 Mientras se muestra el marcador de partido terminado, el sistema MUST mostrar el letrero «FIN DEL PARTIDO» con el mismo estilo, tamaño y lugar que el de tiempo muerto, y los colores del equipo ganador, o los generales si el diseño no usa los de equipo. MUST mostrarse aunque el aviso de tiempo muerto esté oculto, prevalecer sobre este y no salirse del vídeo.
@@ -358,11 +366,15 @@ Mientras se muestra el marcador de partido terminado, el sistema MUST mostrar el
 - **THEN** se ven los sets ganados y el letrero como saldrán en el vídeo
 
 ### Requirement: Último set como los demás
-Terminado el partido con la opción de sets anteriores activada, el resultado del último set MUST ir a continuación de los demás, con su mismo tamaño de letra, recuadro del ganador y atenuación del perdedor. Los resultados que ya se veían, los nombres y los escudos MUST conservar su tamaño, y el marcador, los bordes junto a los que está colocado.
+Terminado el partido, el resultado del último set MUST ir a continuación de los demás, con su mismo tamaño de letra, recuadro del ganador y atenuación del perdedor, esté o no activada la opción de sets anteriores. Los resultados que ya se veían, los nombres y los escudos MUST conservar su tamaño, y el marcador, los bordes junto a los que está colocado.
 
 #### Scenario: Apilado
 - **WHEN** A gana el 4.º y el partido por 25-18, tras 25-21, 22-25 y 25-19
 - **THEN** la fila de A muestra 25, 22, 25 y 25, la de B 21, 25, 19 y 18, en columnas iguales, con el último 25 en un recuadro con los colores de A y el 18 atenuado
+
+#### Scenario: Apilado con la opción desactivada
+- **WHEN** termina ese mismo partido con la opción de sets anteriores desactivada
+- **THEN** se ven las mismas cuatro columnas, y los sets ganados 3 y 1 siguen en su sitio
 
 #### Scenario: Horizontal
 - **WHEN** termina así el partido con el formato horizontal
@@ -373,12 +385,12 @@ Terminado el partido con la opción de sets anteriores activada, el resultado de
 - **THEN** las cinco parejas caben en la franja, del mismo tamaño que tenían las cuatro anteriores
 
 #### Scenario: Puntuación oculta en el diseño
-- **WHEN** el diseño oculta las puntuaciones y muestra los sets anteriores
-- **THEN** al terminar el partido se añade igualmente el resultado del último set
+- **WHEN** el diseño oculta las puntuaciones
+- **THEN** al terminar el partido se ven igualmente los resultados de todos los sets
 
 #### Scenario: Marcas bajo los puntos
 - **WHEN** las marcas de tiempos muertos iban bajo los puntos y termina el partido
-- **THEN** se ven bajo los sets ganados
+- **THEN** ya no se ven y el marcador no se desplaza
 
 #### Scenario: Vídeo del último set sin resultados anteriores
 - **WHEN** en Sets solo se indicó cuántos ganó cada equipo y termina el partido
@@ -535,3 +547,57 @@ En «Apariencia», tras el interruptor «Usar los colores de cada equipo», «Pr
 #### Scenario: Alineación vacía
 - **WHEN** se elige «Alineación» y ningún equipo la tiene
 - **THEN** la ventana indica que hay que añadirla en «Equipos»
+
+### Requirement: Separador de los sets ganados al terminar
+Con el diseño horizontal, desde que termina el partido y hasta que el marcador desaparece, el sistema MUST mostrar un «-» centrado entre los sets ganados de A y los de B, con el tamaño de estos y la atenuación del «-» de los resultados de cada set. MUST ocupar el sitio que ya había, sin mover nada de lo demás, y MUST NOT mostrarse mientras se juega ni en el apilado.
+
+#### Scenario: Horizontal, partido terminado
+- **WHEN** el equipo A gana el partido por 3-1 con el diseño horizontal
+- **THEN** entre el 3 y el 1 de los sets ganados se ve un «-», centrado entre las dos cifras
+
+#### Scenario: Hueco más ancho que el guion
+- **WHEN** los resultados de la franja inferior ocupan más que la fila de los equipos y el hueco entre los sets ganados se ensancha
+- **THEN** el «-» queda centrado en ese hueco, sin quedar pegado a una de las cifras
+
+#### Scenario: Sin hueco que sobre
+- **WHEN** el hueco entre los sets ganados es menor que el guion
+- **THEN** el marcador deja sitio para el «-», sin solaparse con las cifras, y ese sitio se reserva para que la imagen mida igual en todos los momentos del proyecto
+
+#### Scenario: El marcador no se mueve
+- **WHEN** A gana el último punto del partido y aparece el «-»
+- **THEN** los nombres, los escudos y los sets ganados están en el mismo sitio que en el instante anterior, y el borde del marcador junto al que está colocado no se mueve
+
+#### Scenario: Mientras se juega
+- **WHEN** el partido no ha terminado, con el diseño horizontal
+- **THEN** no se ve ningún «-» entre los sets ganados y la puntuación sigue en su sitio
+
+#### Scenario: Diseño apilado
+- **WHEN** termina el partido con el diseño apilado
+- **THEN** los sets ganados siguen uno bajo otro y no se dibuja ningún «-» entre ellos
+
+#### Scenario: Corrección
+- **WHEN** se corrige el marcador y el partido deja de estar ganado
+- **THEN** desde la corrección el «-» desaparece y vuelve la puntuación
+
+#### Scenario: Amistoso empatado
+- **WHEN** un amistoso termina empatado a sets con el diseño horizontal
+- **THEN** el «-» separa igualmente los dos sets ganados, por ejemplo 1 - 1
+
+#### Scenario: Equipos o sets ocultos en el diseño
+- **WHEN** el diseño oculta los nombres y los escudos y termina el partido
+- **THEN** el «-» se ve entre los sets ganados, que al terminar se muestran siempre
+
+### Requirement: Sin saque ni tiempos muertos al terminar
+Desde que termina el partido y hasta que el marcador desaparece, el marcador MUST NOT mostrar el indicador de saque ni las marcas de tiempos muertos de ningún equipo, aunque el diseño los tenga visibles, y MUST conservar el tamaño y la posición que tenía justo antes. El diseño MUST conservar lo elegido para ellos.
+
+#### Scenario: Sin saque ni tiempos muertos
+- **WHEN** termina el partido y el diseño muestra el saque y las marcas de tiempos muertos
+- **THEN** el marcador no dibuja ningún indicador de saque ni marcas de tiempos muertos, a ningún equipo
+
+#### Scenario: El marcador no se mueve
+- **WHEN** el equipo A gana el último punto y deja de verse el saque
+- **THEN** los nombres, los escudos y los sets ganados siguen en el mismo sitio
+
+#### Scenario: Diseño conservado
+- **WHEN** termina el partido y se abre el diseño
+- **THEN** «Saque» y «Marcas de tiempos muertos» siguen marcados como se eligieron
