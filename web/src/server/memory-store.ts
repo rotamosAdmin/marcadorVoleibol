@@ -1,4 +1,5 @@
-// Almacén y límites en memoria, con un reloj que avanzan las pruebas: simulan Upstash.
+// Almacén y límites en memoria, con un reloj que se puede avanzar. Los usan las pruebas y
+// `npm run dev` (`dev-api.ts`), en lugar de Upstash.
 import type { LiveStore } from './live-store';
 import { LIMITS, type LimitRule, type RateLimits } from './rate-limits';
 

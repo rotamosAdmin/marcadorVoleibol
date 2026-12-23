@@ -6,13 +6,13 @@ Cuatro grupos, cuatro incidencias y cuatro PR. El 2 y el 4 dependen del 1; el 3 
 
 Incidencia: #355. Hallazgos: `AUD-API-004`, `AUD-API-006`, `AUD-API-007`, `AUD-API-008`, `AUD-API-009`.
 
-- [ ] 1.1 El origen como parámetro de `liveApi`, calculado en `vercel.ts` y en `dev-api.ts` (D1); pruebas con orígenes explícitos
-- [ ] 1.2 `vercel.ts` y `dev-api.ts` sobre `routeLiveApi` y el mismo envoltorio `route` (D2); prueba: un método no permitido da 405
-- [ ] 1.3 `safeDecode` (D3); prueba: `GET /api/live/%E0` da 404 sin registrar un error
-- [ ] 1.4 Registro de errores sin `command was:` (D2); prueba con un `UpstashError` simulado
-- [ ] 1.5 `rate-limits.ts` sin el SDK y `upstash-limits.ts` con el adaptador; `memory-store.testing.ts` con un nombre que diga que también es el almacén de desarrollo
-- [ ] 1.6 `docs/despliegue.md`: de dónde sale la IP y qué hay que cambiar en otra plataforma
-- [ ] 1.7 `npm test`, `npm run lint`, `npm run build` y `npm run build:api` en `web/`
+- [x] 1.1 El origen como parámetro de `liveApi`, calculado en `vercel.ts` y en `dev-api.ts` (D1); pruebas con orígenes explícitos
+- [x] 1.2 `vercel.ts` y `dev-api.ts` sobre `routeLiveApi` y el mismo envoltorio `route` (D2); prueba: un método no permitido da 405
+- [x] 1.3 `safeDecode` (D3); prueba: `GET /api/live/%E0` da 404 sin registrar un error
+- [x] 1.4 Registro de errores sin `command was:` (D2); prueba con un `UpstashError` simulado
+- [x] 1.5 `rate-limits.ts` sin el SDK y `upstash-limits.ts` con el adaptador; `memory-store.testing.ts` con un nombre que diga que también es el almacén de desarrollo
+- [x] 1.6 `docs/despliegue.md`: de dónde sale la IP y qué hay que cambiar en otra plataforma
+- [x] 1.7 `npm test`, `npm run lint`, `npm run build` y `npm run build:api` en `web/`
 
 ## 2. Pruebas de contrato del almacén y los límites
 

@@ -1,36 +1,94 @@
-// Las mismas rutas que `api/` en Vercel, en una sola función: para las pruebas y para `npm run dev`.
-import { preflight, type LiveApi } from './live-api';
+// La única tabla de rutas de la API. La usan las funciones de Vercel (`vercel.ts`), `npm run dev`
+// (`dev-api.ts`) y las pruebas; los ficheros de `api/` existen solo porque Vercel quiere uno por ruta.
+import { preflight, type Client, type LiveApi } from './live-api';
+
+type Handler = (api: LiveApi, request: Request, client: Client, param: string) => Promise<Response> | Response;
 
 const ROUTES: readonly {
-  readonly method: string;
   readonly pattern: RegExp;
-  readonly handle: (api: LiveApi, request: Request, param: string) => Promise<Response> | Response;
+  readonly methods: Readonly<Record<string, Handler>>;
 }[] = [
-  { method: 'POST', pattern: /^\/api\/matches\/?$/, handle: (api, request) => api.createMatch(request) },
-  { method: 'PUT', pattern: /^\/api\/matches\/([^/]+)\/?$/, handle: (api, r, id) => api.sendMatch(r, id) },
+  { pattern: /^\/api\/matches\/?$/, methods: { POST: (api, request, client) => api.createMatch(request, client) } },
   {
-    method: 'DELETE',
     pattern: /^\/api\/matches\/([^/]+)\/?$/,
-    handle: (api, request, id) => api.deleteMatch(request, id),
+    methods: {
+      PUT: (api, request, client, id) => api.sendMatch(request, client, id),
+      DELETE: (api, request, client, id) => api.deleteMatch(request, client, id),
+    },
   },
   {
-    method: 'POST',
     pattern: /^\/api\/matches\/([^/]+)\/control\/?$/,
-    handle: (api, request, id) => api.takeControl(request, id),
+    methods: { POST: (api, request, client, id) => api.takeControl(request, client, id) },
   },
-  { method: 'GET', pattern: /^\/api\/live\/([^/]+)\/?$/, handle: (api, r, code) => api.readSummary(r, code) },
-  { method: 'GET', pattern: /^\/api\/log\/([^/]+)\/?$/, handle: (api, r, code) => api.readLog(r, code) },
-  { method: 'OPTIONS', pattern: /^\/api\/(?:live|log)\/[^/]+\/?$/, handle: () => preflight() },
+  {
+    pattern: /^\/api\/live\/([^/]+)\/?$/,
+    methods: { GET: (api, request, client, code) => api.readSummary(request, client, code), OPTIONS: preflight },
+  },
+  {
+    pattern: /^\/api\/log\/([^/]+)\/?$/,
+    methods: { GET: (api, request, client, code) => api.readLog(request, client, code), OPTIONS: preflight },
+  },
 ];
 
-/** La respuesta de la ruta que corresponda; 404 si no hay ninguna. */
-export async function routeLiveApi(api: LiveApi, request: Request): Promise<Response> {
+/** La respuesta de la ruta que corresponda: 404 si no hay ninguna y 405 si no admite el método. */
+export async function routeLiveApi(api: LiveApi, request: Request, client: Client): Promise<Response> {
   const path = new URL(request.url).pathname;
-  for (const { method, pattern, handle } of ROUTES) {
+  for (const { pattern, methods } of ROUTES) {
     const match = pattern.exec(path);
-    if (match && request.method === method) {
-      return handle(api, request, decodeURIComponent(match[1] ?? ''));
+    if (!match) continue;
+    const handle = Object.hasOwn(methods, request.method) ? methods[request.method] : undefined;
+    if (!handle) {
+      return error(405, 'method_not_allowed', { Allow: Object.keys(methods).join(', ') });
     }
+    // Un segmento que no se puede decodificar es un código o id sin forma válida: 404 en las lecturas
+    // y 403 en las de edición, como cualquier otro.
+    return handle(api, request, client, safeDecode(match[1] ?? '') ?? '');
   }
-  return new Response(JSON.stringify({ error: 'not_found' }), { status: 404 });
+  return error(404, 'not_found');
+}
+
+/**
+ * `routeLiveApi` sin dejar escapar un fallo inesperado (sin base de datos, cuota agotada): responde
+ * 503 `unavailable` y lo registra con `log`. `api` se pide dentro, para que también se capture que
+ * falten las credenciales.
+ */
+export async function route(
+  api: () => LiveApi,
+  request: Request,
+  client: Client,
+  log: (message: string) => void = console.error,
+): Promise<Response> {
+  try {
+    return await routeLiveApi(api(), request, client);
+  } catch (failure) {
+    log(`${request.method} ${new URL(request.url).pathname}: ${describeError(failure)}`);
+    return error(503, 'unavailable');
+  }
+}
+
+/** `decodeURIComponent` que devuelve `null` en vez de lanzar con un `%` mal escrito. */
+export function safeDecode(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment);
+  } catch (failure) {
+    if (failure instanceof URIError) return null;
+    throw failure;
+  }
+}
+
+/**
+ * Nombre y mensaje del error, sin datos de la petición. `@upstash/redis` añade al mensaje
+ * `, command was: […]` con el comando entero: el partido y el registro de edición.
+ */
+export function describeError(failure: unknown): string {
+  if (!(failure instanceof Error)) return 'Error';
+  const message = failure.message.split(', command was:')[0];
+  return message ? `${failure.name}: ${message}` : failure.name;
+}
+
+function error(status: number, code: string, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify({ error: code }), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
+  });
 }

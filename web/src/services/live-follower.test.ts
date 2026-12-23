@@ -3,7 +3,7 @@ import { closeSet, createLiveMatch, scorePoint, startNextSet, type LiveMatch } f
 import type { TeamId } from '../domain/project';
 import { liveApi, type LiveApi } from '../server/live-api';
 import { routeLiveApi } from '../server/live-router';
-import { Clock, MemoryLimits, MemoryStore } from '../server/memory-store.testing';
+import { Clock, MemoryLimits, MemoryStore } from '../server/memory-store';
 import { LiveCloudClient, type Fetch } from './live-cloud-client';
 import { LiveFollower, type FollowState } from './live-follower';
 
@@ -21,7 +21,7 @@ const fetchThroughNetwork: Fetch = async (input, init) => {
   requests += 1;
   if (network === 'down') throw new TypeError('Failed to fetch');
   if (network === 'broken') return new Response('Internal error', { status: 500 });
-  return routeLiveApi(api, new Request(BASE + input, init));
+  return routeLiveApi(api, new Request(BASE + input, init), { origin: '1.2.3.4' });
 };
 const cloud = new LiveCloudClient(fetchThroughNetwork);
 

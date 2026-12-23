@@ -1,5 +1,6 @@
 // Funciones del marcador en directo (L3, L4, L5, L9), sin depender de Vercel ni de Upstash: reciben
-// una petición y devuelven la respuesta. Las rutas están en `vercel.ts`.
+// una petición y el origen de quien llama, que da el adaptador de la plataforma (`vercel.ts`,
+// `dev-api.ts`), y devuelven la respuesta. Las rutas están en `live-router.ts`.
 //
 // Claves de cada partido, todas con la misma caducidad, renovada en cada envío, y que se borran juntas:
 // - `live:edit:<id>`: resumen del secreto, dispositivo que anota, código y revisión;
@@ -19,7 +20,7 @@ import {
 import { summarizeLiveMatch } from '../domain/live-summary';
 import { parseCloudMatch } from '../import/project-parser';
 import type { LiveStore } from './live-store';
-import { EVERYONE, networkOf, type RateLimits } from './rate-limits';
+import { EVERYONE, type RateLimits } from './rate-limits';
 
 /** Se borra 30 días después de la última modificación (`live-sharing`, «Borrado automático»). */
 export const MATCH_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -59,6 +60,15 @@ export interface LiveApiOptions {
 
 export type LiveApi = ReturnType<typeof liveApi>;
 
+/**
+ * Quien llama, según la plataforma. `origin` es la red con la que se cuentan los límites
+ * (`networkOf`): el adaptador la saca de lo que la plataforma garantiza, nunca de una cabecera que
+ * pueda poner quien llama.
+ */
+export interface Client {
+  readonly origin: string;
+}
+
 export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions) {
   /** Guarda el partido con su resumen y renueva la caducidad, si nadie lo ha cambiado antes. */
   const save = (id: string, before: string | null, edit: EditRecord, match: CloudMatch) => {
@@ -88,8 +98,7 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
    * Lectura por código, con los límites de L9: dos comandos (el límite y la lectura), tres si el
    * código no existe, y ninguno si el origen ya está bloqueado en este servidor.
    */
-  const readByCode = async (request: Request, input: string, key: (code: string) => string) => {
-    const origin = originOf(request);
+  const readByCode = async ({ origin }: Client, input: string, key: (code: string) => string) => {
     if (limits.blocked('miss', origin) || !(await limits.hit('read', origin))) return null;
     const code = normalizeReadCode(input);
     const value = code === null ? null : await store.get(key(code));
@@ -99,10 +108,10 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
 
   return {
     /** `POST /api/matches` */
-    async createMatch(request: Request): Promise<Response> {
+    async createMatch(request: Request, client: Client): Promise<Response> {
       const keyHash = await editKeyHash(request);
       if (!keyHash) return forbidden();
-      if (!(await limits.hit('create', originOf(request)))) return tooManyRequests();
+      if (!(await limits.hit('create', client.origin))) return tooManyRequests();
       const body = await readBody(request);
       const document = parseDocument(body);
       const id = isObject(body) && isObject(body.match) ? body.match.id : undefined;
@@ -133,10 +142,10 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
     },
 
     /** `PUT /api/matches/<id>`: el registro entero, del dispositivo que anota (L3). */
-    async sendMatch(request: Request, id: string): Promise<Response> {
+    async sendMatch(request: Request, client: Client, id: string): Promise<Response> {
       const keyHash = await editKeyHash(request);
       if (!keyHash || !isCloudId(id)) return forbidden();
-      if (!(await limits.hit('write', originOf(request)))) return tooManyRequests();
+      if (!(await limits.hit('write', client.origin))) return tooManyRequests();
       const body = await readBody(request);
       let document: ReturnType<typeof parseDocument> | undefined;
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -163,10 +172,10 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
     },
 
     /** `POST /api/matches/<id>/control`: el relevo. Devuelve lo último que tiene la nube. */
-    async takeControl(request: Request, id: string): Promise<Response> {
+    async takeControl(request: Request, client: Client, id: string): Promise<Response> {
       const keyHash = await editKeyHash(request);
       if (!keyHash || !isCloudId(id)) return forbidden();
-      if (!(await limits.hit('write', originOf(request)))) return tooManyRequests();
+      if (!(await limits.hit('write', client.origin))) return tooManyRequests();
       const body = await readBody(request);
       const deviceId = isObject(body) ? body.deviceId : undefined;
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -191,10 +200,10 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
      * `DELETE /api/matches/<id>` (D7): solo el dispositivo que tiene el control. Un secreto falso o
      * un dispositivo sin el control reciben lo mismo que un partido que no existe.
      */
-    async deleteMatch(request: Request, id: string): Promise<Response> {
+    async deleteMatch(request: Request, client: Client, id: string): Promise<Response> {
       const keyHash = await editKeyHash(request);
       if (!keyHash || !isCloudId(id)) return forbidden();
-      if (!(await limits.hit('delete', originOf(request)))) return tooManyRequests();
+      if (!(await limits.hit('delete', client.origin))) return tooManyRequests();
       const body = await readBody(request);
       const deviceId = isObject(body) ? body.deviceId : undefined;
       if (!isCloudId(deviceId)) return badRequest();
@@ -214,16 +223,16 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
     },
 
     /** `GET /api/live/<código>`: el resumen público (L5). */
-    async readSummary(request: Request, code: string): Promise<Response> {
-      const result = await readByCode(request, code, keys.summary);
+    async readSummary(_request: Request, client: Client, code: string): Promise<Response> {
+      const result = await readByCode(client, code, keys.summary);
       if (!result) return tooManyRequests();
       if (result.value === null) return notFound();
       return new Response(result.value, { headers: { ...jsonHeaders(SUMMARY_CACHE), ...CORS } });
     },
 
     /** `GET /api/log/<código>`: el registro, para importarlo en el escritorio (L7). */
-    async readLog(request: Request, code: string): Promise<Response> {
-      const result = await readByCode(request, code, keys.log);
+    async readLog(_request: Request, client: Client, code: string): Promise<Response> {
+      const result = await readByCode(client, code, keys.log);
       if (!result) return tooManyRequests();
       if (result.value === null) return notFound();
       return new Response(result.value, { headers: { ...jsonHeaders('no-store'), ...CORS } });
@@ -277,15 +286,6 @@ async function editKeyHash(request: Request): Promise<string | null> {
   if (key === null || !isEditKey(key)) return null;
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-/** La red de quien llama, para los límites. Vercel pone su IP; no se puede falsear desde fuera. */
-function originOf(request: Request): string {
-  return networkOf(
-    request.headers.get('x-real-ip') ??
-      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-      'unknown',
-  );
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

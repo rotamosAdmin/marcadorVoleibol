@@ -1,11 +1,7 @@
 // Límites de consultas con ventana deslizante (L9), por red de origen (`networkOf`) o, los globales,
 // para toda la web. Lo que sirve la caché de la CDN (L5) no llega a las funciones, así que no cuenta.
-//
-// Cada `hit` es un comando de Upstash. Cuando rechaza, el servidor lo recuerda hasta que acaba la
-// ventana y los rechazos siguientes no gastan comandos (`blocked` y la caché de `@upstash/ratelimit`):
-// así una avalancha desde una red no agota la cuota del mes.
-import { Ratelimit } from '@upstash/ratelimit';
-import type { Redis } from '@upstash/redis';
+// Aquí solo están los límites y la interfaz; los adaptadores son `upstash-limits.ts` (producción) y
+// `MemoryLimits` (`memory-store.ts`, pruebas y `npm run dev`).
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -39,30 +35,11 @@ export const EVERYONE = '*';
 export interface RateLimits {
   /** Cuenta un uso; `false` si ya se había llegado al límite. */
   hit(rule: LimitRule, origin: string): Promise<boolean>;
-  /** Sin consultar la base de datos: `true` si un `hit` se ha rechazado y su ventana no ha acabado. */
+  /**
+   * Sin consultar la base de datos: `true` si un `hit` se ha rechazado y su ventana no ha acabado.
+   * Así los rechazos siguientes no gastan comandos y una avalancha desde una red no agota la cuota.
+   */
   blocked(rule: LimitRule, origin: string): boolean;
-}
-
-export function upstashLimits(redis: Redis): RateLimits {
-  const limiters = new Map(
-    Object.entries(LIMITS).map(([rule, { requests, windowMs }]) => {
-      // Origen → fin del bloqueo, en ms. La biblioteca la rellena al rechazar y la consulta antes de
-      // ir a Redis.
-      const blockedUntil = new Map<string, number>();
-      const limiter = new Ratelimit({
-        redis,
-        limiter: Ratelimit.slidingWindow(requests, `${windowMs} ms`),
-        prefix: `live:ratelimit:${rule}`,
-        ephemeralCache: blockedUntil,
-      });
-      return [rule, { limiter, blockedUntil }];
-    }),
-  );
-  const get = (rule: LimitRule) => limiters.get(rule)!;
-  return {
-    hit: async (rule, origin) => (await get(rule).limiter.limit(origin)).success,
-    blocked: (rule, origin) => (get(rule).blockedUntil.get(origin) ?? 0) >= Date.now(),
-  };
 }
 
 /**
