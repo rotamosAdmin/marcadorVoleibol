@@ -33,7 +33,7 @@ describe('rutas', () => {
   it('un método no permitido da 405 con los que sí lo están', async () => {
     const response = await call('PATCH', '/api/matches/abc');
     expect(response.status).toBe(405);
-    expect(response.headers.get('Allow')).toBe('PUT, DELETE');
+    expect(response.headers.get('Allow')).toBe('GET, PUT, DELETE');
     expect((await call('GET', '/api/matches')).status).toBe(405);
   });
 

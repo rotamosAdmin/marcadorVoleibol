@@ -12,6 +12,7 @@ const ROUTES: readonly {
   {
     pattern: /^\/api\/matches\/([^/]+)\/?$/,
     methods: {
+      GET: (api, request, client, id) => api.checkMatch(request, client, id),
       PUT: (api, request, client, id) => api.sendMatch(request, client, id),
       DELETE: (api, request, client, id) => api.deleteMatch(request, client, id),
     },

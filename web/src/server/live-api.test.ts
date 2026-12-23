@@ -86,6 +86,10 @@ const remove = (id: string, key: string, deviceId = DEVICE, origin?: string) => 
   const all = { key, body: { deviceId }, ...(origin === undefined ? {} : { origin }) };
   return api.deleteMatch(request('DELETE', `/api/matches/${id}`, all), client(all), id);
 };
+const check = (id: string, key: string | null, origin?: string) => {
+  const all = { key, ...(origin === undefined ? {} : { origin }) };
+  return api.checkMatch(request('GET', `/api/matches/${id}`, all), client(all), id);
+};
 const summary = (code: string, origin?: string) =>
   api.readSummary(request('GET', `/api/live/${code}`), client(origin === undefined ? {} : { origin }), code);
 const log = (code: string) => api.readLog(request('GET', `/api/log/${code}`), client(), code);
@@ -221,7 +225,7 @@ describe('crear', () => {
     const named = { ...match, teams: { ...match.teams, A: { name: 'x'.repeat(101), color: '#000000' } } };
     expect(await invalid({ deviceId: DEVICE, match: named })).toBe(400);
     const huge = { deviceId: DEVICE, match: { ...match, padding: 'x'.repeat(300_000) } };
-    expect(await invalid(huge)).toBe(400);
+    expect(await invalid(huge)).toBe(413);
     expect(store.entries.size).toBe(0);
   });
 
@@ -558,6 +562,46 @@ describe('eliminar', () => {
   });
 });
 
+describe('comprobar un partido guardado (D6)', () => {
+  it('204 con su secreto; 403 con un secreto falso o si el partido no existe', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    await created(match, key);
+    const found = await check(match.id, key);
+    expect(found.status).toBe(204);
+    expect(found.headers.get('Cache-Control')).toBe('no-store');
+    expect((await check(match.id, newEditKey())).status).toBe(403);
+    expect((await check(newMatch().id, key)).status).toBe(403);
+    expect((await check(match.id, null)).status).toBe(403);
+    expect((await check('no-es-un-id', key)).status).toBe(403);
+  });
+
+  it('deja de existir al caducar o al eliminarlo', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    await created(match, key);
+    expect((await remove(match.id, key)).status).toBe(204);
+    expect((await check(match.id, key)).status).toBe(403);
+    const other = newMatch();
+    await created(other, key);
+    clock.advance(MATCH_TTL_SECONDS * SECOND + SECOND);
+    expect((await check(other.id, key)).status).toBe(403);
+  });
+
+  it('gasta dos comandos, cuenta en el límite de envíos y no en el de códigos que no existen', async () => {
+    const key = newEditKey();
+    const code = await created(newMatch(), key);
+    const before = commands();
+    expect((await check(newMatch().id, key, '7.7.7.7')).status).toBe(403);
+    expect(commands() - before).toBe(2);
+    // Muchos más que los códigos inexistentes permitidos, y las lecturas siguen.
+    for (let i = 0; i < 30; i++) await check(newMatch().id, key, '7.7.7.7');
+    expect((await summary(code, '7.7.7.7')).status).toBe(200);
+    for (let i = 0; i < LIMITS.write.requests; i++) await check(newMatch().id, key, '8.8.4.4');
+    expect((await check(newMatch().id, key, '8.8.4.4')).status).toBe(429);
+  });
+});
+
 describe('leer por código', () => {
   it('el resumen se guarda unos segundos en la CDN y lo pueden leer otros orígenes', async () => {
     const code = await created(newMatch(), newEditKey());
@@ -723,10 +767,17 @@ describe('límites', () => {
     expect(bytes).toBeLessThan(MAX_BODY_BYTES / 2);
     expect((await send(match, key)).status).toBe(200);
     const padded = { ...match, padding: 'x'.repeat(MAX_BODY_BYTES) };
-    expect((await send(padded as LiveMatch, key)).status).toBe(400);
+    const tooLarge = await send(padded as LiveMatch, key);
+    expect(tooLarge.status).toBe(413);
+    expect(await tooLarge.json()).toEqual({ error: 'too-large' });
     // Con varios bytes por carácter también se mide bien.
     const accents = { ...match, padding: 'ñ'.repeat(MAX_BODY_BYTES / 2) };
-    expect((await send(accents as LiveMatch, key)).status).toBe(400);
+    expect((await send(accents as LiveMatch, key)).status).toBe(413);
+    // Al crear, igual.
+    const big = { ...newMatch(), padding: 'x'.repeat(MAX_BODY_BYTES) };
+    expect((await create(big as LiveMatch, newEditKey())).status).toBe(413);
+    // Con un secreto falso no se dice nada del tamaño: no revela si el partido existe.
+    expect((await send(padded as LiveMatch, newEditKey())).status).toBe(403);
   });
 
   it('rechaza sin leerlo un cuerpo que anuncia ser mayor que el máximo', async () => {
@@ -739,7 +790,7 @@ describe('límites', () => {
       headers: { 'X-Edit-Key': key, 'Content-Length': String(MAX_BODY_BYTES + 1) },
       body: JSON.stringify({ deviceId: DEVICE, match: scorePoint(match, 'A') }),
     });
-    expect((await api.sendMatch(big, client(), id)).status).toBe(400);
+    expect((await api.sendMatch(big, client(), id)).status).toBe(413);
   });
 
   it('limita los partidos nuevos de toda la web al día, aunque lleguen desde muchas redes', async () => {
