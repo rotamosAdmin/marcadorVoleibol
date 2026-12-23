@@ -55,11 +55,11 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 7. Contrato y coherencia
 
-- [ ] 7.1 Formato del proyecto y del paquete: lo que escribe el estudio frente a lo que lee el `renderer`, versiones y `fixtures/`
-- [ ] 7.2 Lógica repetida entre el estudio y el `renderer`
-- [ ] 7.3 `openspec/specs` frente al código: requisitos incumplidos, sin especificar o contradictorios
-- [ ] 7.4 `docs/` frente al comportamiento real y capturas desactualizadas
-- [ ] 7.5 Informe `docs/auditoria/07-contrato-y-coherencia.md` con hallazgos `AUD-CON-NNN`
+- [x] 7.1 Formato del proyecto y del paquete: lo que escribe el estudio frente a lo que lee el `renderer`, versiones y `fixtures/`
+- [x] 7.2 Lógica repetida entre el estudio y el `renderer`
+- [x] 7.3 `openspec/specs` frente al código: requisitos incumplidos, sin especificar o contradictorios
+- [x] 7.4 `docs/` frente al comportamiento real y capturas desactualizadas
+- [x] 7.5 Informe `docs/auditoria/07-contrato-y-coherencia.md` con hallazgos `AUD-CON-NNN`
 
 ## 8. Pruebas, CI y publicación
 
