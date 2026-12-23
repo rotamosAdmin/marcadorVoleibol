@@ -18,8 +18,8 @@ import {
   type LiveMatch,
 } from '../domain/live-match';
 import type { LiveSummary } from '../domain/live-summary';
-import { liveApi, MATCH_TTL_SECONDS, MAX_BODY_BYTES, SUMMARY_CACHE, type LiveApi } from './live-api';
-import { Clock, MemoryLimits, MemoryStore } from './memory-store.testing';
+import { liveApi, MATCH_TTL_SECONDS, type Client, MAX_BODY_BYTES, SUMMARY_CACHE, type LiveApi } from './live-api';
+import { Clock, MemoryLimits, MemoryStore } from './memory-store';
 import { LIMITS, networkOf } from './rate-limits';
 
 const BASE = 'https://volleyscore.test';
@@ -54,12 +54,13 @@ const newMatch = (): LiveMatch =>
 
 interface Call {
   readonly key?: string | null;
-  readonly ip?: string;
+  /** La red de quien llama, como la da el adaptador de la plataforma. */
+  readonly origin?: string;
   readonly body?: unknown;
 }
 
-const request = (method: string, path: string, { key = null, ip = '1.2.3.4', body }: Call = {}) => {
-  const headers: Record<string, string> = { 'x-real-ip': ip };
+const request = (method: string, path: string, { key = null, body }: Call = {}) => {
+  const headers: Record<string, string> = {};
   if (key !== null) headers['X-Edit-Key'] = key;
   return new Request(BASE + path, {
     method,
@@ -67,21 +68,27 @@ const request = (method: string, path: string, { key = null, ip = '1.2.3.4', bod
     ...(body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) }),
   });
 };
+const client = ({ origin = '1.2.3.4' }: Call = {}): Client => ({ origin });
 
-const create = (match: LiveMatch, key: string, call: Call = {}) =>
-  api.createMatch(request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match }, ...call }));
-const send = (match: LiveMatch, key: string, deviceId = DEVICE, id = match.id, call: Call = {}) =>
-  api.sendMatch(request('PUT', `/api/matches/${id}`, { key, body: { deviceId, match }, ...call }), id);
-const takeControl = (id: string, key: string, deviceId = OTHER_DEVICE, call: Call = {}) =>
-  api.takeControl(request('POST', `/api/matches/${id}/control`, { key, body: { deviceId }, ...call }), id);
-const remove = (id: string, key: string, deviceId = DEVICE, ip?: string) =>
-  api.deleteMatch(
-    request('DELETE', `/api/matches/${id}`, { key, body: { deviceId }, ...(ip === undefined ? {} : { ip }) }),
-    id,
-  );
-const summary = (code: string, ip?: string) =>
-  api.readSummary(request('GET', `/api/live/${code}`, ip === undefined ? {} : { ip }), code);
-const log = (code: string) => api.readLog(request('GET', `/api/log/${code}`), code);
+const create = (match: LiveMatch, key: string, call: Call = {}) => {
+  const all = { key, body: { deviceId: DEVICE, match }, ...call };
+  return api.createMatch(request('POST', '/api/matches', all), client(all));
+};
+const send = (match: LiveMatch, key: string, deviceId = DEVICE, id = match.id, call: Call = {}) => {
+  const all = { key, body: { deviceId, match }, ...call };
+  return api.sendMatch(request('PUT', `/api/matches/${id}`, all), client(all), id);
+};
+const takeControl = (id: string, key: string, deviceId = OTHER_DEVICE, call: Call = {}) => {
+  const all = { key, body: { deviceId }, ...call };
+  return api.takeControl(request('POST', `/api/matches/${id}/control`, all), client(all), id);
+};
+const remove = (id: string, key: string, deviceId = DEVICE, origin?: string) => {
+  const all = { key, body: { deviceId }, ...(origin === undefined ? {} : { origin }) };
+  return api.deleteMatch(request('DELETE', `/api/matches/${id}`, all), client(all), id);
+};
+const summary = (code: string, origin?: string) =>
+  api.readSummary(request('GET', `/api/live/${code}`), client(origin === undefined ? {} : { origin }), code);
+const log = (code: string) => api.readLog(request('GET', `/api/log/${code}`), client(), code);
 
 /** Crea el partido en la nube y devuelve su código. */
 async function created(match: LiveMatch, key: string): Promise<string> {
@@ -204,7 +211,7 @@ describe('crear', () => {
     expect((await create(match, 'corto')).status).toBe(403);
     const key = newEditKey();
     const invalid = async (body: unknown) =>
-      (await api.createMatch(request('POST', '/api/matches', { key, body }))).status;
+      (await api.createMatch(request('POST', '/api/matches', { key, body }), client())).status;
     expect(await invalid('no es JSON')).toBe(400);
     expect(await invalid({ deviceId: 'yo', match })).toBe(400);
     expect(await invalid({ deviceId: DEVICE, match: { ...match, id: '../x' } })).toBe(400);
@@ -238,6 +245,7 @@ describe('datos publicados', () => {
     };
     const response = await api.createMatch(
       request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match: extra } }),
+      client(),
     );
     const { code } = (await response.json()) as { code: string };
     const record = (await (await log(code)).json()) as CloudMatchRecord;
@@ -275,6 +283,7 @@ describe('reglas', () => {
     const key = newEditKey();
     const response = await api.createMatch(
       request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match: older } }),
+      client(),
     );
     expect(response.status).toBe(201);
     const { code } = (await response.json()) as { code: string };
@@ -289,6 +298,7 @@ describe('reglas', () => {
       (
         await api.createMatch(
           request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match: { ...match, rules } } }),
+          client(),
         )
       ).status;
     const set = match.rules.sets[0]!;
@@ -326,6 +336,7 @@ describe('pausas', () => {
       (
         await api.createMatch(
           request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match: { ...newMatch(), pauses } } }),
+          client(),
         )
       ).status;
     expect(await status({ timeoutMs: 9_999, setBreakMs: 180_000 })).toBe(400);
@@ -520,9 +531,9 @@ describe('eliminar', () => {
     const match = newMatch();
     await created(match, key);
     const path = `/api/matches/${match.id}`;
-    const noKey = await api.deleteMatch(request('DELETE', path, { body: { deviceId: DEVICE } }), match.id);
+    const noKey = await api.deleteMatch(request('DELETE', path, { body: { deviceId: DEVICE } }), client(), match.id);
     expect(noKey.status).toBe(403);
-    const noDevice = await api.deleteMatch(request('DELETE', path, { key, body: {} }), match.id);
+    const noDevice = await api.deleteMatch(request('DELETE', path, { key, body: {} }), client(), match.id);
     expect(noDevice.status).toBe(400);
     expect(store.entries.size).toBeGreaterThan(0);
   });
@@ -617,11 +628,11 @@ describe('límites', () => {
       get misses() {
         return misses;
       },
-      async get(code: string, ip: string): Promise<number> {
+      async get(code: string, origin: string): Promise<number> {
         const hit = cache.get(code);
         if (hit && hit.until > clock.ms) return hit.response.status;
         misses++;
-        const response = await summary(code, ip);
+        const response = await summary(code, origin);
         const maxAge = /s-maxage=(\d+)/.exec(response.headers.get('Cache-Control') ?? '')?.[1];
         if (maxAge) cache.set(code, { response, until: clock.ms + Number(maxAge) * SECOND });
         return response.status;
@@ -661,29 +672,29 @@ describe('límites', () => {
     const key = newEditKey();
     let match = newMatch();
     await created(match, key);
-    const ip = '6.6.6.6';
+    const origin = '6.6.6.6';
     for (let i = 0; i < LIMITS.write.requests; i++) {
       // Envíos falsos: los cuenta el límite aunque se rechacen.
-      expect((await send(scorePoint(newMatch(), 'A'), newEditKey(), DEVICE, undefined, { ip })).status).toBe(403);
+      expect((await send(scorePoint(newMatch(), 'A'), newEditKey(), DEVICE, undefined, { origin })).status).toBe(403);
     }
     match = scorePoint(match, 'A');
-    expect((await send(match, key, DEVICE, match.id, { ip })).status).toBe(429);
-    expect((await takeControl(match.id, key, OTHER_DEVICE, { ip })).status).toBe(429);
+    expect((await send(match, key, DEVICE, match.id, { origin })).status).toBe(429);
+    expect((await takeControl(match.id, key, OTHER_DEVICE, { origin })).status).toBe(429);
     const before = commands();
-    for (let i = 0; i < 1000; i++) await send(scorePoint(newMatch(), 'A'), newEditKey(), DEVICE, undefined, { ip });
+    for (let i = 0; i < 1000; i++) await send(scorePoint(newMatch(), 'A'), newEditKey(), DEVICE, undefined, { origin });
     expect(commands()).toBe(before);
     // Los demás no se ven afectados.
     expect((await send(match, key)).status).toBe(200);
     clock.advance(60 * MINUTE);
     match = scorePoint(match, 'B');
-    expect((await send(match, key, DEVICE, match.id, { ip })).status).toBe(200);
+    expect((await send(match, key, DEVICE, match.id, { origin })).status).toBe(200);
   });
 
   it('un envío falso gasta dos comandos y no se valida su contenido', async () => {
     await created(newMatch(), newEditKey());
     const before = commands();
     const id = newMatch().id;
-    const fake = await api.sendMatch(request('PUT', `/api/matches/${id}`, { key: newEditKey(), body: 'no es JSON' }), id);
+    const fake = await api.sendMatch(request('PUT', `/api/matches/${id}`, { key: newEditKey(), body: 'no es JSON' }), client(), id);
     expect(fake.status).toBe(403);
     expect(commands() - before).toBe(2);
     const control = await takeControl(id, newEditKey(), 'yo');
@@ -725,10 +736,10 @@ describe('límites', () => {
     const id = match.id;
     const big = new Request(`${BASE}/api/matches/${id}`, {
       method: 'PUT',
-      headers: { 'x-real-ip': '1.2.3.4', 'X-Edit-Key': key, 'Content-Length': String(MAX_BODY_BYTES + 1) },
+      headers: { 'X-Edit-Key': key, 'Content-Length': String(MAX_BODY_BYTES + 1) },
       body: JSON.stringify({ deviceId: DEVICE, match: scorePoint(match, 'A') }),
     });
-    expect((await api.sendMatch(big, id)).status).toBe(400);
+    expect((await api.sendMatch(big, client(), id)).status).toBe(400);
   });
 
   it('limita los partidos nuevos de toda la web al día, aunque lleguen desde muchas redes', async () => {
@@ -736,22 +747,22 @@ describe('límites', () => {
     const key = newEditKey();
     await created(first, key);
     for (let i = 1; i < LIMITS.createAll.requests; i++) {
-      expect((await create(newMatch(), newEditKey(), { ip: `10.0.${i}.1` })).status).toBe(201);
+      expect((await create(newMatch(), newEditKey(), { origin: `10.0.${i}.1` })).status).toBe(201);
     }
-    expect((await create(newMatch(), newEditKey(), { ip: '10.9.9.9' })).status).toBe(429);
+    expect((await create(newMatch(), newEditKey(), { origin: '10.9.9.9' })).status).toBe(429);
     // Repetir una creación que ya se hizo sigue dando su código.
-    expect((await create(first, key, { ip: '10.9.9.8' })).status).toBe(200);
+    expect((await create(first, key, { origin: '10.9.9.8' })).status).toBe(200);
     clock.advance(24 * 60 * MINUTE);
-    expect((await create(newMatch(), newEditKey(), { ip: '10.9.9.9' })).status).toBe(201);
+    expect((await create(newMatch(), newEditKey(), { origin: '10.9.9.9' })).status).toBe(201);
   });
 
   it('cuenta las direcciones IPv6 de la misma red /64 como un solo origen', async () => {
     for (let i = 0; i < LIMITS.create.requests; i++) {
-      const ip = `2001:db8:1:2:${(i + 1).toString(16)}::${i}`;
-      expect((await create(newMatch(), newEditKey(), { ip })).status).toBe(201);
+      const origin = networkOf(`2001:db8:1:2:${(i + 1).toString(16)}::${i}`);
+      expect((await create(newMatch(), newEditKey(), { origin })).status).toBe(201);
     }
-    expect((await create(newMatch(), newEditKey(), { ip: '2001:db8:1:2:ffff:1:2:3' })).status).toBe(429);
-    expect((await create(newMatch(), newEditKey(), { ip: '2001:db8:1:3::1' })).status).toBe(201);
+    expect((await create(newMatch(), newEditKey(), { origin: networkOf('2001:db8:1:2:ffff:1:2:3') })).status).toBe(429);
+    expect((await create(newMatch(), newEditKey(), { origin: networkOf('2001:db8:1:3::1') })).status).toBe(201);
   });
 
   it('agrupa las IPv6 por /64 y deja las IPv4 como están', () => {

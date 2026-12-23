@@ -20,7 +20,7 @@ No hacen falta reglas de reescritura: la navegación usa `#hash`.
 
 ## Funciones
 
-El código está en [`web/src/server/`](../web/src/server) y usa las reglas de `web/src/domain/`. La compilación lo empaqueta, con sus dependencias, en `api/_lib/server.mjs` (`npm run build:api`, que forma parte de `npm run build`). Cada fichero de `api/` solo reexporta su función. Así Vercel no tiene que compilar TypeScript ni buscar `node_modules` fuera de `web/`. `api/_lib/` no se sube al repositorio.
+El código está en [`web/src/server/`](../web/src/server) y usa las reglas de `web/src/domain/`. La compilación lo empaqueta, con sus dependencias, en `api/_lib/server.mjs` (`npm run build:api`, que forma parte de `npm run build`). Cada fichero de `api/` solo reexporta `handle` con los métodos de su ruta: Vercel exige un fichero por ruta, pero las rutas están solo en `live-router.ts`. Así Vercel no tiene que compilar TypeScript ni buscar `node_modules` fuera de `web/`. `api/_lib/` no se sube al repositorio.
 
 | Petición | Qué hace | Respuestas |
 |---|---|---|
@@ -32,13 +32,32 @@ El código está en [`web/src/server/`](../web/src/server) y usa las reglas de `
 
 Los tipos de las peticiones y respuestas están en [`web/src/domain/live-cloud.ts`](../web/src/domain/live-cloud.ts).
 
+Una ruta que existe con un método que no admite da 405 con la cabecera `Allow`. Un `%` que no forma un carácter válido (`/api/live/%E0`) se trata como un código o id que no existe: 404 en las lecturas y 403 en las de edición. Un fallo inesperado (sin credenciales, cuota agotada) da 503 `{"error":"unavailable"}` y deja en los registros de Vercel una línea con el método, la ruta, el nombre del error y su mensaje; de los errores de Upstash se quita el comando (`, command was: …`), que lleva el partido.
+
 - **Credenciales (L4).** Crear, enviar y tomar el control llevan el secreto del enlace de edición en la cabecera `X-Edit-Key` y el id del dispositivo en el cuerpo. El servidor guarda solo el SHA-256 del secreto. Un secreto incorrecto y un partido que no existe dan el mismo 403.
 - **409.** `{"reason":"device"}` si anota otro dispositivo; `{"reason":"revision"}` si la nube tiene una revisión más reciente. Las dos llevan la revisión guardada.
 - **Datos guardados.** Solo nombres y colores de los equipos, al mejor de 3 o 5, saque inicial, cronología con la hora real y revisión. El servidor descarta todo lo demás (también el id del partido, que forma parte del enlace de edición), rechaza los eventos con tiempo de vídeo y calcula él mismo el resumen público.
 - **Caducidad.** Cada partido son tres claves (`live:edit:<id>`, `live:summary:<código>` y `live:log:<código>`) que caducan 30 días después de la última modificación. Cada envío y cada relevo renuevan la caducidad.
 - **Caché (L5).** El resumen se envía con `Cache-Control: public, max-age=0, s-maxage=2, stale-while-revalidate=8`: la CDN de Vercel lo sirve 2 s sin llamar a la función. El navegador recibe `public, max-age=0` y la cabecera `X-Vercel-Cache` dice si vino de la caché (`HIT`, `STALE`) o no (`MISS`). Lo demás va con `no-store`.
 - **CORS.** Las dos lecturas por código admiten cualquier origen, para que el ejecutable, que se sirve desde `127.0.0.1`, pueda importar.
-- **Límites (L9).** Por IP y con ventana deslizante, en la misma base de datos con `@upstash/ratelimit`: 10 partidos creados por hora; 60 lecturas por minuto; y, si en 10 minutos se han consultado 10 códigos que no existen, se rechazan todas las lecturas (429) hasta que pasa la ventana. Lo que sirve la caché no cuenta.
+- **Límites (L9).** Por red de origen (la IPv4, o el `/64` de una IPv6) y con ventana deslizante, en la misma base de datos con `@upstash/ratelimit`: 10 partidos creados por hora; 60 lecturas por minuto; y, si en 10 minutos se han consultado 10 códigos que no existen, se rechazan todas las lecturas (429) hasta que pasa la ventana. Lo que sirve la caché no cuenta.
+
+### De dónde sale la IP
+
+La lógica de la API (`live-api.ts`) no lee cabeceras de proxy: recibe el origen de quien llama del adaptador de la plataforma.
+
+- **Vercel** (`web/src/server/vercel.ts`): la cabecera `x-real-ip`, que pone Vercel con la IP de la conexión y que sustituye a la que traiga la petición. `x-forwarded-for` no se usa. Sin la cabecera, todo cuenta como el origen `unknown`.
+- **`npm run dev`** (`web/src/server/dev-api.ts`): la dirección de la conexión.
+
+### Pasar a otra plataforma
+
+Basta con un adaptador nuevo, como `vercel.ts`, que:
+
+1. Saque la IP de lo que garantice esa plataforma, nunca de una cabecera que pueda poner quien llama (en Cloudflare Workers, `CF-Connecting-IP`, no el primer valor de `X-Forwarded-For`), y la pase por `networkOf`.
+2. Cree el almacén y los límites con las credenciales de la plataforma (`redisStore` y `upstashLimits` funcionan por HTTP en cualquier sitio).
+3. Llame a `route` (`live-router.ts`) con la petición y el origen. `route` ya responde 405, 404 y 503 y registra los fallos sin datos.
+
+Después, cambiar `web/vite.server.config.ts` (destino y salida), sustituir `api/` y `vercel.json`, y resolver la caché del resumen, que hoy guarda la CDN de Vercel por su `s-maxage`. `live-api.ts`, `live-router.ts`, el almacén, los límites y el cliente no cambian.
 
 ## Base de datos
 

@@ -13,7 +13,7 @@ import {
 } from '../domain/live-match';
 import { liveApi, type LiveApi } from '../server/live-api';
 import { routeLiveApi } from '../server/live-router';
-import { Clock, MemoryLimits, MemoryStore } from '../server/memory-store.testing';
+import { Clock, MemoryLimits, MemoryStore } from '../server/memory-store';
 import { IndexedDbLiveMatchRepository } from '../storage/live-match-repository';
 import { LiveCloudClient, type Fetch } from './live-cloud-client';
 import { LiveMatchKeeper } from './live-match-keeper';
@@ -34,7 +34,7 @@ const fetchThroughNetwork: Fetch = async (input, init) => {
   const request = new Request(BASE + input, init);
   requests.push(`${request.method} ${new URL(request.url).pathname}`);
   if (network === 'down') throw new TypeError('Failed to fetch');
-  const response = await routeLiveApi(api, request);
+  const response = await routeLiveApi(api, request, { origin: '1.2.3.4' });
   if (network === 'cut') throw new TypeError('Network connection lost');
   return response;
 };
@@ -69,7 +69,7 @@ async function started(options: LiveSyncOptions = {}) {
 
 /** Lo que guarda la nube del partido con ese código. */
 async function cloud(code: string | null): Promise<CloudMatchRecord> {
-  const response = await api.readLog(new Request(`${BASE}/api/log/${code}`), code ?? '');
+  const response = await api.readLog(new Request(`${BASE}/api/log/${code}`), { origin: '1.2.3.4' }, code ?? '');
   expect(response.status).toBe(200);
   return (await response.json()) as CloudMatchRecord;
 }

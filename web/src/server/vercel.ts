@@ -1,9 +1,13 @@
-// Funciones de Vercel. Se empaquetan en `api/_lib/server.mjs` (`npm run build:api`) y cada fichero
-// de `api/` reexporta la suya. Las credenciales de Upstash las pone la integración del Marketplace.
+// Adaptador de Vercel: lo único que depende de la plataforma. Da las credenciales de Upstash (las pone
+// la integración del Marketplace), el origen de cada petición y el registro de errores. Se empaqueta
+// en `api/_lib/server.mjs` (`npm run build:api`) y cada fichero de `api/` reexporta `handle` con los
+// métodos de su ruta.
 import { Redis } from '@upstash/redis';
-import { liveApi, preflight, type LiveApi } from './live-api';
-import { upstashLimits } from './rate-limits';
+import { liveApi, type Client, type LiveApi } from './live-api';
+import { route } from './live-router';
+import { networkOf } from './rate-limits';
 import { redisStore } from './redis-store';
+import { upstashLimits } from './upstash-limits';
 
 let api: LiveApi | undefined;
 
@@ -20,40 +24,14 @@ function liveApiFromEnv(): LiveApi {
   return api;
 }
 
-/** Un fallo inesperado (sin base de datos, cuota agotada) no deja la petición colgada. */
-function route(handle: (api: LiveApi, request: Request) => Promise<Response>) {
-  return async (request: Request): Promise<Response> => {
-    try {
-      return await handle(liveApiFromEnv(), request);
-    } catch (error) {
-      console.error(error);
-      return new Response(JSON.stringify({ error: 'unavailable' }), {
-        status: 503,
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-      });
-    }
-  };
+/**
+ * La red de quien llama. Vercel pone en `x-real-ip` la IP desde la que llega la conexión y sustituye
+ * lo que traiga la petición, así que no se puede inventar. En otra plataforma esta cabecera la puede
+ * poner quien llama: hay que usar la que garantice esa plataforma.
+ */
+export function clientOf(request: Request): Client {
+  return { origin: networkOf(request.headers.get('x-real-ip') ?? 'unknown') };
 }
 
-/** Segmento variable de la ruta, que Vercel toma del nombre del fichero (`[id]`, `[code]`). */
-function param(request: Request, pattern: RegExp): string {
-  return decodeURIComponent(pattern.exec(new URL(request.url).pathname)?.[1] ?? '');
-}
-
-export const createMatch = route((api, request) => api.createMatch(request));
-export const sendMatch = route((api, request) =>
-  api.sendMatch(request, param(request, /^\/api\/matches\/([^/]+)\/?$/)),
-);
-export const deleteMatch = route((api, request) =>
-  api.deleteMatch(request, param(request, /^\/api\/matches\/([^/]+)\/?$/)),
-);
-export const takeControl = route((api, request) =>
-  api.takeControl(request, param(request, /^\/api\/matches\/([^/]+)\/control\/?$/)),
-);
-export const readSummary = route((api, request) =>
-  api.readSummary(request, param(request, /^\/api\/live\/([^/]+)\/?$/)),
-);
-export const readLog = route((api, request) =>
-  api.readLog(request, param(request, /^\/api\/log\/([^/]+)\/?$/)),
-);
-export { preflight };
+export const handle = (request: Request): Promise<Response> =>
+  route(liveApiFromEnv, request, clientOf(request));
