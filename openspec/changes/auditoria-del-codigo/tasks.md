@@ -38,11 +38,11 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 5. `renderer`: arquitectura y calidad
 
-- [ ] 5.1 Responsabilidades y acoplamiento de los módulos de `renderer/src`
-- [ ] 5.2 `video_job.py` y `project_package.py`: tamaño y complejidad (`radon`), duplicidades, código muerto (`vulture`)
-- [ ] 5.3 Hilos, procesos, cancelación y limpieza de temporales; manejo de errores y registros
-- [ ] 5.4 Capas y proveedores (D4): FFmpeg, WebView2 y PyInstaller tras sus interfaces; simulacro de sustitución
-- [ ] 5.5 Informe `docs/auditoria/05-renderer.md` con hallazgos `AUD-REN-NNN`
+- [x] 5.1 Responsabilidades y acoplamiento de los módulos de `renderer/src`
+- [x] 5.2 `video_job.py` y `project_package.py`: tamaño y complejidad (`radon`), duplicidades, código muerto (`vulture`)
+- [x] 5.3 Hilos, procesos, cancelación y limpieza de temporales; manejo de errores y registros
+- [x] 5.4 Capas y proveedores (D4): FFmpeg, WebView2 y PyInstaller tras sus interfaces; simulacro de sustitución
+- [x] 5.5 Informe `docs/auditoria/05-renderer.md` con hallazgos `AUD-REN-NNN`
 
 ## 6. Seguridad del `renderer`
 
