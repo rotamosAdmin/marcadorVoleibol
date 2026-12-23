@@ -63,10 +63,10 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 8. Pruebas, CI y publicación
 
-- [ ] 8.1 Cobertura de ambos programas y partes críticas sin pruebas
-- [ ] 8.2 Calidad de las pruebas: aserciones débiles, dependencia del orden o del reloj, datos repetidos
-- [ ] 8.3 Workflows: permisos, acciones fijadas, `paths-ignore`, secretos y `release.yml`
-- [ ] 8.4 Informe `docs/auditoria/08-pruebas-y-ci.md` con hallazgos `AUD-QA-NNN`
+- [x] 8.1 Cobertura de ambos programas y partes críticas sin pruebas
+- [x] 8.2 Calidad de las pruebas: aserciones débiles, dependencia del orden o del reloj, datos repetidos
+- [x] 8.3 Workflows: permisos, acciones fijadas, `paths-ignore`, secretos y `release.yml`
+- [x] 8.4 Informe `docs/auditoria/08-pruebas-y-ci.md` con hallazgos `AUD-QA-NNN`
 
 ## 9. Rendimiento, robustez y accesibilidad
 
