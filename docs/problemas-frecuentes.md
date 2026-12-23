@@ -166,6 +166,10 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 - **«No hay ningún partido con el código…»**: revisa el código; no distingue mayúsculas y no usa 0, O, 1, I ni L. Si es correcto, el partido se borró de la nube: pasa 30 días después de su último cambio.
 - **«El servidor no responde ahora. Inténtalo más tarde.»**: puede ser un fallo pasajero o demasiadas consultas seguidas desde tu conexión (por ejemplo, al probar muchos códigos). Espera un minuto.
 
+## Página no encontrada
+
+Sale al abrir una dirección de `marcador.rotamos.es` que no existe, casi siempre un enlace mal copiado o cortado. A los 5 segundos se abre la portada; si no, pulsa **Ir a la portada**. Para seguir un partido, usa el código de seis caracteres o el enlace completo que da **Compartir**.
+
 ## Al anotar sale «Sin conexión» aunque hay red
 
 Puede ser una red que no responde: la wifi está conectada pero no deja pasar nada (un portal de acceso sin abrir, una señal muy débil). Si la nube no contesta en 10 segundos, se da por perdida la petición y sale «Sin conexión»; se vuelve a intentar sola, y en cuanto la red responde se envía todo lo anotado. Cambiar de wifi a datos móviles, o al revés, suele bastar.

@@ -107,6 +107,10 @@ El DNS de `rotamos.es` se gestiona en DonDominio: `marcador` es un registro CNAM
 
 El ejecutable importa de esa dirección los partidos anotados en directo (`PUBLISHED_WEB_URL`, en [`web/src/domain/app-info.ts`](../web/src/domain/app-info.ts)).
 
+## Página «no encontrada»
+
+Vercel sirve `404.html`, de la carpeta publicada, con estado 404 para cualquier dirección que no exista, a cualquier profundidad (`/a/b/c`). Es [`web/404.html`](../web/404.html), una segunda entrada de `vite.config.ts`: la compilación la deja en `web/dist/404.html`, con sus rutas absolutas (`/404.css`, `/favicon.png`…), porque `base: './'` las dejaría relativas y fallarían en una ruta profunda. Sus estilos están en [`web/public/404.css`](../web/public/404.css), con los valores de `tokens.css` (una prueba comprueba que coinciden), y sin estilos ni scripts en línea. A los 5 segundos lleva a `/` con `<meta http-equiv="refresh">`, que no necesita JavaScript. No afecta a `/api/` ni a `/v/<código>`. Con `npm run dev` se ve en `/404.html`.
+
 ## Publicar
 
 El proyecto está conectado al repositorio en GitHub (**Settings** → **Git**, rama de producción `main`):

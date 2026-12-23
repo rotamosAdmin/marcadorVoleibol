@@ -50,7 +50,7 @@ flowchart LR
 | Windows | Partido, Equipos, Marcador, Cronología, Diseño, Patrocinadores, Vídeo | `#/proyecto/<id>/<sección>` | [4.3](#43-partido) a [4.9](#49-vídeo) |
 | Windows | Estadísticas del proyecto | `#/proyecto/<id>/estadisticas?set=<N>` o `?partido&s1=<id>&s2=…` | [4.5](#estadísticas-del-proyecto) |
 
-Una dirección que no se reconoce lleva a la portada. En la web no se gestionan proyectos; en el programa no se anota en directo.
+Una dirección que no se reconoce (`#/…`) lleva a la portada; una ruta que no existe en la web publicada, como `/partido-que-no-existe`, muestra [su propia página](#37-mensajes). En la web no se gestionan proyectos; en el programa no se anota en directo.
 
 ---
 
@@ -341,6 +341,16 @@ Se actualiza solo cada 4 segundos (cada 30 con el partido terminado). Si falla l
 | <img src="capturas/web-22-codigo-no-encontrado.png" width="250" alt="Partido no encontrado"> | <img src="capturas/web-23-codigo-no-valido.png" width="250" alt="Código no válido"> | <img src="capturas/web-24-partido-no-guardado.png" width="250" alt="Partido no guardado"> |
 
 Los tres ofrecen **Volver al inicio**.
+
+#### Página no encontrada
+
+Una dirección de la web publicada que no existe (`https://marcador.rotamos.es/partido-que-no-existe`, a cualquier profundidad) muestra una página propia, en español y con el aspecto de la web, claro u oscuro según el sistema: el logotipo de Rotamos y **Marcador**, «Página no encontrada» y «Esta dirección no existe en Marcador. Te llevamos a la portada en unos segundos.».
+
+| Claro | Oscuro |
+|---|---|
+| <img src="capturas/web-35-pagina-no-encontrada.png" width="250" alt="Página no encontrada, en claro"> | <img src="capturas/web-36-pagina-no-encontrada-oscuro.png" width="250" alt="Página no encontrada, en oscuro"> |
+
+**Ir a la portada** abre la portada enseguida; si no se pulsa, a los 5 segundos se abre sola (también sin JavaScript). La respuesta sigue siendo un 404 y no la indexan los buscadores. Las rutas de `/api/` no cambian: siguen respondiendo en JSON.
 
 ### 3.8 Biblioteca de patrocinadores
 
