@@ -73,7 +73,7 @@ export function scrollSpeed(y: number, view: DragView): number {
   return 0;
 }
 
-export function inside(view: DragView, x: number, y: number): boolean {
+function inside(view: DragView, x: number, y: number): boolean {
   return x >= view.left && x <= view.right && y >= view.top && y <= view.bottom;
 }
 

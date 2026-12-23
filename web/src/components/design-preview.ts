@@ -19,7 +19,7 @@ import {
 import { formatTime } from '../domain/video-time';
 import type { VideoPlayer } from '../services/video-player';
 import { makeMovable } from './drag';
-import { element } from './element';
+import { element } from '../util/element';
 import { row } from './field';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 import { createStage } from './stage';

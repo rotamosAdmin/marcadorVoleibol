@@ -21,7 +21,7 @@ export interface FormatFields {
 export type FormatField = Exclude<keyof FormatFields, 'playAllSets'>;
 
 /** Las reglas oficiales del formato: sin «Jugar todos los sets». */
-export function officialRules(bestOf: BestOf): MatchRules {
+function officialRules(bestOf: BestOf): MatchRules {
   return { bestOf, sets: defaultSetRules(bestOf) };
 }
 

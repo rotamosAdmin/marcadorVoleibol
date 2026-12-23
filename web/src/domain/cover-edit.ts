@@ -14,9 +14,9 @@ import type {
 } from './project';
 
 /** Distancia al centro, en porcentaje, a la que una caja se imanta a la guía (P6). */
-export const GUIDE_SNAP = 1;
+const GUIDE_SNAP = 1;
 /** La caja más pequeña que se admite, en porcentaje. */
-export const MIN_BOX = 1;
+const MIN_BOX = 1;
 
 /** Qué ejes están centrados; son los que muestran su guía. */
 export interface Guides {
@@ -133,7 +133,7 @@ export function elementById(design: CoverDesign, id: string): CoverElement | und
   return design.elements.find((element) => element.id === id);
 }
 
-export function changeElement(
+function changeElement(
   design: CoverDesign,
   id: string,
   change: (element: CoverElement) => CoverElement,

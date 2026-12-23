@@ -41,7 +41,7 @@ interface Rect {
   readonly height: number;
 }
 
-export function toPercent({ x, y, width, height }: Rect): CoverBox {
+function toPercent({ x, y, width, height }: Rect): CoverBox {
   return {
     x: (x / WIDTH) * 100,
     y: (y / HEIGHT) * 100,
@@ -313,7 +313,7 @@ const LOWER_THIRD: Partial<Record<CoverDataKind, Rect>> = {
 // --- Cambios ---
 
 /** El color de fondo del diseño. */
-export const DEFAULT_COVER_BACKGROUND: CoverBackground = { kind: 'color' };
+const DEFAULT_COVER_BACKGROUND: CoverBackground = { kind: 'color' };
 
 /** La portada sin tocar, ya como elementos: de lo que parte el editor la primera vez. */
 export function materializeCover(data: CoverData): CoverDesign {

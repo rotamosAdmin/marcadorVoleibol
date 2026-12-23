@@ -55,7 +55,6 @@ import {
   sponsorPieceSize,
 } from '../domain/sponsor-svg';
 import { scoreboardChanges, timelineProblems } from '../domain/timeline';
-import { withLogoIn, withScoreboardLogos } from '../services/scoreboard-logos';
 import { createZip, type ZipFile } from './zip-writer';
 
 export interface ExportOptions {
@@ -63,13 +62,13 @@ export interface ExportOptions {
   readonly now?: Date;
   /** La de la aplicación, salvo en las pruebas de los paquetes de `fixtures/`, que no deben cambiar con cada versión. */
   readonly version?: string;
-  /** Prepara los escudos para el marcador. */
-  readonly reduceLogos?: (
+  /** Prepara los escudos para el marcador: en el navegador, `withScoreboardLogos`. */
+  readonly reduceLogos: (
     teams: PerTeam<Team>,
     design: ScoreboardDesign,
   ) => Promise<PerTeam<Team>>;
-  /** Prepara un logo de patrocinador para verse dentro de esa caja, en unidades de diseño. */
-  readonly reduceLogo?: (
+  /** Prepara un logo de patrocinador para verse dentro de esa caja, en unidades de diseño: en el navegador, `withLogoIn`. */
+  readonly reduceLogo: (
     logo: TeamLogo,
     box: { readonly width: number; readonly height: number },
   ) => Promise<TeamLogo>;
@@ -94,8 +93,8 @@ export async function packageFiles(
   {
     measure,
     now = new Date(),
-    reduceLogos = withScoreboardLogos,
-    reduceLogo = withLogoIn,
+    reduceLogos,
+    reduceLogo,
     version = APP_VERSION,
   }: ExportOptions,
 ): Promise<ZipFile[]> {

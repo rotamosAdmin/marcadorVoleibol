@@ -1,5 +1,5 @@
 // El vídeo del proyecto con el marcador encima, sus controles y los tiempos que faltan (G7).
-import { projectHash } from '../app/routes';
+import { projectHash } from '../routes/routes';
 import { activeDesign } from '../domain/designs';
 import { checkEvents } from '../domain/event-issues';
 import { replaceEvent, syncEvents } from '../domain/event-list';
@@ -11,7 +11,7 @@ import { formatTime } from '../domain/video-time';
 import type { ProjectStore } from '../services/project-store';
 import type { PlayerStatus, VideoPlayer } from '../services/video-player';
 import { describeEvent } from './describe-event';
-import { element } from './element';
+import { element } from '../util/element';
 import { expandIcon, filmIcon, paletteIcon, shrinkIcon } from './icons';
 import { isTyping, keepFocusOnClick } from './keyboard';
 import { createScoreboardImport } from './scoreboard-import';

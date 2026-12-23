@@ -1,7 +1,7 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import type { LiveMatchKeeper } from '../services/live-match-keeper';
 import type { LiveSync, SyncStatus } from '../services/live-sync';
-import { followHash, liveHash } from './routes';
+import { followHash, liveHash } from '../routes/routes';
 
 /**
  * Aviso de la pantalla de anotar: solo hay texto si no hay conexión. Que se envíe bien no se
@@ -62,7 +62,7 @@ export function createShareDialog(keeper: LiveMatchKeeper, sync: LiveSync): void
  * Texto con el que se comparte el enlace para seguir: dice de qué partido es y lleva el enlace una
  * sola vez, dentro del texto (con `url` aparte, WhatsApp lo repite).
  */
-export function followMessage(keeper: LiveMatchKeeper): string {
+function followMessage(keeper: LiveMatchKeeper): string {
   const { teams, cloud } = keeper.match;
   return `Sigue el partido ${teams.A.name} – ${teams.B.name}: ${pageLink(followHash(cloud.code ?? ''))}`;
 }

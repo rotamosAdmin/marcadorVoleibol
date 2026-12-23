@@ -16,7 +16,7 @@ import type { Sponsor } from './sponsor';
 
 export const MAX_SPONSOR_PIECES = 8;
 export const CLOSING_TITLE_MAX = 80;
-export const DEFAULT_CLOSING_TITLE = 'Gracias a nuestros patrocinadores';
+const DEFAULT_CLOSING_TITLE = 'Gracias a nuestros patrocinadores';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

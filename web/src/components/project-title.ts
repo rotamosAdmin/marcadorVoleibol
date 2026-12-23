@@ -1,5 +1,5 @@
 import type { ProjectStore } from '../services/project-store';
-import { element } from './element';
+import { element } from '../util/element';
 import { pencilIcon } from './icons';
 
 const EDIT_LABEL = 'Cambiar el nombre del partido';

@@ -1,19 +1,9 @@
 // Puente con Python en la aplicación de Windows (G3): lo único que conoce `pywebview`. Al otro lado
 // está `renderer/src/volleyscore_renderer/bridge.py`.
-import { toBase64 } from './base64';
-
-export interface StoredProject {
-  readonly id: string;
-  /** `null` si no se ha podido leer el archivo. */
-  readonly content: string | null;
-}
-
-export const QUALITIES = ['fast', 'balanced', 'high'] as const;
-export type Quality = (typeof QUALITIES)[number];
-
-/** Con peso máximo: `fast`, una pasada («Rápido»); `slow`, analiza antes («Lento»). */
-export const LIMIT_MODES = ['fast', 'slow'] as const;
-export type LimitMode = (typeof LIMIT_MODES)[number];
+import type { LimitMode, Quality } from '../domain/video-quality';
+import type { ProjectFiles, StoredProject } from '../storage/desktop-project-repository';
+import type { SettingsFile } from '../storage/desktop-settings';
+import { toBase64 } from '../util/base64';
 
 export interface VideoCheck {
   /** Si el archivo está donde estaba. */
@@ -28,7 +18,7 @@ export interface VideoCheck {
   readonly warnings: readonly string[];
 }
 
-export interface PreparedVideo {
+interface PreparedVideo {
   /** Para empezar; `null` si hay errores. */
   readonly id: string | null;
   readonly errors: readonly string[];
@@ -70,7 +60,7 @@ export interface SizeLimitCheck {
   readonly limit: SizeLimitEstimate | null;
 }
 
-export type VideoJobState = 'waiting' | 'running' | 'done' | 'failed' | 'cancelled';
+type VideoJobState = 'waiting' | 'running' | 'done' | 'failed' | 'cancelled';
 
 /** Un vídeo de la cola: esperando, en marcha o ya terminado. */
 export interface VideoJob {
@@ -103,23 +93,15 @@ export interface VideoQueue {
   readonly jobs: readonly VideoJob[];
 }
 
-export interface AppInfo {
+interface AppInfo {
   readonly version: string;
   /** `AAAA-MM-DD`, la del commit del que se empaquetó; `null` si no se ha empaquetado. */
   readonly date: string | null;
 }
 
 /** Cada operación falla si no se puede completar. */
-export interface Desktop {
+export interface Desktop extends ProjectFiles, SettingsFile {
   appInfo(): Promise<AppInfo>;
-  listProjects(): Promise<readonly StoredProject[]>;
-  /** `null` si no existe. */
-  readProject(id: string): Promise<string | null>;
-  saveProject(id: string, content: string): Promise<void>;
-  deleteProject(id: string): Promise<void>;
-  /** `null` si aún no hay. */
-  readSettings(): Promise<string | null>;
-  saveSettings(content: string): Promise<void>;
   /**
    * Un ZIP, un PDF o una imagen: pregunta dónde guardarlo, con el tipo de su extensión. Devuelve la
    * ruta, o `null` si se cancela.

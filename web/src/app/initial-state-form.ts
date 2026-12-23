@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { numberInput, readNumber, row, segmented, segmentedRow } from '../components/field';
 import type { InitialState, Score, TeamId } from '../domain/project';
 import { isFriendly, MAX_FRIENDLY_SETS } from '../domain/volleyball-rules';

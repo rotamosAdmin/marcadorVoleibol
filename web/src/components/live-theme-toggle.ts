@@ -1,12 +1,13 @@
-import { loadLiveTheme, saveLiveTheme, type LiveTheme } from '../storage/live-theme';
-import { element } from './element';
+import type { LiveTheme, LiveThemeStorage } from '../storage/live-theme';
+import { element } from '../util/element';
 import { moonIcon, sunIcon } from './icons';
 
 /**
  * Pone el tema de anotar y seguir (D5) y devuelve el botón que lo cambia. La clase va en `<html>`,
- * para que la sigan el fondo de la ventana y los diálogos, y se quita al salir de la pantalla.
+ * para que la sigan el fondo de la ventana y los diálogos, y se quita al salir de la pantalla. `storage`
+ * guarda la elección.
  */
-export function createLiveThemeToggle(signal: AbortSignal): HTMLButtonElement {
+export function createLiveThemeToggle(storage: LiveThemeStorage, signal: AbortSignal): HTMLButtonElement {
   const page = document.documentElement;
   const button = element('button', { type: 'button', className: 'button button--plain live-theme' });
   const apply = (theme: LiveTheme) => {
@@ -16,11 +17,11 @@ export function createLiveThemeToggle(signal: AbortSignal): HTMLButtonElement {
     button.ariaLabel = theme === 'light' ? 'Pasar a oscuro' : 'Pasar a claro';
     button.replaceChildren(theme === 'light' ? moonIcon() : sunIcon());
   };
-  let theme = loadLiveTheme();
+  let theme = storage.load();
   apply(theme);
   button.addEventListener('click', () => {
     theme = theme === 'light' ? 'dark' : 'light';
-    saveLiveTheme(theme);
+    storage.save(theme);
     apply(theme);
   });
   signal.addEventListener('abort', () => page.classList.remove('theme-light', 'theme-dark'));

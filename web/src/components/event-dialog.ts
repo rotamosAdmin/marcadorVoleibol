@@ -4,7 +4,7 @@ import type { NewEvent } from '../domain/event-list';
 import type { PerTeam, Score, Team, TeamId } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
 import { isValidScore, MAX_TIMEOUTS, validateSetStart } from '../domain/volleyball-rules';
-import { element } from './element';
+import { element } from '../util/element';
 import { field, group, numberInput, readNumber, segmented } from './field';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];

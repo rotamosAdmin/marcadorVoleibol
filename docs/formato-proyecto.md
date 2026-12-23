@@ -186,7 +186,7 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 
 ### Al importar en la web
 
-- Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/import/migrations.ts), igual que los proyectos guardados en el disco al abrirlos. Las versiones 1 y 2 quedan sin datos de la presentación y con ella desactivada; desde la 3 no cambia nada, y una de la 3 tiene la portada «Clásica» antes de la grabación.
+- Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/format/migrations.ts), igual que los proyectos guardados en el disco al abrirlos. Las versiones 1 y 2 quedan sin datos de la presentación y con ella desactivada; desde la 3 no cambia nada, y una de la 3 tiene la portada «Clásica» antes de la grabación.
 - La web publicada se quedó en la versión 2: no abre paquetes de la 3.
 - Un amistoso exportado (versión 4), una portada personalizada (versión 5), unas piezas de patrocinio (versión 6) o un partido con todos los sets (versión 7) no los abre una aplicación anterior: avisa de que hace falta una más reciente.
 - Solo se leen los archivos de origen, los escudos, las imágenes de la portada y los logos de los patrocinadores, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.

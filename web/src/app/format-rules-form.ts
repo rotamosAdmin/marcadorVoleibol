@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { choice, numberInput, readNumber, row } from '../components/field';
 import { currentState, playAllSetsProblem } from '../domain/match-state';
 import { isFriendly, MAX_TIMEOUTS } from '../domain/volleyball-rules';

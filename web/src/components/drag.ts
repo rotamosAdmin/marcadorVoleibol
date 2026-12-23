@@ -2,7 +2,7 @@
 // el editor de la portada; cada uno pone lo que significa «mover» en su caso.
 
 /** Las flechas y cuánto se desplazan, en unidades de paso. */
-export const ARROWS: Readonly<Record<string, readonly [x: number, y: number]>> = {
+const ARROWS: Readonly<Record<string, readonly [x: number, y: number]>> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],

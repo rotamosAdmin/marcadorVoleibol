@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { cameraIcon, documentIcon, linkIcon } from '../components/icons';
 import type { LiveTeam } from '../domain/live-match';
 import { historyLink, historyText, matchTitle, type MatchShare } from '../domain/match-share';

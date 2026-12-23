@@ -1,6 +1,6 @@
 // Lectura segura de ZIP (D9): se accede a los archivos por su nombre, con un límite de tamaño y
 // comprobando su integridad. El ZIP no se carga entero en memoria.
-import { crc32 } from '../services/crc32';
+import { crc32 } from '../util/crc32';
 import { PackageError } from './package-error';
 
 export interface ZipReader {

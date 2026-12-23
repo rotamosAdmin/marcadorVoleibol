@@ -13,7 +13,7 @@ import {
 } from '../domain/live-cloud';
 import type { LiveMatch } from '../domain/live-match';
 import { isLiveSummary, type LiveSummary } from '../domain/live-summary';
-import { parseCloudMatch } from '../import/project-parser';
+import { parseCloudMatch } from '../format/cloud-match';
 
 export type SendResult =
   | ({ readonly kind: 'saved' } & MatchSaved)
@@ -72,7 +72,7 @@ export type LogResult =
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
 /** Una petición que no responde en este tiempo se trata como una red caída (D5). */
-export const REQUEST_TIMEOUT_MS = 10_000;
+const REQUEST_TIMEOUT_MS = 10_000;
 
 export class LiveCloudClient {
   readonly #fetch: Fetch;

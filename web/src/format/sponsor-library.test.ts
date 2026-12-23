@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakePng, sampleSponsor } from '../domain/sponsor.testing';
-import { readSponsors } from '../import/read-sponsors';
+import { readSponsors } from './read-sponsors';
 import { exportSponsors, sponsorLibraryFileName } from './export-sponsors';
 import { createZip, type ZipFile } from './zip-writer';
 
@@ -17,7 +17,7 @@ async function libraryWith(change: (content: Record<string, unknown>) => void): 
 }
 
 async function filesOf(blob: Blob): Promise<Record<string, Uint8Array<ArrayBuffer>>> {
-  const { openZip } = await import('../import/zip-reader');
+  const { openZip } = await import('./zip-reader');
   const reader = await openZip(blob, 10_000_000);
   const files: Record<string, Uint8Array<ArrayBuffer>> = {};
   for (const name of reader.names) files[name] = (await reader.read(name))!;

@@ -3,13 +3,13 @@ import { replay, type MatchLog, type MatchStep, type RuleIssue } from './match-s
 import type { MatchInfo, Milliseconds } from './project';
 import { formatTime } from './video-time';
 
-export type TimeIssueCode =
+type TimeIssueCode =
   | 'time_missing'
   | 'time_negative'
   | 'time_out_of_order'
   | 'time_after_video_end';
 
-export interface TimeIssue {
+interface TimeIssue {
   readonly code: TimeIssueCode;
   readonly message: string;
 }

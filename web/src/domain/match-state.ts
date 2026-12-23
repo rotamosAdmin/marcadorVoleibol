@@ -59,7 +59,7 @@ export interface MatchState {
   readonly nextSet: number | null;
 }
 
-export type RuleIssueCode =
+type RuleIssueCode =
   | 'no_set'
   | 'set_finished'
   | 'no_timeouts_left'

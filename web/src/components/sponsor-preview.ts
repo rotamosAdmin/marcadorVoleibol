@@ -37,7 +37,7 @@ import { formatTime } from '../domain/video-time';
 import type { ProjectStore } from '../services/project-store';
 import type { VideoPlayer } from '../services/video-player';
 import { makeMovable } from './drag';
-import { element } from './element';
+import { element } from '../util/element';
 import { row } from './field';
 import { placedScoreboard, scoreboardAssets } from './scoreboard-picture';
 import { createStage } from './stage';
@@ -57,7 +57,7 @@ type MovablePiece = Extract<SponsorPiece, { kind: 'fixed' | 'carousel' | 'bumper
 const isMovable = (piece: SponsorPiece): piece is MovablePiece => isPlaced(piece) && piece.kind !== 'breaks';
 
 /** Lo que dura la grabación para la vista previa: la del vídeo, la guardada o la del último evento. */
-export function previewRecordingMs(project: Project, player: VideoPlayer | null): Milliseconds {
+function previewRecordingMs(project: Project, player: VideoPlayer | null): Milliseconds {
   const known = player?.durationMs ?? project.match.videoDurationMs;
   if (known !== null && known !== undefined && known > 0) return known;
   const lastEvent = Math.max(0, ...project.events.map((event) => event.videoTimeMs ?? 0));

@@ -2,7 +2,7 @@
 import type { CloudMatchRecord } from '../domain/live-cloud';
 import { projectsFromLiveMatch, sameLiveSource, type LiveImportChoice } from '../domain/live-import';
 import type { Project } from '../domain/project';
-import type { ProjectStore } from '../services/project-store';
+import type { ProjectStore } from './project-store';
 import type { ConflictChoice } from './import-project';
 
 /** Pregunta qué hacer con los proyectos ya importados del mismo partido y los mismos sets. */

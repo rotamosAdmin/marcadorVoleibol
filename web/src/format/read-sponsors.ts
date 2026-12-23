@@ -3,7 +3,7 @@ import {
   SPONSOR_LIBRARY_FORMAT,
   SPONSOR_LIBRARY_VERSION,
   sponsorLogoFile,
-} from '../export/export-sponsors';
+} from './export-sponsors';
 import { checkSponsorText, isSponsorId, type Sponsor } from '../domain/sponsor';
 import { LOGO_MAX_SIDE } from '../domain/team-logo';
 import { PackageError } from './package-error';
@@ -11,8 +11,8 @@ import { readPng } from './read-package';
 import { openZip } from './zip-reader';
 
 /** Descomprimido: de sobra para cientos de logos de 1024 px. */
-export const MAX_SPONSOR_FILE_BYTES = 100 * 1024 * 1024;
-export const MAX_SPONSORS_IN_FILE = 200;
+const MAX_SPONSOR_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_SPONSORS_IN_FILE = 200;
 
 const NOT_A_LIBRARY = 'El archivo no es una biblioteca de patrocinadores.';
 

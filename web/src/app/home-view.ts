@@ -1,10 +1,10 @@
 import { disclosureGroup } from '../components/disclosure';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { field } from '../components/field';
 import { createLibraryLink } from '../components/library-link';
 import { createVersionLine } from '../components/version-line';
 import type { SponsorStore } from '../services/sponsor-store';
-import { followHash, LIVE_NEW_HASH } from './routes';
+import { followHash, LIVE_NEW_HASH } from '../routes/routes';
 
 /** Portada de la web: anotar en directo o seguir un partido. */
 export function createHomeView(sponsors: SponsorStore): HTMLElement {

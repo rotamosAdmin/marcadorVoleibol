@@ -16,7 +16,7 @@ import { parseProjectFile, parseScoreboardFile } from './project-parser';
 import { openZip, type ZipReader } from './zip-reader';
 
 /** Descomprimidos, los archivos que se leen; de sobra para dos escudos y miles de eventos. */
-export const MAX_PACKAGE_BYTES = 50 * 1024 * 1024;
+const MAX_PACKAGE_BYTES = 50 * 1024 * 1024;
 
 export type PackageResult =
   | { readonly ok: true; readonly project: Project }

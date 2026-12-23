@@ -1,6 +1,6 @@
 import { APP_VERSION, versionLabel } from '../domain/app-info';
 import type { Desktop } from '../services/desktop';
-import { element } from './element';
+import { element } from '../util/element';
 
 /** La versión, al pie de la portada y de los partidos disputados. */
 export function createVersionLine(desktop: Desktop | null): HTMLElement {

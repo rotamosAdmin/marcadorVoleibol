@@ -16,7 +16,7 @@ export type TimelineSource = Pick<
   Partial<Pick<Project, 'presentation'>>;
 
 /** Lo que dura el letrero de un tiempo muerto si el juego no se reanuda antes. */
-export const TIMEOUT_NOTICE_MS: Milliseconds = 30_000;
+const TIMEOUT_NOTICE_MS: Milliseconds = 30_000;
 
 export interface ScoreboardChange {
   readonly fromMs: Milliseconds;
@@ -143,7 +143,7 @@ export function scoreboardChanges(
  * terminar con el estado de ese momento. Sin estados vacíos que no hagan falta: ni al principio ni
  * cuando ya ha desaparecido.
  */
-export function hideUnderCover(
+function hideUnderCover(
   changes: readonly ScoreboardChange[],
   cover: TimeInterval | null,
   endMs: Milliseconds | null,

@@ -1,5 +1,5 @@
 import { confirmDialog } from '../components/confirm-dialog';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { createDesignControls } from '../components/design-controls';
 import { createDesignPreview } from '../components/design-preview';
 import { errorMessage, listGroup, row, segmented } from '../components/field';
@@ -17,7 +17,7 @@ import type { Project } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import { createPresentationCard } from './presentation-card';
-import { projectHash } from './routes';
+import { projectHash } from '../routes/routes';
 
 type PreviewView = 'match' | 'cover' | 'lineup';
 

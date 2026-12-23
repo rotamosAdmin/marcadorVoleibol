@@ -16,7 +16,7 @@ import type { SponsorStore } from '../services/sponsor-store';
 import type { VideoPlayer } from '../services/video-player';
 import { createCoverPanels } from './cover-panels';
 import { createCoverPreview, type CoverView } from './cover-preview';
-import { element } from './element';
+import { element } from '../util/element';
 import { errorMessage, row, segmented, segmentedRow } from './field';
 import { createStage } from './stage';
 

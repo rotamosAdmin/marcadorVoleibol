@@ -1,12 +1,10 @@
-import 'fake-indexeddb/auto';
-import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createProject } from '../domain/create-project';
 import { toCloudMatch, type CloudMatchRecord } from '../domain/live-cloud';
 import { closeSet, createLiveMatch, scorePoint, startNextSet, type LiveMatch } from '../domain/live-match';
 import type { Project, TeamId } from '../domain/project';
-import { ProjectStore } from '../services/project-store';
-import { IndexedDbProjectRepository } from '../storage/project-repository';
+import { MemoryProjectRepository } from './memory-repositories.testing';
+import { ProjectStore } from './project-store';
 import type { ConflictChoice } from './import-project';
 import { importLiveMatch } from './import-live-match';
 
@@ -35,12 +33,8 @@ const answer = (choice: ConflictChoice) => async (existing: readonly Project[]) 
 const names = async () => (await store.list()).map((project) => project.match.name).sort();
 
 beforeEach(() => {
-  vi.stubGlobal('indexedDB', new IDBFactory());
-  store = new ProjectStore(new IndexedDbProjectRepository());
+  store = new ProjectStore(new MemoryProjectRepository());
   asked = [];
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('importar un partido de la nube', () => {

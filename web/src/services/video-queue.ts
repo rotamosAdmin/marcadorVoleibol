@@ -6,7 +6,7 @@ const BUSY_POLL_MS = 1000;
 /** Si no, solo para enterarse de que algo empieza. */
 const IDLE_POLL_MS = 3000;
 
-export const EMPTY_QUEUE: VideoQueue = { paused: false, jobs: [] };
+const EMPTY_QUEUE: VideoQueue = { paused: false, jobs: [] };
 
 export const isActive = (job: VideoJob): boolean => job.state === 'running' || job.state === 'waiting';
 

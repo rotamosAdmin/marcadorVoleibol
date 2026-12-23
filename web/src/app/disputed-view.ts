@@ -1,6 +1,6 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { disclosureGroup } from '../components/disclosure';
 import { createImportForm, importAsProject } from '../components/import-form';
 import { createLiveImportForm, importAsProjects } from '../components/live-import-form';
@@ -16,8 +16,8 @@ import { LiveCloudClient } from '../services/live-cloud-client';
 import type { ProjectStore } from '../services/project-store';
 import { saveCopy } from '../services/save-copy';
 import type { AppContext } from './app-context';
-import { describeHomeQueue } from './queue-panel-text';
-import { projectHash } from './routes';
+import { describeHomeQueue } from '../components/queue-panel-text';
+import { projectHash } from '../routes/routes';
 
 /** Partidos ya disputados: crear un proyecto, importarlo o abrir uno guardado. Portada del ejecutable. */
 export function createDisputedView(

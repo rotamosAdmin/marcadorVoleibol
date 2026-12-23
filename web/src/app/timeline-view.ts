@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { eventDialog } from '../components/event-dialog';
 import {
   choice,
@@ -36,7 +36,7 @@ import { formatTime, parseOffset } from '../domain/video-time';
 import { proposeSet } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
-import type { ProjectRoute } from './routes';
+import type { ProjectRoute } from '../routes/routes';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 /** Antes del evento, para ver la jugada. */

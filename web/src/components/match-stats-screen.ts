@@ -3,7 +3,7 @@ import type { MatchShare } from '../domain/match-share';
 import { formatDuration, type SetStats, type StatsColumn } from '../domain/match-stats';
 import type { PerTeam, TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
-import { element } from './element';
+import { element } from '../util/element';
 import { backIcon, clockIcon, shareUpIcon, stopwatchIcon } from './icons';
 
 const TEAMS = ['A', 'B'] as const;

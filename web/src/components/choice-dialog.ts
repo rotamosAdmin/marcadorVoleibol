@@ -1,4 +1,4 @@
-import { element } from './element';
+import { element } from '../util/element';
 
 export interface DialogOption<T extends string> {
   readonly value: T;

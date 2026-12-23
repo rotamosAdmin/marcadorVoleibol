@@ -3,7 +3,7 @@
 // «Marcador» y la vista previa de la presentación.
 import { isStillLive } from '../domain/live-import';
 import type { Project } from '../domain/project';
-import { element } from './element';
+import { element } from '../util/element';
 
 export interface Stage {
   readonly node: HTMLElement;

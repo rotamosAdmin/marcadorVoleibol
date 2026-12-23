@@ -7,12 +7,12 @@ import {
   panelSections,
   structureKey,
   waitingPlace,
-} from '../app/queue-panel-text';
+} from './queue-panel-text';
 import type { Desktop, VideoJob, VideoQueue } from '../services/desktop';
 import { describeProgress } from '../services/video-progress';
 import type { VideoQueueWatcher } from '../services/video-queue';
 import { choiceDialog } from './choice-dialog';
-import { element } from './element';
+import { element } from '../util/element';
 import { arrowDownIcon, arrowUpIcon, folderIcon, gripIcon, playIcon, trashIcon } from './icons';
 import { bindGrip, QueueDrag, type DragFeedback, type DragHost, type DragRow } from './queue-drag';
 

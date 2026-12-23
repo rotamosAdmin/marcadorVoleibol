@@ -1,5 +1,5 @@
 // Escritura de ZIP con la compresión del navegador. Los nombres deben ser ASCII.
-import { crc32 } from '../services/crc32';
+import { crc32 } from '../util/crc32';
 
 export interface ZipFile {
   readonly name: string;

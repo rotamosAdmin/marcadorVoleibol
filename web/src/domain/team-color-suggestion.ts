@@ -5,13 +5,13 @@ import type { Team, TeamColors, TeamId } from './project';
 import { readableTextColor } from './readable-color';
 
 /** Por debajo, los principales de los dos equipos «se parecen». */
-export const SIMILAR_BELOW = 0.12;
+const SIMILAR_BELOW = 0.12;
 /** El secundario se distingue del principal al menos esto. */
 const SECONDARY_FROM = 0.15;
 const LIGHTNESS_STEP = 0.05;
 
 /** Cómo se ha cambiado el principal para distinguirlo del otro equipo. */
-export type Adjustment = 'lighter' | 'darker' | null;
+type Adjustment = 'lighter' | 'darker' | null;
 
 export interface Suggestion {
   readonly colors: TeamColors;

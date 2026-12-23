@@ -1,9 +1,7 @@
-// Validación de los archivos de origen del paquete y de los partidos en directo que llegan a la nube.
+// Validación de los archivos de origen del paquete; la del partido en directo, en `cloud-match.ts`.
 // Solo pasa lo que el modelo conoce: lo demás se descarta. Se admite todo lo que la aplicación permite
 // guardar, también eventos por completar.
-import { defaultSetRules, withPlayAllSets } from '../domain/create-project';
-import { normalizeReadCode, type CloudMatch } from '../domain/live-cloud';
-import { PAUSE_LIMITS, type LivePauses, type LiveTeam } from '../domain/live-match';
+import { normalizeReadCode } from '../domain/live-cloud';
 import { usedCoverImages } from '../domain/cover';
 import {
   coverImageFile,
@@ -29,17 +27,12 @@ import {
   type CoverElementStyle,
   type CoverPlacement,
   type CoverVeil,
-  type BestOf,
   type InitialState,
   type LiveSource,
-  type MatchEvent,
-  type MatchRules,
-  type PerTeam,
   type Player,
   type PresentationScreen,
   type PreviousSets,
   type ScoreboardDesign,
-  type SetRules,
   type SponsorPiece,
   type SponsorPosition,
   type SponsorWindow,
@@ -59,8 +52,37 @@ import {
   MIN_SCREEN_MS,
   playerProblems,
 } from '../domain/presentation';
-import { MAX_TIMEOUTS, ruleCount, validateInitialState } from '../domain/volleyball-rules';
+import { validateInitialState } from '../domain/volleyball-rules';
 import { PackageError } from './package-error';
+import {
+  check,
+  color,
+  filled,
+  flag,
+  id,
+  integer,
+  invalid,
+  isObject,
+  list,
+  listById,
+  measure,
+  nullable,
+  number,
+  object,
+  oneOf,
+  optional,
+  percent,
+  perTeam,
+  score,
+  string,
+  teamId,
+  text,
+  timestamp,
+  variant,
+  withoutMissing,
+  type Parser,
+} from './parsers';
+import { event, matchRules } from './cloud-match';
 
 export function parseProjectFile(value: unknown): ProjectFile {
   const project = projectFile(value, 'project.json');
@@ -83,139 +105,6 @@ export function parseScoreboardFile(value: unknown, activeDesignId: string): Sco
   }
   return file;
 }
-
-/**
- * Partido en directo tal como lo guarda la nube (`live-sharing`, «Datos publicados»): solo equipos
- * con nombre y color, reglas y cronología con la hora real, sin tiempos de vídeo.
- */
-export function parseCloudMatch(value: unknown): CloudMatch {
-  const { rules, pauses, ...match } = cloudMatch(value, 'partido');
-  if (match.events[0]?.type !== 'set_start') throw invalid('partido → events → 1');
-  if (match.events.some((event) => event.videoTimeMs !== null)) throw invalid('partido → events');
-  // Los partidos guardados antes de poder cambiar las reglas no las traen: las de su formato (D2).
-  if (rules && (rules.bestOf !== match.bestOf || rules.sets.length !== ruleCount(match.bestOf))) {
-    throw invalid('partido → rules');
-  }
-  return {
-    ...match,
-    rules: rules ?? { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) },
-    // Los partidos anteriores no las traen: sin ellas se leen igual que hoy (P2).
-    ...(pauses && { pauses }),
-  };
-}
-
-// --- Piezas ---
-
-/** Comprueba un valor y lo devuelve con su tipo; `path` dice dónde está, para el error. */
-type Parser<T> = (value: unknown, path: string) => T;
-
-function invalid(path: string): PackageError {
-  return new PackageError(`El paquete contiene datos que faltan o no son válidos: ${path}.`);
-}
-
-function check<T>(test: (value: unknown) => boolean): Parser<T> {
-  return (value, path) => {
-    if (!test(value)) throw invalid(path);
-    return value as T;
-  };
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function object<T extends object>(fields: { readonly [K in keyof T]-?: Parser<T[K]> }): Parser<T> {
-  const parsers = Object.entries<Parser<unknown>>(fields);
-  return (value, path) => {
-    if (!isObject(value)) throw invalid(path);
-    return Object.fromEntries(
-      parsers.map(([key, parse]) => [key, parse(value[key], `${path} → ${key}`)]),
-    ) as T;
-  };
-}
-
-function list<T>(item: Parser<T>): Parser<readonly T[]> {
-  return (value, path) => {
-    if (!Array.isArray(value)) throw invalid(path);
-    return value.map((element, index) => item(element, `${path} → ${index + 1}`));
-  };
-}
-
-/** Lista sin identificadores repetidos. */
-function listById<T extends { readonly id: string }>(item: Parser<T>): Parser<readonly T[]> {
-  const parse = list(item);
-  return (value, path) => {
-    const items = parse(value, path);
-    if (new Set(items.map((element) => element.id)).size < items.length) throw invalid(path);
-    return items;
-  };
-}
-
-/** Elige el parser según un campo del objeto. */
-function variant<T>(key: string, variants: Readonly<Record<string, Parser<T>>>): Parser<T> {
-  const parsers = new Map<unknown, Parser<T>>(Object.entries(variants));
-  return (value, path) => {
-    const parse = isObject(value) ? parsers.get(value[key]) : undefined;
-    if (!parse) throw invalid(`${path} → ${key}`);
-    return parse(value, path);
-  };
-}
-
-function nullable<T>(parse: Parser<T>): Parser<T | null> {
-  return (value, path) => (value === null ? null : parse(value, path));
-}
-
-/** Para los campos añadidos sin cambiar la versión del esquema. */
-function optional<T>(parse: Parser<T>, missing: T): Parser<T> {
-  return (value, path) => (value === undefined ? missing : parse(value, path));
-}
-
-/** Sin las claves de los campos opcionales que faltan, como en el modelo. */
-function withoutMissing<T extends object>(parse: Parser<T>): Parser<T> {
-  return (value, path) => {
-    const fields = Object.entries(parse(value, path));
-    return Object.fromEntries(fields.filter(([, field]) => field !== undefined)) as T;
-  };
-}
-
-function oneOf<const T>(...values: readonly T[]): Parser<T> {
-  return check((value) => values.includes(value as T));
-}
-
-function string(test: (value: string) => boolean): Parser<string> {
-  return check((value) => typeof value === 'string' && test(value));
-}
-
-function number(min: number, max: number): Parser<number> {
-  return check((value) => typeof value === 'number' && value >= min && value <= max);
-}
-
-function integer(min: number, max = Number.MAX_SAFE_INTEGER): Parser<number> {
-  const inRange = number(min, max);
-  return (value, path) => {
-    if (!Number.isSafeInteger(value)) throw invalid(path);
-    return inRange(value, path);
-  };
-}
-
-function perTeam<T>(parse: Parser<T>): Parser<PerTeam<T>> {
-  return object<PerTeam<T>>({ A: parse, B: parse });
-}
-
-const text = string(() => true);
-const filled = string((value) => value.trim() !== '');
-const flag = check<boolean>((value) => typeof value === 'boolean');
-/** Forma parte de las direcciones de la aplicación. */
-const id = string((value) => /^[\w-]{1,64}$/.test(value));
-const color = string((value) => /^#[\da-f]{6}$/i.test(value));
-const timestamp = string(
-  (value) => /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(value) && !Number.isNaN(Date.parse(value)),
-);
-const teamId = oneOf('A', 'B');
-const score = perTeam(integer(0));
-/** Los límites del diseñador son más estrechos; este solo evita disparates. */
-const measure = number(0, 10_000);
-const percent = number(0, 100);
 
 // --- project.json ---
 
@@ -360,75 +249,6 @@ const teamFile = (team: TeamId) =>
     players: list(player),
   });
 
-const setRules = {
-  targetPoints: integer(1),
-  minLead: integer(1),
-  maxTimeouts: integer(0, MAX_TIMEOUTS),
-};
-
-const bestOf = oneOf<BestOf>(3, 5, 'friendly');
-const matchRulesFields = withoutMissing(
-  object<MatchRules>({
-    bestOf,
-    sets: list(object<SetRules>(setRules)),
-    playAllSets: optional<boolean | undefined>(flag, undefined),
-  }),
-);
-/** «Jugar todos los sets» no existe en un amistoso; desactivado, falta, como en el modelo (T1). */
-const matchRules: Parser<MatchRules> = (value, path) => {
-  const rules = matchRulesFields(value, path);
-  if (rules.playAllSets && rules.bestOf === 'friendly') throw invalid(`${path} → playAllSets`);
-  return withPlayAllSets(rules, rules.playAllSets === true);
-};
-
-type EventOf<Type extends MatchEvent['type']> = Extract<MatchEvent, { type: Type }>;
-
-const eventBase = {
-  id,
-  // Puede ser negativo: el paquete sirve de copia y la cronología lo señala.
-  videoTimeMs: nullable(integer(Number.MIN_SAFE_INTEGER)),
-  recordedAt: timestamp,
-};
-const noPayload = object<EventOf<'point'>['payload']>({});
-
-const event = variant<MatchEvent>('type', {
-  set_start: object<EventOf<'set_start'>>({
-    ...eventBase,
-    type: oneOf('set_start'),
-    payload: object<EventOf<'set_start'>['payload']>({
-      ...setRules,
-      setNumber: integer(1),
-      score,
-      serving: teamId,
-      timeouts: score,
-    }),
-  }),
-  point: object<EventOf<'point'>>({
-    ...eventBase,
-    type: oneOf('point'),
-    team: teamId,
-    payload: noPayload,
-  }),
-  timeout: object<EventOf<'timeout'>>({
-    ...eventBase,
-    type: oneOf('timeout'),
-    team: teamId,
-    payload: noPayload,
-  }),
-  serve_change: object<EventOf<'serve_change'>>({
-    ...eventBase,
-    type: oneOf('serve_change'),
-    team: teamId,
-    payload: noPayload,
-  }),
-  score_correction: object<EventOf<'score_correction'>>({
-    ...eventBase,
-    type: oneOf('score_correction'),
-    payload: object<EventOf<'score_correction'>['payload']>({ score }),
-  }),
-  set_end: object<EventOf<'set_end'>>({ ...eventBase, type: oneOf('set_end'), payload: noPayload }),
-  match_end: object<EventOf<'match_end'>>({ ...eventBase, type: oneOf('match_end'), payload: noPayload }),
-});
 
 // --- Patrocinadores (S1, S2) ---
 
@@ -580,39 +400,6 @@ const projectFile = withoutMissing(object<ProjectFile>({
   sponsorPieces: optional<readonly SponsorPiece[] | undefined>(listById(sponsorPiece), undefined),
 }));
 
-// --- Partido en directo ---
-
-/** Más de lo que cabe en un marcador; evita guardar textos enormes en la nube. */
-const MAX_LIVE_NAME_LENGTH = 100;
-
-const cloudMatch = object<
-  Omit<CloudMatch, 'rules' | 'pauses'> & {
-    readonly rules: MatchRules | undefined;
-    readonly pauses: LivePauses | undefined;
-  }
->({
-  createdAt: timestamp,
-  updatedAt: timestamp,
-  teams: perTeam(
-    object<LiveTeam>({
-      name: string((value) => value.trim() !== '' && value.length <= MAX_LIVE_NAME_LENGTH),
-      color,
-    }),
-  ),
-  bestOf,
-  rules: optional<MatchRules | undefined>(matchRules, undefined),
-  pauses: optional<LivePauses | undefined>(
-    object<LivePauses>({
-      timeoutMs: integer(PAUSE_LIMITS.timeoutMs.min, PAUSE_LIMITS.timeoutMs.max),
-      setBreakMs: integer(PAUSE_LIMITS.setBreakMs.min, PAUSE_LIMITS.setBreakMs.max),
-    }),
-    undefined,
-  ),
-  firstServe: teamId,
-  events: listById(event),
-  revision: integer(0),
-});
-
 // --- design/scoreboard.json ---
 
 const design = object<ScoreboardDesign>({
@@ -649,3 +436,4 @@ const design = object<ScoreboardDesign>({
 });
 
 const scoreboardFile = object<ScoreboardFile>({ designs: listById(design) });
+

@@ -18,7 +18,7 @@ import {
   type MatchSaved,
 } from '../domain/live-cloud';
 import { summarizeLiveMatch } from '../domain/live-summary';
-import { parseCloudMatch } from '../import/project-parser';
+import { parseCloudMatch } from '../format/cloud-match';
 import type { LiveStore } from './live-store';
 import { EVERYONE, type RateLimits } from './rate-limits';
 

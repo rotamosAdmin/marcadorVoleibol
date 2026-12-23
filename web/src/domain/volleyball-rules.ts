@@ -100,7 +100,7 @@ export function ruleCount(bestOf: BestOf): number {
   return isFriendly(bestOf) ? 1 : bestOf;
 }
 
-export function setsToWin(bestOf: OfficialBestOf): number {
+function setsToWin(bestOf: OfficialBestOf): number {
   return (bestOf + 1) / 2;
 }
 

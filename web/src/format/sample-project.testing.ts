@@ -8,7 +8,8 @@ import { placeScoreboard, positionOf } from '../domain/scoreboard-placement';
 import { drawScoreboard, scoreboardSlots } from '../domain/scoreboard-svg';
 import { createSponsorPiece } from '../domain/sponsor-pieces';
 import { scoreboardPreview } from '../domain/timeline';
-import type { ExportOptions } from './export-project';
+import { packageFiles, type ExportOptions } from './export-project';
+import { createZip } from './zip-writer';
 
 const RECORDED_AT = '2026-12-07T18:30:00.000Z';
 
@@ -445,4 +446,28 @@ export function allSetsProject(): Project {
     designs: [design],
     activeDesignId: design.id,
   };
+}
+
+/** Paquete con algunos archivos cambiados; `null` los quita. */
+export async function packWith(changes: Record<string, string | null>): Promise<Blob> {
+  const files = await packageFiles(sampleProject(), SAMPLE_OPTIONS);
+  return createZip(
+    files.flatMap((file) => {
+      const change = changes[file.name];
+      if (change === null) return [];
+      return [change === undefined ? file : { ...file, bytes: new TextEncoder().encode(change) }];
+    }),
+  );
+}
+
+/** Paquete con un valor cambiado dentro de un archivo JSON; `undefined` lo quita. */
+export async function packSetting(file: string, path: string, value: unknown): Promise<Blob> {
+  const files = await packageFiles(sampleProject(), SAMPLE_OPTIONS);
+  const { bytes } = files.find(({ name }) => name === file)!;
+  const content = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+  const keys = path.split('.');
+  const last = keys.pop()!;
+  const parent = keys.reduce((node, key) => node[key] as Record<string, unknown>, content);
+  parent[last] = value;
+  return packWith({ [file]: JSON.stringify(content) });
 }

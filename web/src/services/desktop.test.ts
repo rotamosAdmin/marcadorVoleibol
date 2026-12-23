@@ -4,25 +4,25 @@ import { createProject } from '../domain/create-project';
 import { duplicateProject } from '../domain/duplicate-project';
 import { DEFAULT_PRESENTATION } from '../domain/presentation';
 import { DEFAULT_SHORTCUTS } from '../domain/shortcuts';
-import { exportProject } from '../export/export-project';
+import { exportProject } from '../format/export-project';
 import {
   customCoverProject,
   incompleteProject,
   SAMPLE_OPTIONS,
   sampleProject,
   sponsorsProject,
-} from '../export/sample-project.testing';
-import { importProject } from '../import/import-project';
-import { readPackage } from '../import/read-package';
-import { openZip } from '../import/zip-reader';
-import { toBase64 } from '../services/base64';
-import { createDesktop, type PythonApi } from '../services/desktop';
-import { ProjectStore } from '../services/project-store';
-import { DesktopProjectRepository } from './desktop-project-repository';
-import { UnreadableProjectError } from './repositories';
-import { DesktopSettings } from './desktop-settings';
-import { desktopShortcuts } from './shortcut-storage';
-import { chosenName, VideoSettings } from './video-settings';
+} from '../format/sample-project.testing';
+import { importProject } from './import-project';
+import { readPackage } from '../format/read-package';
+import { openZip } from '../format/zip-reader';
+import { toBase64 } from '../util/base64';
+import { createDesktop, type PythonApi } from './desktop';
+import { ProjectStore } from './project-store';
+import { DesktopProjectRepository } from '../storage/desktop-project-repository';
+import { UnreadableProjectError } from '../storage/repositories';
+import { DesktopSettings } from '../storage/desktop-settings';
+import { desktopShortcuts } from '../storage/shortcut-storage';
+import { chosenName, VideoSettings } from '../storage/video-settings';
 
 /** Lo que guardaría Python, en memoria. */
 let files: Map<string, string | null>;

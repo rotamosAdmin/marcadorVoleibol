@@ -1,4 +1,4 @@
-import { element } from './element';
+import { element } from '../util/element';
 
 let panels = 0;
 

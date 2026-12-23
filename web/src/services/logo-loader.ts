@@ -19,7 +19,7 @@ export type CoverImageResult =
   | { readonly ok: true; readonly image: CoverImage }
   | { readonly ok: false; readonly error: string };
 
-export interface Rasterized {
+interface Rasterized {
   readonly logo: TeamLogo;
   /** La misma imagen reducida a `PALETTE_SAMPLE_SIDE` de lado largo. */
   readonly pixels: Pixels;

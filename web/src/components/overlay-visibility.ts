@@ -4,7 +4,7 @@ import { overlayStartMs } from '../domain/overlay-visibility';
 import type { OverlayVisibility } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
 import type { ProjectStore } from '../services/project-store';
-import { element } from './element';
+import { element } from '../util/element';
 import {
   errorMessage,
   groupFooter,

@@ -1,4 +1,4 @@
-import { element } from './element';
+import { element } from '../util/element';
 
 /** Control de formulario con su etiqueta encima. */
 export function field(label: string, control: HTMLElement): HTMLLabelElement {
