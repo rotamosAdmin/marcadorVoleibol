@@ -8,8 +8,8 @@ const NOT_FOUND_CSS = readFileSync('public/404.css', 'utf8');
 /** Las declaraciones `--nombre: valor;` de un bloque de CSS, sin comentarios. */
 function variables(block: string): Map<string, string> {
   const map = new Map<string, string>();
-  for (const [, name, value] of block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
-    map.set(name, value.replace(/\s+/g, ' ').trim());
+  for (const match of block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
+    map.set(match[1] ?? '', (match[2] ?? '').replace(/\s+/g, ' ').trim());
   }
   return map;
 }
@@ -40,7 +40,9 @@ describe('404.css', () => {
 
   it('no usa ninguna variable que no defina', () => {
     const defined = new Set(light.keys());
-    for (const [, name] of NOT_FOUND_CSS.matchAll(/var\((--[\w-]+)\)/g)) expect(defined.has(name), name).toBe(true);
+    for (const match of NOT_FOUND_CSS.matchAll(/var\((--[\w-]+)\)/g)) {
+      expect(defined.has(match[1] ?? ''), match[1]).toBe(true);
+    }
   });
 
   it('no tiene scripts ni estilos en línea en la página', () => {
@@ -60,7 +62,7 @@ describe('dist/404.html', () => {
     expect(html).toContain('<meta http-equiv="refresh" content="5; url=/" />');
     expect(html).toContain('<meta name="robots" content="noindex" />');
     expect(html).toContain('Ir a la portada');
-    const links = [...html.matchAll(/(?:href|src)="([^"]*)"/g)].map((match) => match[1]);
+    const links = [...html.matchAll(/(?:href|src)="([^"]*)"/g)].map((match) => match[1] ?? '');
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) expect(link, link).toMatch(/^\//);
     // Todo lo que enlaza está en `public/` o es la propia portada.
