@@ -46,12 +46,12 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 6. Seguridad del `renderer`
 
-- [ ] 6.1 Paquete del proyecto: ZIP slip, bombas de compresión, rutas y tamaños, con pruebas manuales sobre paquetes preparados fuera del repositorio
-- [ ] 6.2 SVG y XML: filtrado de `safe_svg.py`, entidades, referencias externas
-- [ ] 6.3 FFmpeg: argumentos, rutas y textos del usuario en filtros
-- [ ] 6.4 Servidor local, puente y WebView2: dirección, código, `Host`, métodos expuestos, navegación externa
-- [ ] 6.5 Empaquetado y descarga de FFmpeg, firma, licencias; `bandit` y `pip-audit`
-- [ ] 6.6 Informe `docs/auditoria/06-seguridad-renderer.md` con hallazgos `AUD-SEC-REN-NNN`
+- [x] 6.1 Paquete del proyecto: ZIP slip, bombas de compresión, rutas y tamaños, con pruebas manuales sobre paquetes preparados fuera del repositorio
+- [x] 6.2 SVG y XML: filtrado de `safe_svg.py`, entidades, referencias externas
+- [x] 6.3 FFmpeg: argumentos, rutas y textos del usuario en filtros
+- [x] 6.4 Servidor local, puente y WebView2: dirección, código, `Host`, métodos expuestos, navegación externa
+- [x] 6.5 Empaquetado y descarga de FFmpeg, firma, licencias; `bandit` y `pip-audit`
+- [x] 6.6 Informe `docs/auditoria/06-seguridad-renderer.md` con hallazgos `AUD-SEC-REN-NNN`
 
 ## 7. Contrato y coherencia
 
