@@ -394,6 +394,12 @@ def test_over_the_limit_is_said(tmp_path):
     assert size_notice(SimpleNamespace(size_limit=None), file) is None
 
 
+def test_size_that_cannot_be_read_gives_no_notice(tmp_path):
+    """The video is already saved: it is not a reason to fail."""
+    job = SimpleNamespace(size_limit=SizeLimit(1000))
+    assert size_notice(job, tmp_path / "missing.mp4") is None
+
+
 def test_space_with_limit(make_video, make_job, monkeypatch):
     job = make_job(make_video("a.mp4"), size_limit=SizeLimit(2 * GB))
     monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=int(1.5 * GB)))

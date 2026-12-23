@@ -17,8 +17,8 @@ Incidencia: #362. Hallazgos: `AUD-REN-002`, `AUD-REN-003`.
 
 Incidencia: #363. Hallazgos: `AUD-REN-007`, `AUD-REN-008`, `AUD-REN-009`.
 
-- [ ] 2.1 Texto del tiempo agotado según quien llama a `run_tool` (D3); prueba de `result_check`
-- [ ] 2.2 Aviso de arranque sin fichero cuando no hay registro; prueba
-- [ ] 2.3 `size_notice` sin aviso si `stat` falla; prueba: el trabajo termina bien
-- [ ] 2.4 Documentación de los avisos
-- [ ] 2.5 `ruff check` y `pytest` en `renderer/`
+- [x] 2.1 Texto del tiempo agotado según quien llama a `run_tool` (D3); prueba de `result_check`
+- [x] 2.2 Aviso de arranque sin fichero cuando no hay registro; prueba
+- [x] 2.3 `size_notice` sin aviso si `stat` falla; prueba: el trabajo termina bien
+- [x] 2.4 Documentación de los avisos
+- [x] 2.5 `ruff check` y `pytest` en `renderer/`

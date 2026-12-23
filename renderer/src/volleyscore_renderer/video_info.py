@@ -7,7 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from .errors import RendererError
-from .ffmpeg_tools import FFmpegTools, run_tool
+from .ffmpeg_tools import READ_TIMEOUT_MESSAGE, FFmpegTools, run_tool
 
 _TIMEOUT = 60
 # A video file must not make FFmpeg open network addresses.
@@ -112,10 +112,13 @@ def _unreadable() -> RendererError:
     return RendererError("No se puede leer el vídeo: está dañado o su formato no se admite.")
 
 
-def ffprobe(path: Path, tools: FFmpegTools, *args: str) -> dict:
+def ffprobe(
+    path: Path, tools: FFmpegTools, *args: str, timeout_message: str = READ_TIMEOUT_MESSAGE
+) -> dict:
     result = run_tool(
-        tools.ffprobe, "-v", "error", "-of", "json", *LOCAL_ONLY, *args, str(path), timeout=_TIMEOUT
-    )
+        tools.ffprobe, "-v", "error", "-of", "json", *LOCAL_ONLY, *args, str(path),
+        timeout=_TIMEOUT, timeout_message=timeout_message,
+    )  # fmt: skip
     if result.returncode != 0:
         raise _unreadable()
     try:
