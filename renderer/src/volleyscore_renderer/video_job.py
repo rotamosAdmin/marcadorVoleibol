@@ -34,7 +34,6 @@ from .project_package import ProjectPackage, read_package
 from .render_job import (
     CHECKING,
     GENERATING,
-    SELF_TEST_PREFIX,
     TEMPORARY_PREFIX,
     Progress,
     RenderJob,
@@ -680,11 +679,14 @@ def _delete_partial(path: Path) -> None:
 def _delete_temporary_folders(temporary: Path) -> None:
     """Those of videos that were being made when the program was killed or the power went (D2 of
     `renderer-cierres-y-errores`). None is in use: there is only one window at a time."""
+    # Only the names `tempfile` makes: the prefix and 8 random letters, digits or `_`. Not the self-test's
+    # (`SELF_TEST_PREFIX`), nor another that happens to start the same, like that of `smoke-test.ps1`.
+    name = re.compile(rf"{re.escape(TEMPORARY_PREFIX)}[a-z0-9_]{{8}}")
     try:
         folders = [
             folder
             for folder in temporary.glob(f"{TEMPORARY_PREFIX}*")
-            if folder.is_dir() and not folder.name.startswith(SELF_TEST_PREFIX)
+            if folder.is_dir() and name.fullmatch(folder.name)
         ]
     except OSError:
         _log.exception("Could not look for temporary folders in %s", temporary)

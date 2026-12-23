@@ -22,7 +22,7 @@
 
 ### D2. Limpieza al abrir la cola
 
-`VideoJobs._restore`, que ya limpia `cola` y el `.partial.mp4`, borra también las carpetas `volleyscore-*` de `tempfile.gettempdir()`. Ninguna está en uso porque solo hay una ventana. La autoprueba del `.exe` usa el prefijo `volleyscore-selftest-`, que no se borra. Cuando `TemporaryDirectory` no puede borrar al terminar, se registra con su ruta.
+`VideoJobs._restore`, que ya limpia `cola` y el `.partial.mp4`, borra también las carpetas `volleyscore-*` de `tempfile.gettempdir()`. Ninguna está en uso porque solo hay una ventana. Solo las que tienen el nombre exacto que pone `tempfile` (el prefijo y 8 letras, cifras o `_`): no la de `smoke-test.ps1` (`volleyscore-prueba-…`) ni la de la autoprueba del `.exe`, que usa el prefijo `volleyscore-selftest-`. Cuando `TemporaryDirectory` no puede borrar al terminar, se registra con su ruta.
 
 ### D3. Avisos
 
