@@ -78,8 +78,8 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 10. Informe general y trabajo resultante
 
-- [ ] 10.1 `docs/auditoria/informe.md`: resumen, tabla de proveedores con el coste de cambiar cada uno, tabla de todos los hallazgos por severidad, duplicados fusionados; comprobar en `main` que siguen vigentes
-- [ ] 10.2 Decidir cada Medio (corregir o aceptar con motivo) y agrupar los «corregir» por tema (D7); presentar la lista a la persona usuaria
-- [ ] 10.3 Proponer un cambio OpenSpec por tema en `openspec/changes/`, con grupos de tareas por PR, y validarlos con `openspec validate --all --strict`
-- [ ] 10.4 Crear una incidencia por grupo con `[OPUS]` o `[SONNET]`, etiquetas, enlaces, dependencias y criterio de terminado; añadirlas al tablero en `Ready` o `Backlog`
-- [ ] 10.5 Enlazar en `informe.md` cada hallazgo con su cambio e incidencia
+- [x] 10.1 `docs/auditoria/informe.md`: resumen, tabla de proveedores con el coste de cambiar cada uno, tabla de todos los hallazgos por severidad, duplicados fusionados; comprobar en `main` que siguen vigentes
+- [x] 10.2 Decidir cada Medio (corregir o aceptar con motivo) y agrupar los «corregir» por tema (D7); presentar la lista a la persona usuaria
+- [x] 10.3 Proponer un cambio OpenSpec por tema en `openspec/changes/`, con grupos de tareas por PR, y validarlos con `openspec validate --all --strict`
+- [x] 10.4 Crear una incidencia por grupo con `[OPUS]` o `[SONNET]`, etiquetas, enlaces, dependencias y criterio de terminado; añadirlas al tablero en `Ready` o `Backlog`
+- [x] 10.5 Enlazar en `informe.md` cada hallazgo con su cambio e incidencia
