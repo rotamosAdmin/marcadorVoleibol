@@ -29,12 +29,12 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 4. Seguridad del estudio y del despliegue
 
-- [ ] 4.1 Inyección en el DOM y SVG subidos o generados
-- [ ] 4.2 Importación de proyectos y ZIP: tamaños, rutas, datos malformados
-- [ ] 4.3 Enlaces compartidos, cabeceras de `vercel.json` y datos guardados en el navegador
-- [ ] 4.4 Secretos (`gitleaks` sobre el historial), `npm audit`, `npm outdated` y licencias
-- [ ] 4.5 `semgrep` con `--metrics off`, revisando cada resultado
-- [ ] 4.6 Informe `docs/auditoria/04-seguridad-estudio.md` con hallazgos `AUD-SEC-WEB-NNN`
+- [x] 4.1 Inyección en el DOM y SVG subidos o generados
+- [x] 4.2 Importación de proyectos y ZIP: tamaños, rutas, datos malformados
+- [x] 4.3 Enlaces compartidos, cabeceras de `vercel.json` y datos guardados en el navegador
+- [x] 4.4 Secretos (`gitleaks` sobre el historial), `npm audit`, `npm outdated` y licencias
+- [x] 4.5 `semgrep` con `--metrics off`, revisando cada resultado
+- [x] 4.6 Informe `docs/auditoria/04-seguridad-estudio.md` con hallazgos `AUD-SEC-WEB-NNN`
 
 ## 5. `renderer`: arquitectura y calidad
 
