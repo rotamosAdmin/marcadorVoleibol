@@ -2,7 +2,7 @@ import type { Desktop } from '../services/desktop';
 import type { SponsorStore } from '../services/sponsor-store';
 import type { VideoPlayer } from '../services/video-player';
 import type { VideoQueueWatcher } from '../services/video-queue';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import type { ShortcutStorage } from '../storage/shortcut-storage';
 import type { VideoSettings } from '../storage/video-settings';
 

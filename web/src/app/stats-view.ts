@@ -7,7 +7,7 @@ import { matchShare, matchTitle } from '../domain/match-share';
 import type { PerTeam } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { preloadShareAssets } from '../services/share-files';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import { followHash, HOME_HASH, liveHash } from './routes';
 import { openShareMenu } from './share-menu';
 

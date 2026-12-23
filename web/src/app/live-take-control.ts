@@ -1,7 +1,7 @@
 import { element } from '../components/element';
 import { fromCloudRecord, type LiveMatch } from '../domain/live-match';
 import type { LiveCloudClient } from '../services/live-cloud-client';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import { HOME_HASH, liveHash } from './routes';
 
 export interface TakeControlOptions {

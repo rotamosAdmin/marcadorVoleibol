@@ -50,7 +50,7 @@ import { LiveMatchKeeper } from '../services/live-match-keeper';
 import { LiveSync } from '../services/live-sync';
 import { preloadShareAssets } from '../services/share-files';
 import { deviceId } from '../storage/device-id';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import { createShareDialog, syncLabel } from './live-share';
 import { openShareMenu } from './share-menu';
 import { createTakeControl } from './live-take-control';

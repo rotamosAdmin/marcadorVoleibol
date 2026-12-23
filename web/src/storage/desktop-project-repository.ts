@@ -12,7 +12,7 @@ import { PackageError } from '../import/package-error';
 import { buildProject } from '../import/read-package';
 import { fromBase64, toBase64 } from '../services/base64';
 import type { Desktop } from '../services/desktop';
-import { UnreadableProjectError, type ProjectRepository } from './project-repository';
+import { UnreadableProjectError, type ProjectRepository } from './repositories';
 
 /** Un proyecto en el disco (G4): lo mismo que el paquete, con las imágenes en base64. */
 interface DiskProject {

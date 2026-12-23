@@ -1,5 +1,5 @@
 import type { LiveMatch } from '../domain/live-match';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import type { LiveCloudClient } from './live-cloud-client';
 
 /** Comprobaciones a la vez: pocas, para no gastar de golpe el límite de envíos de la red. */

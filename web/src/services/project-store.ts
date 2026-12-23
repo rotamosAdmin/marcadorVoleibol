@@ -9,7 +9,7 @@ import {
 import { alignInitialState } from '../domain/align-initial-state';
 import type { EventList } from '../domain/event-list';
 import type { Project } from '../domain/project';
-import type { ProjectRepository } from '../storage/project-repository';
+import type { ProjectRepository } from '../storage/repositories';
 
 export interface ProjectStoreState {
   /** Proyecto abierto. */

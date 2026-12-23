@@ -1,8 +1,6 @@
-import 'fake-indexeddb/auto';
-import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakePng, sampleSponsor } from '../domain/sponsor.testing';
-import { IndexedDbSponsorRepository } from '../storage/sponsor-repository';
+import { MemorySponsorRepository } from './memory-repositories.testing';
 import type { Rasterize } from './logo-loader';
 import { SponsorStore, type AskRepeated } from './sponsor-store';
 
@@ -12,16 +10,17 @@ const rasterize = () => vi.fn<Rasterize>(async () => ({ logo: NEW_LOGO, pixels: 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 let times = 0;
+let repository: MemorySponsorRepository;
 const store = (rasterizer: Rasterize = rasterize()) =>
   new SponsorStore(
-    new IndexedDbSponsorRepository(),
+    repository,
     rasterizer,
     () => new Date(Date.UTC(2026, 11, 16, 10, 0, times++)),
   );
 
 beforeEach(() => {
   times = 0;
-  vi.stubGlobal('indexedDB', new IDBFactory());
+  repository = new MemorySponsorRepository();
 });
 
 afterEach(() => {
@@ -128,7 +127,7 @@ describe('importar', () => {
 
   async function withLibrary(...names: string[]): Promise<SponsorStore> {
     const sponsors = store();
-    await new IndexedDbSponsorRepository().save(names.map((name) => sampleSponsor(name)));
+    await repository.save(names.map((name) => sampleSponsor(name)));
     return sponsors;
   }
 

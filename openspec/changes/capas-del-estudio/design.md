@@ -38,7 +38,7 @@
 
 ### D5. `domain/` con globales de ES
 
-En `web/eslint.config.js`, `domain/` recibe `globals.es2024` en lugar de `globals.browser`; `crypto` se añade a mano porque existe igual en Node.
+En `web/eslint.config.js`, `domain/` recibe `globals.es2024` en lugar de `globals.browser`, con `no-undef` activo (typescript-eslint lo apaga en TypeScript, y sin él los globales no se comprobarían). Se añaden a mano los que `domain/` ya usa y existen igual en Node: `crypto`, `btoa`, `atob`, `TextEncoder`, `TextDecoder` y `URL`; sus pruebas, además, `performance`.
 
 ## Risks / Trade-offs
 

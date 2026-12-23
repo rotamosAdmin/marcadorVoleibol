@@ -16,7 +16,7 @@ import { createPackage, saveCopy } from '../services/save-copy';
 import { canShareFile } from '../services/share-files';
 import { loadTextMeasurer } from '../services/text-measurer';
 import { deviceId } from '../storage/device-id';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import { followHash, liveHash } from './routes';
 import { shareHistoryLink } from './share-menu';
 

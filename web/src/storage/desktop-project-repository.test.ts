@@ -19,7 +19,7 @@ import { toBase64 } from '../services/base64';
 import { createDesktop, type PythonApi } from '../services/desktop';
 import { ProjectStore } from '../services/project-store';
 import { DesktopProjectRepository } from './desktop-project-repository';
-import { UnreadableProjectError } from './project-repository';
+import { UnreadableProjectError } from './repositories';
 import { DesktopSettings } from './desktop-settings';
 import { desktopShortcuts } from './shortcut-storage';
 import { chosenName, VideoSettings } from './video-settings';

@@ -6,12 +6,12 @@ Dos grupos, dos incidencias y dos PR. El 2 depende del 1. Sin cambios visibles: 
 
 Incidencia: #353. Hallazgos: `AUD-WEB-001`, `AUD-WEB-003`, `AUD-WEB-004`, `AUD-WEB-009`.
 
-- [ ] 1.1 `storage/repositories.ts` con las tres interfaces y `UnreadableProjectError` (D1); actualizar las importaciones de `import/` y `desktop-project-repository.ts`
-- [ ] 1.2 `upgradeStoredMatch` a `domain/live-match-upgrade.ts` (D2), con sus pruebas
-- [ ] 1.3 `storage/indexed-db.ts` con `openDatabase` e `inTransaction` (D3), usado por los tres adaptadores; prueba: un fallo con `request.error` nulo rechaza con un `Error`
-- [ ] 1.4 `services/memory-repositories.testing.ts` y las pruebas de `services/` sin `fake-indexeddb`
-- [ ] 1.5 `domain/` con `globals.es2024` y `crypto` (D5); comprobar que `npm run lint` falla si `domain/` usa `localStorage` o `fetch`
-- [ ] 1.6 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 1.1 `storage/repositories.ts` con las tres interfaces y `UnreadableProjectError` (D1); actualizar las importaciones de `import/` y `desktop-project-repository.ts`
+- [x] 1.2 `upgradeStoredMatch` a `domain/live-match-upgrade.ts` (D2), con sus pruebas
+- [x] 1.3 `storage/indexed-db.ts` con `openDatabase` e `inTransaction` (D3), usado por los tres adaptadores; prueba: un fallo con `request.error` nulo rechaza con un `Error`
+- [x] 1.4 `services/memory-repositories.testing.ts` y las pruebas de `services/` sin `fake-indexeddb`
+- [x] 1.5 `domain/` con `globals.es2024` y `crypto` (D5); comprobar que `npm run lint` falla si `domain/` usa `localStorage` o `fetch`
+- [x] 1.6 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 2. Orden de carpetas
 

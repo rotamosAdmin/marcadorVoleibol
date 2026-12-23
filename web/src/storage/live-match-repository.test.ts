@@ -66,4 +66,28 @@ describe('partidos guardados', () => {
     expect(viewLiveMatch(opened).state.set!.score).toEqual({ A: 0, B: 1 });
     expect(viewLiveMatch(opened).canRedo).toBe(false);
   });
+
+  it('lista los partidos del más reciente al más antiguo y los borra', async () => {
+    const repository = new IndexedDbLiveMatchRepository('lista');
+    const old: LiveMatch = { ...match(), updatedAt: '2026-12-01T10:00:00.000Z' };
+    const recent: LiveMatch = { ...match(), updatedAt: '2026-12-09T10:00:00.000Z' };
+    await repository.save(old);
+    await repository.save(recent);
+    expect((await repository.list()).map((match) => match.id)).toEqual([recent.id, old.id]);
+    await repository.delete(old.id);
+    expect(await repository.list()).toEqual([recent]);
+  });
+});
+
+describe('partidos guardados antes del envío a la nube', () => {
+  it('reciben un secreto de edición al leerlos', async () => {
+    const old: { -readonly [K in keyof LiveMatch]?: LiveMatch[K] } = { ...match() };
+    delete old.cloud;
+    const repository = new IndexedDbLiveMatchRepository('sin-nube');
+    await repository.save(old as LiveMatch);
+    const opened = (await repository.get(old.id!))!;
+    expect(opened.cloud).toMatchObject({ code: null, lost: null });
+    expect(opened.cloud.editKey).toMatch(/^[\w-]{22}$/);
+    expect((await repository.list())[0]!.cloud.code).toBeNull();
+  });
 });
