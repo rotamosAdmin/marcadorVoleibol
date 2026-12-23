@@ -39,8 +39,8 @@ Incidencia: #357. Hallazgos: `AUD-PRF-001`, `AUD-PRF-011`, `AUD-WEB-008`.
 
 Incidencia: #358. Hallazgos: `AUD-API-003`, `AUD-PRF-010`, `AUD-PRF-007`. Depende del grupo 1.
 
-- [ ] 4.1 `GET /api/matches/<id>` con el secreto (D6), en el límite `write`; pruebas: 204, 403 con secreto falso y con partido que no existe, y que no suma a `miss`
-- [ ] 4.2 `availableMatches` con esa ruta, de 4 en 4; pruebas: 12 partidos caducados no bloquean las lecturas y sin conexión no se borra ninguno
-- [ ] 4.3 `413 too-large` al crear y enviar, y su aviso en la pantalla de anotar (D7); pruebas en la API y en `live-sync`
-- [ ] 4.4 Documentación: ruta nueva en `docs/despliegue.md`; aviso en `docs/documento-funcional.md` y `docs/problemas-frecuentes.md`
-- [ ] 4.5 `npm test`, `npm run lint`, `npm run build` y `npm run build:api` en `web/`
+- [x] 4.1 `GET /api/matches/<id>` con el secreto (D6), en el límite `write`; pruebas: 204, 403 con secreto falso y con partido que no existe, y que no suma a `miss`
+- [x] 4.2 `availableMatches` con esa ruta, de 4 en 4; pruebas: 12 partidos caducados no bloquean las lecturas y sin conexión no se borra ninguno
+- [x] 4.3 `413 too-large` al crear y enviar, y su aviso en la pantalla de anotar (D7); pruebas en la API y en `live-sync`
+- [x] 4.4 Documentación: ruta nueva en `docs/despliegue.md`; aviso en `docs/documento-funcional.md` y `docs/problemas-frecuentes.md`
+- [x] 4.5 `npm test`, `npm run lint`, `npm run build` y `npm run build:api` en `web/`

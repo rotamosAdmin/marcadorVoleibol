@@ -11,7 +11,7 @@ import {
   unsentChanges,
   type LiveMatch,
 } from '../domain/live-match';
-import { liveApi, type LiveApi } from '../server/live-api';
+import { liveApi, MAX_BODY_BYTES, type LiveApi } from '../server/live-api';
 import { routeLiveApi } from '../server/live-router';
 import { Clock, MemoryLimits, MemoryStore } from '../server/memory-store';
 import { IndexedDbLiveMatchRepository } from '../storage/live-match-repository';
@@ -279,6 +279,31 @@ describe('enviar (L3)', () => {
     requests = [];
     await sync.flush();
     expect(requests).toEqual([]);
+  });
+});
+
+describe('partido demasiado grande (D7)', () => {
+  it('avisa, no reintenta y se sigue anotando en el dispositivo', async () => {
+    const { keeper, sync } = await started();
+    await sync.flush();
+    // La red lleva el envío con relleno hasta pasar del máximo, para no tener que anotar cientos de puntos.
+    const padded: Fetch = (input, init) => {
+      const body = JSON.parse(String(init.body)) as { match: Record<string, unknown> };
+      body.match.padding = 'x'.repeat(MAX_BODY_BYTES);
+      return fetchThroughNetwork(input, { ...init, body: JSON.stringify(body) });
+    };
+    const big = new LiveSync(keeper, new LiveCloudClient(padded), DEVICE, { online: () => true });
+    point(keeper);
+    await big.flush();
+    expect(big.status).toBe('too-large');
+    expect(requests.at(-1)).toBe(`PUT /api/matches/${keeper.match.id}`);
+    requests = [];
+    point(keeper);
+    await big.flush();
+    expect(requests).toEqual([]);
+    expect(unsentChanges(keeper.match)).toBe(2);
+    await keeper.saved;
+    expect((await repository().get(keeper.match.id))?.events).toEqual(keeper.match.events);
   });
 });
 

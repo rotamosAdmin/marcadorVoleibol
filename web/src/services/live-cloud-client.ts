@@ -19,8 +19,11 @@ export type SendResult =
   | ({ readonly kind: 'saved' } & MatchSaved)
   /** Anota otro dispositivo, o la nube tiene una revisión más reciente: se pierde el control. */
   | ({ readonly kind: 'conflict' } & MatchConflict)
-  /** No se reintenta: el secreto no vale o el partido ya no existe (403), o los datos no valen (400). */
-  | { readonly kind: 'rejected'; readonly reason: 'forbidden' | 'invalid' }
+  /**
+   * No se reintenta: el secreto no vale o el partido ya no existe (403), los datos no valen (400) o
+   * el partido pasa del tamaño que admite la nube (413, D7).
+   */
+  | { readonly kind: 'rejected'; readonly reason: 'forbidden' | 'invalid' | 'too-large' }
   /** Sin red, límite de consultas o servidor no disponible: se reintenta. */
   | { readonly kind: 'failed' };
 
@@ -38,6 +41,15 @@ export type DeleteResult =
   | { readonly kind: 'offline' }
   /** Límite de consultas o servidor no disponible. */
   | { readonly kind: 'unavailable' };
+
+/** Si un partido guardado en el dispositivo sigue en la nube (D6). */
+export type CheckResult =
+  /** Sigue, y el secreto es el suyo. */
+  | { readonly kind: 'exists' }
+  /** Ya no está (caducado o borrado), o el secreto no vale: no se puede anotar. */
+  | { readonly kind: 'gone' }
+  /** Sin conexión, límite de consultas o servidor no disponible: no se sabe. */
+  | { readonly kind: 'unknown' };
 
 /** Lo que ve quien sigue un partido (L5). */
 export type SummaryResult =
@@ -114,6 +126,17 @@ export class LiveCloudClient {
     return { kind: response.status === 403 ? 'forbidden' : 'unavailable' };
   }
 
+  /**
+   * Comprueba con el enlace de edición que el partido sigue en la nube (D6). No cuenta como lectura
+   * por código: no bloquea las lecturas de este dispositivo.
+   */
+  async checkMatch(id: string, editKey: string): Promise<CheckResult> {
+    const response = await this.#request('GET', `/api/matches/${id}`, editKey);
+    if (!response) return { kind: 'unknown' };
+    if (response.ok) return { kind: 'exists' };
+    return { kind: response.status === 403 ? 'gone' : 'unknown' };
+  }
+
   /** El resumen público de un partido por su código de lectura (L5). Sin credenciales. */
   async readSummary(code: string): Promise<SummaryResult> {
     const response = await this.#read(`/api/live/${code}`);
@@ -165,16 +188,23 @@ export class LiveCloudClient {
       if (conflict) return { kind: 'conflict', reason: conflict.reason, revision: conflict.revision };
       return { kind: 'failed' };
     }
+    if (response.status === 413) return { kind: 'rejected', reason: 'too-large' };
     return rejection(response.status) ?? { kind: 'failed' };
   }
 
-  /** La respuesta, o `null` si no ha llegado (sin red, corte a mitad, sin respuesta a tiempo). */
-  async #request(method: string, path: string, editKey: string, body: unknown): Promise<Response | null> {
+  /**
+   * La respuesta, o `null` si no ha llegado (sin red, corte a mitad, sin respuesta a tiempo). Sin
+   * `body`, la petición va sin cuerpo.
+   */
+  async #request(method: string, path: string, editKey: string, body?: unknown): Promise<Response | null> {
     try {
       return await this.#fetch(this.#base + path, {
         method,
-        headers: { 'Content-Type': 'application/json', [EDIT_KEY_HEADER]: editKey },
-        body: JSON.stringify(body),
+        headers:
+          body === undefined
+            ? { [EDIT_KEY_HEADER]: editKey }
+            : { 'Content-Type': 'application/json', [EDIT_KEY_HEADER]: editKey },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         cache: 'no-store',
         signal: AbortSignal.timeout(this.#timeoutMs),
       });

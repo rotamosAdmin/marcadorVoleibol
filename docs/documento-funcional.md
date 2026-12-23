@@ -134,7 +134,7 @@ La **ventana de color personalizado** se abre encima, con los mismos botones:
 
 - **Empezar a anotar** crea el partido con el set 1 a 0-0 y abre la pantalla de anotar. Un nombre que se deja vacío pasa a ser «Local» o «Visitante».
 - Si el navegador no permite guardar datos, se explica y no se empieza.
-- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets y el set en juego (con [todos los sets](#jugar-todos-los-sets-al-anotar) y un equipo ya ganador, también «Ganador: … · queda 1 set»), «terminado» o, si un amistoso acabó con los mismos sets, «Empate 1–1», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». A la altura del nombre, en el extremo derecho, están los iconos de **Compartir** y **Descargar**; debajo, del mismo tamaño, **Continuar** (o **Abrir**), a la izquierda y con el icono de reproducir, y **Eliminar**, a la derecha y con el de la papelera. Los que la nube ya no tiene (caducados a los 30 días sin cambios, o eliminados) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos.
+- **Partidos anteriores** solo aparece si hay partidos guardados en el dispositivo. Cada uno muestra los sets y el set en juego (con [todos los sets](#jugar-todos-los-sets-al-anotar) y un equipo ya ganador, también «Ganador: … · queda 1 set»), «terminado» o, si un amistoso acabó con los mismos sets, «Empate 1–1», el código y, si otro dispositivo tomó el control, «ya no lo anotas aquí». A la altura del nombre, en el extremo derecho, están los iconos de **Compartir** y **Descargar**; debajo, del mismo tamaño, **Continuar** (o **Abrir**), a la izquierda y con el icono de reproducir, y **Eliminar**, a la derecha y con el de la papelera. Los que la nube ya no tiene (caducados a los 30 días sin cambios, o eliminados) no aparecen y se eliminan del dispositivo; sin conexión aparecen todos. La comprobación usa el enlace de edición de cada partido, no su código, así que tener muchos caducados no impide seguir otro partido por su código.
   - **Descargar** y **Compartir** son solo un icono (el nombre lo anuncia el lector de pantalla). El archivo es un ZIP de proyecto, «AAAA-MM-DD Local - Visitante.zip», con lo anotado hasta ese momento: equipos, colores, reglas y eventos, sin tiempos de vídeo. El programa de Windows lo importa como cualquier otro ZIP ([4](#4-programa-de-windows)). Funciona sin conexión.
   - **Descargar** lo guarda en el dispositivo, sin más avisos.
   - **Compartir** abre el menú de compartir del sistema con el archivo. Solo aparece en móviles y tabletas cuyo navegador permite compartir archivos. Si el navegador rechaza el ZIP, el archivo se descarga.
@@ -282,6 +282,7 @@ Otros avisos de esta pantalla:
 
 - «No se ha podido guardar en este dispositivo…»: se reintenta con el siguiente cambio.
 - «Enlace no válido, o partido caducado»: la nube no acepta el partido (lo borró por llevar 30 días sin cambios, o el enlace no es el suyo). Se sigue guardando en el dispositivo, pero ya no se envía.
+- «El partido es demasiado grande para enviarlo»: el registro pasa del tamaño que admite la nube (96 KB, muy por encima de un partido de cinco sets). Se puede seguir anotando y se guarda en el dispositivo, pero ya no se envía.
 
 ### 3.4 Compartir el partido
 

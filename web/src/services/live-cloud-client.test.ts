@@ -111,6 +111,47 @@ describe('borrar de la nube', () => {
   });
 });
 
+describe('comprobar un partido guardado (D6)', () => {
+  it('pide la ruta de edición con el secreto, sin cuerpo', async () => {
+    let seen: { url: string; init: RequestInit } | undefined;
+    const result = await new LiveCloudClient(async (url, init) => {
+      seen = { url, init };
+      return new Response(null, { status: 204 });
+    }, 'https://volleyscore.test').checkMatch('id-1', 'secreto');
+    expect(result).toEqual({ kind: 'exists' });
+    expect(seen?.url).toBe('https://volleyscore.test/api/matches/id-1');
+    expect(seen?.init.method).toBe('GET');
+    expect(seen?.init.headers).toEqual({ 'X-Edit-Key': 'secreto' });
+    expect(seen?.init.body).toBeUndefined();
+  });
+
+  it('403: ya no está o el secreto no vale', async () => {
+    expect(await client(() => new Response('{}', { status: 403 })).checkMatch('id', 'k')).toEqual({ kind: 'gone' });
+  });
+
+  it.each([429, 500, 503])('%i no se sabe', async (status) => {
+    expect(await client(() => new Response('{}', { status })).checkMatch('id', 'k')).toEqual({ kind: 'unknown' });
+  });
+
+  it('sin red no se sabe', async () => {
+    const result = await client(() => Promise.reject(new TypeError('Failed to fetch'))).checkMatch('id', 'k');
+    expect(result).toEqual({ kind: 'unknown' });
+  });
+});
+
+describe('partido demasiado grande (D7)', () => {
+  it('413 es un rechazo que no se reintenta', async () => {
+    const match = createLiveMatch({
+      teams: { A: { name: 'Peñón', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } },
+      bestOf: 3,
+      firstServe: 'A',
+    });
+    const tooLarge = client(() => new Response('{"error":"too-large"}', { status: 413 }));
+    expect(await tooLarge.send(match, DEVICE)).toEqual({ kind: 'rejected', reason: 'too-large' });
+    expect(await tooLarge.create(match, DEVICE)).toEqual({ kind: 'rejected', reason: 'too-large' });
+  });
+});
+
 describe('una red que no responde', () => {
   // Un `fetch` que ni responde ni falla, como una wifi colgada: solo termina si se cancela la petición.
   const hung = (_url: string, init: RequestInit) =>

@@ -19,6 +19,8 @@ export type SyncStatus =
   | 'offline'
   /** El enlace no vale o el partido ha caducado: no se reintenta. */
   | 'rejected'
+  /** El partido pasa del tamaño que admite la nube (D7): no se reintenta; sigue en el dispositivo. */
+  | 'too-large'
   /** Anota otro dispositivo. */
   | 'lost';
 
@@ -126,7 +128,7 @@ export class LiveSync {
   /** Un envío; `false` si no hay que seguir (falla, o se ha perdido el control). */
   async #round(): Promise<boolean> {
     const match = this.#keeper.match;
-    if (match.cloud.lost || this.#status === 'rejected') return false;
+    if (match.cloud.lost || this.#status === 'rejected' || this.#status === 'too-large') return false;
     const check = this.#check;
     const pending = match.cloud.code === null || hasUnsentChanges(match);
     if (!pending && !check) {
@@ -167,7 +169,7 @@ export class LiveSync {
         this.#setStatus('lost');
         return false;
       case 'rejected':
-        this.#setStatus('rejected');
+        this.#setStatus(result.reason === 'too-large' ? 'too-large' : 'rejected');
         return false;
       case 'failed': {
         const delay = this.#retryDelaysMs[Math.min(this.#failures, this.#retryDelaysMs.length - 1)];

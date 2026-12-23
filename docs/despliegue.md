@@ -24,8 +24,9 @@ El código está en [`web/src/server/`](../web/src/server) y usa las reglas de `
 
 | Petición | Qué hace | Respuestas |
 |---|---|---|
-| `POST /api/matches` | Crea el partido con el registro y da su código de lectura. Repetirla con el mismo secreto devuelve el mismo código. | 201, 200, 400, 403, 429 |
-| `PUT /api/matches/<id>` | Guarda el registro entero si viene del dispositivo que anota y su revisión es mayor (L3). La misma revisión es un reenvío y no cambia nada. | 200, 400, 403, 409 |
+| `POST /api/matches` | Crea el partido con el registro y da su código de lectura. Repetirla con el mismo secreto devuelve el mismo código. | 201, 200, 400, 403, 413, 429 |
+| `GET /api/matches/<id>` | Comprueba con el secreto que el partido sigue en la nube: la usa la lista de partidos para anotar. Cuenta en el límite de envíos, no en el de lecturas. | 204, 403, 429 |
+| `PUT /api/matches/<id>` | Guarda el registro entero si viene del dispositivo que anota y su revisión es mayor (L3). La misma revisión es un reenvío y no cambia nada. | 200, 400, 403, 409, 413 |
 | `POST /api/matches/<id>/control` | Relevo: el dispositivo pasa a ser el que anota. Devuelve lo que tiene la nube. | 200, 400, 403 |
 | `GET /api/live/<código>` | Resumen público para seguir el partido (L5). | 200, 404, 429 |
 | `GET /api/log/<código>` | Registro completo, para importarlo en el escritorio (L7). | 200, 404, 429 |
@@ -35,6 +36,8 @@ Los tipos de las peticiones y respuestas están en [`web/src/domain/live-cloud.t
 Una ruta que existe con un método que no admite da 405 con la cabecera `Allow`. Un `%` que no forma un carácter válido (`/api/live/%E0`) se trata como un código o id que no existe: 404 en las lecturas y 403 en las de edición. Un fallo inesperado (sin credenciales, cuota agotada) da 503 `{"error":"unavailable"}` y deja en los registros de Vercel una línea con el método, la ruta, el nombre del error y su mensaje; de los errores de Upstash se quita el comando (`, command was: …`), que lleva el partido.
 
 - **Credenciales (L4).** Crear, enviar y tomar el control llevan el secreto del enlace de edición en la cabecera `X-Edit-Key` y el id del dispositivo en el cuerpo. El servidor guarda solo el SHA-256 del secreto. Un secreto incorrecto y un partido que no existe dan el mismo 403.
+- **413.** `{"error":"too-large"}`: el cuerpo pasa de 96 KB (`MAX_BODY_BYTES`). Al enviar, solo lo recibe quien tiene el secreto; el cliente no lo reintenta.
+- **Comprobar partidos guardados.** Al abrir la lista de partidos para anotar, el dispositivo comprueba los suyos con `GET /api/matches/<id>`, de 4 en 4, y solo quita los que reciben 403. Usa el enlace de edición y no el código para que no cuente como probar códigos: muchos partidos caducados no bloquean las lecturas.
 - **409.** `{"reason":"device"}` si anota otro dispositivo; `{"reason":"revision"}` si la nube tiene una revisión más reciente. Las dos llevan la revisión guardada.
 - **Datos guardados.** Solo nombres y colores de los equipos, al mejor de 3 o 5, saque inicial, cronología con la hora real y revisión. El servidor descarta todo lo demás (también el id del partido, que forma parte del enlace de edición), rechaza los eventos con tiempo de vídeo y calcula él mismo el resumen público.
 - **Caducidad.** Cada partido son tres claves (`live:edit:<id>`, `live:summary:<código>` y `live:log:<código>`) que caducan 30 días después de la última modificación. Cada envío y cada relevo renuevan la caducidad.

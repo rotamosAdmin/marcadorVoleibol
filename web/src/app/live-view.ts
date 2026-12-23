@@ -320,7 +320,9 @@ function mount(
       ? 'No se ha podido guardar en este dispositivo. Sigue anotando: se reintentará con el siguiente cambio.'
       : sync.status === 'rejected'
         ? 'Enlace no válido, o partido caducado'
-        : '';
+        : sync.status === 'too-large'
+          ? 'El partido es demasiado grande para enviarlo'
+          : '';
   };
 
   const showSync = () => {

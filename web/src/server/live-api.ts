@@ -113,6 +113,7 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
       if (!keyHash) return forbidden();
       if (!(await limits.hit('create', client.origin))) return tooManyRequests();
       const body = await readBody(request);
+      if (body === TOO_LARGE) return tooLarge();
       const document = parseDocument(body);
       const id = isObject(body) && isObject(body.match) ? body.match.id : undefined;
       if (!document || !isCloudId(id)) return badRequest();
@@ -152,6 +153,7 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
         const found = await authorize(id, keyHash);
         if (!found) return forbidden();
         // El cuerpo se valida solo para quien tiene el secreto.
+        if (body === TOO_LARGE) return tooLarge();
         document ??= parseDocument(body);
         if (!document) return badRequest();
         const { raw, edit } = found;
@@ -169,6 +171,19 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
         }
       }
       return busy();
+    },
+
+    /**
+     * `GET /api/matches/<id>` con el secreto (D6): 204 si el partido sigue en la nube y el secreto es
+     * el suyo; 403 si no o si no existe. Cuenta como un envío, no como una lectura por código: así
+     * comprobar los partidos guardados no bloquea las lecturas del dispositivo.
+     */
+    async checkMatch(request: Request, client: Client, id: string): Promise<Response> {
+      const keyHash = await editKeyHash(request);
+      if (!keyHash || !isCloudId(id)) return forbidden();
+      if (!(await limits.hit('write', client.origin))) return tooManyRequests();
+      if (!(await authorize(id, keyHash))) return forbidden();
+      return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
     },
 
     /** `POST /api/matches/<id>/control`: el relevo. Devuelve lo último que tiene la nube. */
@@ -263,15 +278,18 @@ function parseDocument(body: unknown): { deviceId: string; match: CloudMatch } |
   }
 }
 
-/** El cuerpo en JSON; `undefined` si no lo es o pasa de `MAX_BODY_BYTES`. */
+/** Lo que da `readBody` si el cuerpo pasa de `MAX_BODY_BYTES`. */
+const TOO_LARGE = Symbol('too-large');
+
+/** El cuerpo en JSON; `undefined` si no lo es y `TOO_LARGE` si pasa de `MAX_BODY_BYTES`. */
 async function readBody(request: Request): Promise<unknown> {
   // Si lo anuncia, se rechaza sin leerlo.
-  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return undefined;
+  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return TOO_LARGE;
   const text = await request.text();
   // Cada carácter ocupa entre 1 y 3 bytes en UTF-8 (4 los pares de sustitutos, que son 2 caracteres).
-  if (text.length > MAX_BODY_BYTES) return undefined;
+  if (text.length > MAX_BODY_BYTES) return TOO_LARGE;
   if (text.length * 3 > MAX_BODY_BYTES && new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-    return undefined;
+    return TOO_LARGE;
   }
   try {
     return JSON.parse(text) as unknown;
@@ -311,4 +329,6 @@ const badRequest = () => error(400, 'invalid');
 const forbidden = () => error(403, 'forbidden');
 const notFound = () => error(404, 'not_found', CORS);
 const tooManyRequests = () => error(429, 'rate_limited', { ...CORS, 'Retry-After': '60' });
+/** El partido pasa del tamaño que admite la nube (D7): no sirve reintentarlo. */
+const tooLarge = () => error(413, 'too-large');
 const busy = () => error(503, 'busy');
