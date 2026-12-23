@@ -70,11 +70,11 @@ Una incidencia y un PR por grupo. Los grupos 2-9 dependen solo del 1 y pueden ha
 
 ## 9. Rendimiento, robustez y accesibilidad
 
-- [ ] 9.1 Peso del paquete web y carga inicial; re-pintados y memoria en una sesión larga de «Anotar»
-- [ ] 9.2 IndexedDB (cuota, tamaño, migraciones) y marcador en directo sin conexión
-- [ ] 9.3 `renderer`: tiempo, memoria y disco al generar un vídeo de referencia
-- [ ] 9.4 Accesibilidad con `axe-core` y revisión manual con teclado y en móvil
-- [ ] 9.5 Informe `docs/auditoria/09-rendimiento-y-accesibilidad.md` con hallazgos `AUD-PRF-NNN`
+- [x] 9.1 Peso del paquete web y carga inicial; re-pintados y memoria en una sesión larga de «Anotar»
+- [x] 9.2 IndexedDB (cuota, tamaño, migraciones) y marcador en directo sin conexión
+- [x] 9.3 `renderer`: tiempo, memoria y disco al generar un vídeo de referencia
+- [x] 9.4 Accesibilidad con `axe-core` y revisión manual con teclado y en móvil
+- [x] 9.5 Informe `docs/auditoria/09-rendimiento-y-accesibilidad.md` con hallazgos `AUD-PRF-NNN`
 
 ## 10. Informe general y trabajo resultante
 
