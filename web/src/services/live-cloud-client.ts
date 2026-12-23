@@ -59,14 +59,26 @@ export type LogResult =
 
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
+/** Una petición que no responde en este tiempo se trata como una red caída (D5). */
+export const REQUEST_TIMEOUT_MS = 10_000;
+
 export class LiveCloudClient {
   readonly #fetch: Fetch;
   readonly #base: string;
+  readonly #timeoutMs: number;
 
-  /** `base` es la dirección de la web publicada; vacía, la misma desde la que se sirve la página. */
-  constructor(fetch: Fetch = (input, init) => globalThis.fetch(input, init), base = '') {
+  /**
+   * `base` es la dirección de la web publicada; vacía, la misma desde la que se sirve la página.
+   * `timeoutMs` es lo que se espera una respuesta antes de darla por perdida.
+   */
+  constructor(
+    fetch: Fetch = (input, init) => globalThis.fetch(input, init),
+    base = '',
+    timeoutMs = REQUEST_TIMEOUT_MS,
+  ) {
     this.#fetch = fetch;
     this.#base = base;
+    this.#timeoutMs = timeoutMs;
   }
 
   /** Crea el partido en la nube; repetirlo con el mismo secreto devuelve el mismo código. */
@@ -129,7 +141,11 @@ export class LiveCloudClient {
   async #read(path: string): Promise<Response | 'missing' | 'offline' | 'unavailable'> {
     let response: Response;
     try {
-      response = await this.#fetch(this.#base + path, { method: 'GET', cache: 'no-store' });
+      response = await this.#fetch(this.#base + path, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(this.#timeoutMs),
+      });
     } catch {
       return 'offline';
     }
@@ -152,7 +168,7 @@ export class LiveCloudClient {
     return rejection(response.status) ?? { kind: 'failed' };
   }
 
-  /** La respuesta, o `null` si no ha llegado (sin red, corte a mitad). */
+  /** La respuesta, o `null` si no ha llegado (sin red, corte a mitad, sin respuesta a tiempo). */
   async #request(method: string, path: string, editKey: string, body: unknown): Promise<Response | null> {
     try {
       return await this.#fetch(this.#base + path, {
@@ -160,6 +176,7 @@ export class LiveCloudClient {
         headers: { 'Content-Type': 'application/json', [EDIT_KEY_HEADER]: editKey },
         body: JSON.stringify(body),
         cache: 'no-store',
+        signal: AbortSignal.timeout(this.#timeoutMs),
       });
     } catch {
       return null;

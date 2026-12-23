@@ -29,11 +29,11 @@ Incidencia: #356. Hallazgos: `AUD-API-005`. Depende del grupo 1.
 
 Incidencia: #357. Hallazgos: `AUD-PRF-001`, `AUD-PRF-011`, `AUD-WEB-008`.
 
-- [ ] 3.1 `AbortSignal.timeout(10_000)` en `#request` y `#read`, con el aborto como `offline` (D5); prueba con un `fetch` que no resuelve: «Sin conexión» y reintento
-- [ ] 3.2 `LiveFollower` sin consultas con la pestaña oculta; prueba con `visibilityState` simulado
-- [ ] 3.3 Textos de reintento con las fórmulas de D8
-- [ ] 3.4 Documentación: «Sin conexión» con una red que no responde en `docs/problemas-frecuentes.md`
-- [ ] 3.5 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 3.1 `AbortSignal.timeout(10_000)` en `#request` y `#read`, con el aborto como `offline` (D5); prueba con un `fetch` que no resuelve: «Sin conexión» y reintento
+- [x] 3.2 `LiveFollower` sin consultas con la pestaña oculta; prueba con `visibilityState` simulado
+- [x] 3.3 Textos de reintento con las fórmulas de D8
+- [x] 3.4 Documentación: «Sin conexión» con una red que no responde en `docs/problemas-frecuentes.md`
+- [x] 3.5 `npm test`, `npm run lint` y `npm run build` en `web/`
 
 ## 4. Partidos guardados y partido demasiado grande
 

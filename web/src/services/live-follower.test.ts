@@ -184,6 +184,34 @@ describe('seguir un partido', () => {
     expect(live(follower.state).summary.score.A).toBe(1);
   });
 
+  it('con la pestaña oculta no consulta la nube y al volver lo hace enseguida', async () => {
+    const code = await publish(newMatch());
+    follow(code);
+    await vi.advanceTimersByTimeAsync(0);
+    page.visibilityState = 'hidden';
+    page.dispatchEvent(new Event('visibilitychange'));
+    const asked = requests;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(requests).toBe(asked);
+
+    page.visibilityState = 'visible';
+    page.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requests).toBe(asked + 1);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(requests).toBe(asked + 2);
+  });
+
+  it('una consulta en vuelo al ocultarse la pestaña no programa otra', async () => {
+    const code = await publish(newMatch());
+    follow(code);
+    page.visibilityState = 'hidden';
+    await vi.advanceTimersByTimeAsync(0);
+    const asked = requests;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(requests).toBe(asked);
+  });
+
   it('no solapa consultas', async () => {
     const code = await publish(newMatch());
     const follower = follow(code);
