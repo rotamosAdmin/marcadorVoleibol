@@ -1,7 +1,7 @@
 import { duplicateProject } from '../domain/duplicate-project';
 import type { Project } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
-import { UnreadableProjectError } from '../storage/project-repository';
+import { UnreadableProjectError } from '../storage/repositories';
 import { readPackage } from './read-package';
 
 export type ConflictChoice = 'replace' | 'copy' | 'cancel';

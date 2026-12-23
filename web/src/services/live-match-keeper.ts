@@ -1,5 +1,5 @@
 import type { LiveMatch } from '../domain/live-match';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 
 /**
  * El partido que se está anotando. Cada cambio vale al instante y se guarda en el móvil sin

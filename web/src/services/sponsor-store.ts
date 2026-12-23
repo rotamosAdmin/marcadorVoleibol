@@ -1,6 +1,6 @@
 // Almacén de la biblioteca de patrocinadores (S1), aparte del de los proyectos.
 import { checkSponsorText, sameSponsorName, sortSponsors, type Sponsor } from '../domain/sponsor';
-import type { SponsorRepository } from '../storage/sponsor-repository';
+import type { SponsorRepository } from '../storage/repositories';
 import { loadLogo, type Rasterize } from './logo-loader';
 
 export interface SponsorInput {

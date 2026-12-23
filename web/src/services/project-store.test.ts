@@ -1,5 +1,3 @@
-import 'fake-indexeddb/auto';
-import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
 import { appendEvent, clearEvents, removeEvents, replaceEvent } from '../domain/event-list';
@@ -7,16 +5,15 @@ import { point, s, serve, setEnd, setStart, timeout } from '../domain/match-log.
 import { currentState } from '../domain/match-state';
 import type { MatchEvent, Project, SetStartEvent } from '../domain/project';
 import { scoreboardChanges } from '../domain/timeline';
-import { IndexedDbProjectRepository } from '../storage/project-repository';
+import { MemoryProjectRepository } from './memory-repositories.testing';
 import { ProjectStore } from './project-store';
 
-let repository: IndexedDbProjectRepository;
+let repository: MemoryProjectRepository;
 let store: ProjectStore;
 
 beforeEach(() => {
-  vi.stubGlobal('indexedDB', new IDBFactory());
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  repository = new IndexedDbProjectRepository();
+  repository = new MemoryProjectRepository();
   store = new ProjectStore(repository);
 });
 
@@ -32,7 +29,7 @@ const rename =
 const quotaError = () => new DOMException('Sin espacio', 'QuotaExceededError');
 
 async function storedName(id: string): Promise<string | undefined> {
-  return (await new IndexedDbProjectRepository().get(id))?.match.name;
+  return (await repository.get(id))?.match.name;
 }
 
 async function addProject(name = 'Inicial'): Promise<Project> {
@@ -48,7 +45,7 @@ describe('guardado automático', () => {
     expect(store.state).toMatchObject({ unsaved: true, saveFailed: false });
     await vi.waitFor(() => expect(store.state.unsaved).toBe(false));
 
-    const reopened = new ProjectStore(new IndexedDbProjectRepository());
+    const reopened = new ProjectStore(repository);
     expect(await reopened.open(id)).toBe(true);
     expect(reopened.state.project).toEqual(store.state.project);
     expect(reopened.state.project?.match.name).toBe('Nuevo');
@@ -315,7 +312,7 @@ describe('deshacer y rehacer', () => {
     store.undo();
     expect(seen[0]).toBe(true);
     await store.flush();
-    expect((await new IndexedDbProjectRepository().get(id))?.events).toEqual([]);
+    expect((await repository.get(id))?.events).toEqual([]);
   });
 });
 

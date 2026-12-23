@@ -2,7 +2,7 @@
 // conexión no borra nada; si este dispositivo ya no lo anota, solo lo borra de aquí.
 import type { LiveMatch } from '../domain/live-match';
 import { matchTitle } from '../domain/match-share';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import type { LiveCloudClient } from './live-cloud-client';
 
 export type RemoveOutcome =

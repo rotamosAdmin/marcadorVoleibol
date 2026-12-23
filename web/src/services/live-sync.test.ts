@@ -1,5 +1,3 @@
-import 'fake-indexeddb/auto';
-import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newEditKey, type CloudMatchRecord } from '../domain/live-cloud';
 import {
@@ -14,7 +12,7 @@ import {
 import { liveApi, MAX_BODY_BYTES, type LiveApi } from '../server/live-api';
 import { routeLiveApi } from '../server/live-router';
 import { Clock, MemoryLimits, MemoryStore } from '../server/memory-store';
-import { IndexedDbLiveMatchRepository } from '../storage/live-match-repository';
+import { MemoryLiveMatchRepository } from './memory-repositories.testing';
 import { LiveCloudClient, type Fetch } from './live-cloud-client';
 import { LiveMatchKeeper } from './live-match-keeper';
 import { LiveSync, type LiveSyncOptions } from './live-sync';
@@ -28,6 +26,8 @@ let api: LiveApi;
 /** Qué hace la red con la próxima petición. */
 let network: 'up' | 'down' | 'cut';
 let requests: string[];
+/** El almacenamiento del móvil: el mismo en toda la prueba, como al recargar la página. */
+let repository: MemoryLiveMatchRepository;
 
 /** La red entre el móvil y las funciones: puede caer, o cortarse tras llegar la petición. */
 const fetchThroughNetwork: Fetch = async (input, init) => {
@@ -40,7 +40,7 @@ const fetchThroughNetwork: Fetch = async (input, init) => {
 };
 
 beforeEach(() => {
-  vi.stubGlobal('indexedDB', new IDBFactory());
+  repository = new MemoryLiveMatchRepository();
   const clock = new Clock();
   store = new MemoryStore(clock);
   api = liveApi({ store, limits: new MemoryLimits(clock) });
@@ -54,7 +54,6 @@ afterEach(() => {
 });
 
 const client = new LiveCloudClient(fetchThroughNetwork);
-const repository = () => new IndexedDbLiveMatchRepository();
 
 async function started(options: LiveSyncOptions = {}) {
   const match = createLiveMatch({
@@ -62,7 +61,7 @@ async function started(options: LiveSyncOptions = {}) {
     bestOf: 3,
     firstServe: 'A',
   });
-  const keeper = new LiveMatchKeeper(repository(), match);
+  const keeper = new LiveMatchKeeper(repository, match);
   const sync = new LiveSync(keeper, client, DEVICE, { online: () => network !== 'down', ...options });
   return { keeper, sync };
 }
@@ -90,7 +89,7 @@ describe('una red colgada', () => {
       bestOf: 3,
       firstServe: 'A',
     });
-    const keeper = new LiveMatchKeeper(repository(), match);
+    const keeper = new LiveMatchKeeper(repository, match);
     const sync = new LiveSync(keeper, new LiveCloudClient(wifi, '', 20), DEVICE);
 
     point(keeper);
@@ -258,12 +257,12 @@ describe('enviar (L3)', () => {
     await sync.flush();
     await keeper.saved;
 
-    const reloaded = (await repository().get(keeper.match.id))!;
+    const reloaded = (await repository.get(keeper.match.id))!;
     expect(reloaded.cloud).toEqual(keeper.match.cloud);
     expect(unsentChanges(reloaded)).toBe(2);
 
     network = 'up';
-    const again = new LiveSync(new LiveMatchKeeper(repository(), reloaded), client, DEVICE);
+    const again = new LiveSync(new LiveMatchKeeper(repository, reloaded), client, DEVICE);
     await again.flush();
     expect(again.status).toBe('sent');
     expect((await cloud(reloaded.cloud.code)).match.events).toEqual(reloaded.events);
@@ -303,7 +302,7 @@ describe('partido demasiado grande (D7)', () => {
     expect(requests).toEqual([]);
     expect(unsentChanges(keeper.match)).toBe(2);
     await keeper.saved;
-    expect((await repository().get(keeper.match.id))?.events).toEqual(keeper.match.events);
+    expect((await repository.get(keeper.match.id))?.events).toEqual(keeper.match.events);
   });
 });
 
@@ -325,7 +324,7 @@ describe('relevo (L4)', () => {
     expect(other.cloud).toEqual({ ...keeper.match.cloud, lost: null });
     expect(unsentChanges(other)).toBe(0);
 
-    const otherKeeper = new LiveMatchKeeper(repository(), other);
+    const otherKeeper = new LiveMatchKeeper(repository, other);
     const otherSync = new LiveSync(otherKeeper, client, OTHER_DEVICE);
     point(otherKeeper, 'B');
     await otherSync.flush();

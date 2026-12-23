@@ -4,7 +4,7 @@ import { choice, listGroup, row, segmented, segmentedRow } from '../components/f
 import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domain/live-match';
 import type { TeamId } from '../domain/project';
 import { parseBestOf } from '../domain/volleyball-rules';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import { createLiveMatchList } from './live-match-list';
 import { HOME_HASH, liveHash } from './routes';
 

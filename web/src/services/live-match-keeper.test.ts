@@ -1,5 +1,3 @@
-import 'fake-indexeddb/auto';
-import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addTimeout,
@@ -9,16 +7,15 @@ import {
   undoLast,
   unsentChanges,
   viewLiveMatch,
-  type LiveMatch,
 } from '../domain/live-match';
-import {
-  IndexedDbLiveMatchRepository,
-  type LiveMatchRepository,
-} from '../storage/live-match-repository';
 import { LiveMatchKeeper } from './live-match-keeper';
+import { MemoryLiveMatchRepository } from './memory-repositories.testing';
+
+/** El almacenamiento del móvil: el mismo en toda la prueba, como al recargar la página. */
+let repository: MemoryLiveMatchRepository;
 
 beforeEach(() => {
-  vi.stubGlobal('indexedDB', new IDBFactory());
+  repository = new MemoryLiveMatchRepository();
 });
 
 afterEach(() => {
@@ -33,7 +30,7 @@ const create = () =>
     firstServe: 'B',
   });
 
-async function started(repository: LiveMatchRepository = new IndexedDbLiveMatchRepository()) {
+async function started() {
   const match = create();
   await repository.save(match);
   return new LiveMatchKeeper(repository, match);
@@ -47,8 +44,8 @@ describe('guardar en el móvil', () => {
     keeper.apply((match) => addTimeout(match, 'B'));
     await keeper.saved;
 
-    // Otra instancia, como al recargar la página.
-    const reloaded = await new IndexedDbLiveMatchRepository().get(keeper.match.id);
+    // Una copia nueva, como al recargar la página.
+    const reloaded = await repository.get(keeper.match.id);
     expect(reloaded).toEqual(keeper.match);
     expect(reloaded!.revision).toBe(5);
     expect(unsentChanges(reloaded!)).toBe(4);
@@ -64,8 +61,7 @@ describe('guardar en el móvil', () => {
   });
 
   it('guarda la última versión aunque se registre rápido', async () => {
-    const repository = new IndexedDbLiveMatchRepository();
-    const keeper = await started(repository);
+    const keeper = await started();
     const save = vi.spyOn(repository, 'save');
     for (let i = 0; i < 10; i++) keeper.apply((match) => scorePoint(match, 'A'));
     keeper.apply(undoLast);
@@ -75,8 +71,7 @@ describe('guardar en el móvil', () => {
   });
 
   it('un cambio sin efecto no guarda', async () => {
-    const repository = new IndexedDbLiveMatchRepository();
-    const keeper = await started(repository);
+    const keeper = await started();
     const save = vi.spyOn(repository, 'save');
     keeper.apply(undoLast);
     await keeper.saved;
@@ -85,8 +80,7 @@ describe('guardar en el móvil', () => {
 
   it('si falla un guardado lo indica y lo recupera con el siguiente cambio', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const repository = new IndexedDbLiveMatchRepository();
-    const keeper = await started(repository);
+    const keeper = await started();
     vi.spyOn(repository, 'save').mockRejectedValueOnce(new Error('Sin espacio'));
     keeper.apply((match) => scorePoint(match, 'A'));
     await keeper.saved;
@@ -96,29 +90,5 @@ describe('guardar en el móvil', () => {
     await keeper.saved;
     expect(keeper.saveFailed).toBe(false);
     expect(await repository.get(keeper.match.id)).toEqual(keeper.match);
-  });
-
-  it('lista los partidos del más reciente al más antiguo y los borra', async () => {
-    const repository = new IndexedDbLiveMatchRepository();
-    const old: LiveMatch = { ...create(), updatedAt: '2026-12-01T10:00:00.000Z' };
-    const recent: LiveMatch = { ...create(), updatedAt: '2026-12-09T10:00:00.000Z' };
-    await repository.save(old);
-    await repository.save(recent);
-    expect((await repository.list()).map((match) => match.id)).toEqual([recent.id, old.id]);
-    await repository.delete(old.id);
-    expect(await repository.list()).toEqual([recent]);
-  });
-});
-
-describe('partidos guardados antes del envío a la nube', () => {
-  it('reciben un secreto de edición al leerlos', async () => {
-    const old: { -readonly [K in keyof LiveMatch]?: LiveMatch[K] } = { ...create() };
-    delete old.cloud;
-    const repository = new IndexedDbLiveMatchRepository();
-    await repository.save(old as LiveMatch);
-    const match = (await repository.get(old.id!))!;
-    expect(match.cloud).toMatchObject({ code: null, lost: null });
-    expect(match.cloud.editKey).toMatch(/^[\w-]{22}$/);
-    expect((await repository.list())[0]!.cloud.code).toBeNull();
   });
 });

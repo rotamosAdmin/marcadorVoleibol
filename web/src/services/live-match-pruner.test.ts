@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLiveMatch, withReadCode, type LiveMatch } from '../domain/live-match';
-import type { LiveMatchRepository } from '../storage/live-match-repository';
+import type { LiveMatchRepository } from '../storage/repositories';
 import type { CheckResult } from './live-cloud-client';
 import { availableMatches, CHECKS_AT_ONCE } from './live-match-pruner';
 
