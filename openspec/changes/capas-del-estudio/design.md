@@ -36,6 +36,16 @@
 - Constantes de calidad (`LIMIT_MODES`, `QUALITIES`) a `domain/`; `projectHash` y `SPONSORS_HASH` a un módulo de rutas sin dependencias de `app`; `queue-panel-text` junto a `queue-panel`; el tema en directo, por el contexto.
 - Una regla `no-restricted-imports` por carpeta en `web/eslint.config.js`, como la de `domain/`.
 
+Al aplicarlo (#354):
+
+- `import/` y `export/` desaparecen: todo pasa a `format/` salvo `importProject` e `importLiveMatch`, que usan `ProjectStore` y van a `services/`. `parseCloudMatch` y las piezas del partido quedan en `format/cloud-match.ts`, y los validadores básicos en `format/parsers.ts`: la API ya no carga el validador de proyectos.
+- `exportProject` recibe siempre cómo reducir los escudos (`withScoreboardLogos` y `withLogoIn` desde `services/save-copy.ts`), en lugar de importarlos.
+- `storage/` declara lo que necesita del puente con Python (`ProjectFiles`, `SettingsFile`) y `Desktop` las amplía: `storage/` no importa de `services/`.
+- Las rutas van a `routes/routes.ts`, que solo depende de `domain/`; `size-limit-text`, que usa `queue-panel-text`, también pasa a `components/`.
+- El tema en directo llega por `AppContext.liveTheme` (`LiveThemeStorage`).
+- Las pruebas de `services/` pueden importar de `server/`, para probar los clientes contra la API con el almacén en memoria.
+- `downloadIcon` queda como único icono de la flecha sobre la bandeja; «Importar marcador» lo usa también.
+
 ### D5. `domain/` con globales de ES
 
 En `web/eslint.config.js`, `domain/` recibe `globals.es2024` en lugar de `globals.browser`, con `no-undef` activo (typescript-eslint lo apaga en TypeScript, y sin él los globales no se comprobarían). Se añaden a mano los que `domain/` ya usa y existen igual en Node: `crypto`, `btoa`, `atob`, `TextEncoder`, `TextDecoder` y `URL`; sus pruebas, además, `performance`.

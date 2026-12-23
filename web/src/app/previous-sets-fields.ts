@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { numberInput, readNumber, segmented, segmentedRow } from '../components/field';
 import type { PerTeam, PreviousSets, Score, Team, TeamId } from '../domain/project';
 import { scoreKey } from './sets-check';

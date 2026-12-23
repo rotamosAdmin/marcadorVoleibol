@@ -2,7 +2,7 @@
 // (elegirlos de la biblioteca, ordenarlos y ponerlos al día) y las piezas que los muestran en el vídeo.
 import { createPiecePanel, type PiecePanel } from '../components/sponsor-piece-options';
 import { createSponsorPreview } from '../components/sponsor-preview';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { groupFooter } from '../components/field';
 import type { Project, SponsorPieceKind } from '../domain/project';
 import {
@@ -16,7 +16,7 @@ import { MAX_SPONSOR_PIECES, PIECE_LABELS } from '../domain/sponsor-pieces';
 import { newerInLibrary, updateFromLibrary, type Sponsor } from '../domain/sponsor';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
-import { SPONSORS_HASH } from './routes';
+import { SPONSORS_HASH } from '../routes/routes';
 
 const KINDS: readonly SponsorPieceKind[] = ['fixed', 'carousel', 'ticker', 'bumper', 'breaks', 'closing'];
 

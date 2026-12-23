@@ -3,11 +3,11 @@ import { PUBLISHED_WEB_URL } from '../domain/app-info';
 import { applyScoreboard } from '../domain/apply-scoreboard';
 import { projectsFromLiveMatch } from '../domain/live-import';
 import type { Project } from '../domain/project';
-import { readPackage } from '../import/read-package';
+import { readPackage } from '../format/read-package';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import type { ProjectStore } from '../services/project-store';
 import { disclosureGroup } from './disclosure';
-import { importIcon } from './icons';
+import { downloadIcon } from './icons';
 import { createImportForm } from './import-form';
 import { importScoreboardDialog } from './import-scoreboard-dialog';
 import { createLiveImportForm } from './live-import-form';
@@ -44,7 +44,7 @@ export function createScoreboardImport(store: ProjectStore, signal: AbortSignal)
     },
   });
 
-  const { nodes } = disclosureGroup()([importIcon(), 'Importar marcador'], [zip, live]);
+  const { nodes } = disclosureGroup()([downloadIcon(), 'Importar marcador'], [zip, live]);
   const [button, panel] = nodes as [HTMLButtonElement, HTMLElement];
   panel.classList.add('player-import');
   return { button, panel };

@@ -20,7 +20,7 @@ import { CLOSING_TITLE_MAX, PIECE_LABELS, PIECE_LIMITS } from '../domain/sponsor
 import type { ProjectStore } from '../services/project-store';
 import { formatTime, parseTime } from '../domain/video-time';
 import { colorPicker } from './color-picker';
-import { element } from './element';
+import { element } from '../util/element';
 import { choice, errorMessage, numberInput, readNumber, row } from './field';
 
 const SECOND = 1000;

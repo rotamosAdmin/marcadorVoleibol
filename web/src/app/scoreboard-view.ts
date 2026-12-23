@@ -1,6 +1,6 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { choice, field, group, numberInput, radio, readNumber } from '../components/field';
 import { barChartIcon, redoIcon, undoIcon } from '../components/icons';
 import { isTyping, keepFocusOnClick } from '../components/keyboard';

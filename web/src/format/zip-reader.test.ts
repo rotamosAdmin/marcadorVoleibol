@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createZip } from '../export/zip-writer';
-import { crc32 } from '../services/crc32';
+import { createZip } from './zip-writer';
+import { crc32 } from '../util/crc32';
 import { openZip } from './zip-reader';
 
 const bytes = (text: string) => new TextEncoder().encode(text);

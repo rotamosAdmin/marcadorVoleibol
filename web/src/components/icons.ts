@@ -16,11 +16,9 @@ export const filmIcon = (): SVGSVGElement =>
     '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"/>',
   );
 
-export const importIcon = (): SVGSVGElement =>
+/** Flecha hacia abajo sobre una bandeja: descargar e importar. */
+export const downloadIcon = (): SVGSVGElement =>
   icon('<path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>');
-
-/** El mismo dibujo que importar: flecha hacia abajo sobre una bandeja. */
-export const downloadIcon = importIcon;
 
 export const playIcon = (): SVGSVGElement => icon('<path d="M7 5.5v13L18 12Z"/>');
 

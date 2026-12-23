@@ -1,5 +1,5 @@
 import { confirmDialog } from '../components/confirm-dialog';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { downloadIcon, playIcon, shareIcon, trashIcon } from '../components/icons';
 import { setBoxes } from '../components/set-boxes';
 import { projectFromSavedMatch } from '../domain/live-import';
@@ -8,7 +8,7 @@ import { isDraw } from '../domain/match-end';
 import { matchTitle } from '../domain/match-share';
 import { winnerLine } from '../domain/winner-line';
 import type { Score } from '../domain/project';
-import { exportFileName } from '../export/export-project';
+import { exportFileName } from '../format/export-project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { availableMatches } from '../services/live-match-pruner';
 import { removeLiveMatch } from '../services/live-match-remover';
@@ -17,7 +17,7 @@ import { canShareFile } from '../services/share-files';
 import { loadTextMeasurer } from '../services/text-measurer';
 import { deviceId } from '../storage/device-id';
 import type { LiveMatchRepository } from '../storage/repositories';
-import { followHash, liveHash } from './routes';
+import { followHash, liveHash } from '../routes/routes';
 import { shareHistoryLink } from './share-menu';
 
 const ZIP_TYPE = 'application/zip';

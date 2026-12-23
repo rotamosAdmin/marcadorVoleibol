@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import { createProjectTitle } from '../components/project-title';
 import { createStatusBar } from '../components/status-bar';
@@ -21,7 +21,7 @@ import {
   type ProjectRoute,
   type Route,
   type SectionId,
-} from './routes';
+} from '../routes/routes';
 import { createProjectSponsorsView } from './project-sponsors-view';
 import { createProjectStatsView } from './project-stats-view';
 import { createScoreboardView } from './scoreboard-view';
@@ -59,22 +59,22 @@ function createOtherView(
   signal: AbortSignal,
   context: AppContext,
 ): HTMLElement {
-  const { live } = context;
+  const { live, liveTheme } = context;
   switch (route.kind) {
     case 'live-new':
       if (live) return createLiveStartView(live, signal);
       break;
     case 'live':
-      if (live) return createLiveView(live, route.matchId, route.editKey, signal);
+      if (live) return createLiveView(live, liveTheme, route.matchId, route.editKey, signal);
       break;
     case 'follow':
-      if (live) return createFollowView(route.code, signal);
+      if (live) return createFollowView(liveTheme, route.code, signal);
       break;
     case 'live-stats':
-      if (live) return createLiveStatsView(live, route.matchId, signal);
+      if (live) return createLiveStatsView(live, liveTheme, route.matchId, signal);
       break;
     case 'follow-stats':
-      if (live) return createFollowStatsView(route.code, signal);
+      if (live) return createFollowStatsView(liveTheme, route.code, signal);
       break;
     case 'sponsors':
       return createSponsorsView(store, signal, context);
@@ -152,7 +152,7 @@ export function startApp(root: HTMLElement, store: ProjectStore, context: AppCon
     // El tema de la portada y del formulario de partido nuevo es el mismo que el de anotar y seguir (D1); la
     // señal lo quita al salir.
     if ((route.kind === 'home' || route.kind === 'live-new' || route.kind === 'sponsors') && context.live !== null) {
-      const themeButton = createLiveThemeToggle(signal);
+      const themeButton = createLiveThemeToggle(context.liveTheme, signal);
       themeButton.classList.add('app-header__theme');
       headerRow.append(themeButton);
       signal.addEventListener('abort', () => themeButton.remove());

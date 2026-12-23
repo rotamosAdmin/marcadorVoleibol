@@ -28,7 +28,7 @@ export function rgbToOklab(r: number, g: number, b: number): Oklab {
 }
 
 /** Canales sRGB de 0 a 255, recortados a la gama (sin redondear). */
-export function oklabToRgb({ l, a, b }: Oklab): [number, number, number] {
+function oklabToRgb({ l, a, b }: Oklab): [number, number, number] {
   const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;

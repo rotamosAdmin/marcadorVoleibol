@@ -1,6 +1,6 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { confirmDialog } from '../components/confirm-dialog';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import {
   backIcon,
   clockIcon,
@@ -50,11 +50,12 @@ import { LiveMatchKeeper } from '../services/live-match-keeper';
 import { LiveSync } from '../services/live-sync';
 import { preloadShareAssets } from '../services/share-files';
 import { deviceId } from '../storage/device-id';
+import type { LiveThemeStorage } from '../storage/live-theme';
 import type { LiveMatchRepository } from '../storage/repositories';
 import { createShareDialog, syncLabel } from './live-share';
 import { openShareMenu } from './share-menu';
 import { createTakeControl } from './live-take-control';
-import { followHash, HOME_HASH, liveHash, liveStatsHash } from './routes';
+import { followHash, HOME_HASH, liveHash, liveStatsHash } from '../routes/routes';
 
 const TEAMS = ['A', 'B'] as const;
 
@@ -64,13 +65,14 @@ const TEAMS = ['A', 'B'] as const;
  */
 export function createLiveView(
   live: LiveMatchRepository,
+  theme: LiveThemeStorage,
   matchId: string,
   editKey: string | null,
   signal: AbortSignal,
 ): HTMLElement {
   const root = element('div', { className: 'live' });
   // En claro salvo que se haya elegido oscuro (D5), también en los avisos y al tomar el control.
-  const themeToggle = createLiveThemeToggle(signal);
+  const themeToggle = createLiveThemeToggle(theme, signal);
   // El logotipo de la imagen y del PDF, ahora que hay conexión: al terminar puede no haberla.
   void preloadShareAssets();
   root.append(element('p', { className: 'live-message' }, 'Cargando el partido…'));

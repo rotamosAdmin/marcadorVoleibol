@@ -2,11 +2,11 @@
 // que la web no puede cambiar, al empezar un partido y en sus ajustes.
 import type { Color } from '../domain/project';
 import { hexToHsv, hsvToHex, parseHex, type Hsv } from '../domain/hsv-color';
-import { element } from './element';
+import { element } from '../util/element';
 import { paletteIcon } from './icons';
 
 /** Las muestras, en el orden de la rejilla; el rojo y el azul son los colores de partida. */
-export const COLOR_SWATCHES: readonly { readonly name: string; readonly value: Color }[] = [
+const COLOR_SWATCHES: readonly { readonly name: string; readonly value: Color }[] = [
   { name: 'Blanco', value: '#ffffff' },
   { name: 'Negro', value: '#000000' },
   { name: 'Amarillo', value: '#facc15' },

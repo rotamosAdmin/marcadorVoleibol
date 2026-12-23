@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "fixtures": "vitest run --mode fixtures src/export/fixtures.test.ts",
+    "fixtures": "vitest run --mode fixtures src/format/fixtures.test.ts",
     "build:api": "vite build --config vite.server.config.ts"
   },
   "devDependencies": {

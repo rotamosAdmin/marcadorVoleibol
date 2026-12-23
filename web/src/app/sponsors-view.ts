@@ -1,15 +1,15 @@
 // Biblioteca de patrocinadores (S6): alta, edición y baja, y llevarla a otro equipo.
 import { confirmDialog } from '../components/confirm-dialog';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { field } from '../components/field';
 import { createImportForm } from '../components/import-form';
 import { askRepeatedSponsor } from '../components/sponsor-dialogs';
 import { projectsUsing, SPONSOR_NAME_MAX, SPONSOR_SLOGAN_MAX, type Sponsor } from '../domain/sponsor';
-import { readSponsors } from '../import/read-sponsors';
+import { readSponsors } from '../format/read-sponsors';
 import { saveSponsorLibrary } from '../services/save-sponsors';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
-import { HOME_HASH } from './routes';
+import { HOME_HASH } from '../routes/routes';
 
 const LOGO_ACCEPT = '.png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml';
 

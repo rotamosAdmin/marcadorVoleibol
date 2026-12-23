@@ -196,7 +196,7 @@ function toStats(set: SetDraft, clocks: readonly Clock[]): SetStats {
 }
 
 /** Con el primer reloj que da tiempo a los dos eventos; `null` si ninguno. */
-export function span(from: MatchEvent, to: MatchEvent, clocks: readonly Clock[]): Milliseconds | null {
+function span(from: MatchEvent, to: MatchEvent, clocks: readonly Clock[]): Milliseconds | null {
   for (const clock of clocks) {
     const start = clock(from);
     const end = clock(to);

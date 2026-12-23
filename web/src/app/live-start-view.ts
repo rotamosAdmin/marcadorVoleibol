@@ -1,12 +1,12 @@
 import { colorButton } from '../components/color-picker';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { choice, listGroup, row, segmented, segmentedRow } from '../components/field';
 import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domain/live-match';
 import type { TeamId } from '../domain/project';
 import { parseBestOf } from '../domain/volleyball-rules';
 import type { LiveMatchRepository } from '../storage/repositories';
 import { createLiveMatchList } from './live-match-list';
-import { HOME_HASH, liveHash } from './routes';
+import { HOME_HASH, liveHash } from '../routes/routes';
 
 const DEFAULT_COLORS = { A: '#1d4ed8', B: '#b91c1c' } as const;
 

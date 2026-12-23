@@ -2,7 +2,7 @@ import type { LiveTeam } from '../domain/live-match';
 import { matchEndResult, matchEndTitle } from '../domain/match-end';
 import type { PerTeam, Score } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
-import { element } from './element';
+import { element } from '../util/element';
 import { barChartIcon, shareUpIcon } from './icons';
 
 /**

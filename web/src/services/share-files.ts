@@ -1,10 +1,10 @@
 // Imagen y PDF del partido para compartir (`resumen-y-estadisticas`, D5). Se crean en el
 // dispositivo; el logotipo y las tipografías se cargan al abrir la pantalla para que luego no haga
 // falta conexión.
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { shareFileName, type MatchShare } from '../domain/match-share';
-import { matchImage, type ImageTheme } from '../export/match-image';
-import { matchPdf, type PdfLogo } from '../export/match-pdf';
+import { matchImage, type ImageTheme } from '../format/match-image';
+import { matchPdf, type PdfLogo } from '../format/match-pdf';
 
 // Relativa: en el programa la interfaz no se sirve desde la raíz.
 const LOGO_URL = './apple-touch-icon.png';

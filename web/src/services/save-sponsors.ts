@@ -1,5 +1,5 @@
 import type { Sponsor } from '../domain/sponsor';
-import { exportSponsors, sponsorLibraryFileName } from '../export/export-sponsors';
+import { exportSponsors, sponsorLibraryFileName } from '../format/export-sponsors';
 import type { Desktop } from './desktop';
 import { downloadBlob } from './share-files';
 

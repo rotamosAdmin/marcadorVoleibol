@@ -1,5 +1,5 @@
 import { SIZE_UNITS, type SizeUnit } from '../domain/size-limit';
-import { LIMIT_MODES, QUALITIES, type LimitMode, type Quality } from '../services/desktop';
+import { LIMIT_MODES, QUALITIES, type LimitMode, type Quality } from '../domain/video-quality';
 import type { DesktopSettings } from './desktop-settings';
 
 /** Lo elegido en este equipo para el vídeo de un proyecto. */

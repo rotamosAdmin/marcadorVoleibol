@@ -9,7 +9,7 @@ import type { SponsorStore } from '../services/sponsor-store';
 import { withScoreboardLogos } from '../services/scoreboard-logos';
 import { loadTextMeasurer } from '../services/text-measurer';
 import { createCoverEditor, type CoverEditorHost } from './cover-editor';
-import { element } from './element';
+import { element } from '../util/element';
 import { createStage } from './stage';
 
 /**

@@ -30,6 +30,7 @@ import { DesktopSettings } from './storage/desktop-settings';
 import { IndexedDbLiveMatchRepository } from './storage/live-match-repository';
 import { IndexedDbProjectRepository } from './storage/project-repository';
 import { IndexedDbSponsorRepository } from './storage/sponsor-repository';
+import { browserLiveTheme } from './storage/live-theme';
 import { browserShortcuts, desktopShortcuts } from './storage/shortcut-storage';
 import { VideoSettings } from './storage/video-settings';
 
@@ -72,7 +73,8 @@ async function start(): Promise<void> {
   }
 
   const root = document.querySelector<HTMLDivElement>('#app');
-  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, sponsors, live });
+  const liveTheme = browserLiveTheme;
+  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, sponsors, live, liveTheme });
 }
 
 void start();

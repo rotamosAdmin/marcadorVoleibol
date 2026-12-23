@@ -3,8 +3,38 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// Carpetas de `src/` de las que `domain/` no puede depender (D10).
-const uiFolders = ['app', 'components', 'services', 'storage', 'export', 'import', 'styles', 'server'];
+// Orden de las carpetas de `src/` (D4 de `capas-del-estudio`): cada una importa solo de las que
+// tiene en su lista. `domain/` no depende de nada (D10); `util/` sirve a todas salvo a `domain/`.
+const layers = {
+  domain: [],
+  util: [],
+  format: ['domain', 'util'],
+  storage: ['domain', 'util', 'format'],
+  services: ['domain', 'util', 'format', 'storage'],
+  server: ['domain', 'util', 'format'],
+  routes: ['domain'],
+  components: ['domain', 'util', 'format', 'storage', 'services', 'routes'],
+  app: ['domain', 'util', 'format', 'storage', 'services', 'routes', 'components'],
+};
+
+/** Prohíbe importar de las demás carpetas de `src/` y de `main.ts`. */
+function onlyFrom(folder, allowed) {
+  const forbidden = [...Object.keys(layers), 'styles', 'main'].filter(
+    (other) => other !== folder && !allowed.includes(other),
+  );
+  const from = allowed.length > 0 ? `solo puede importar de ${allowed.join(', ')}` : 'no puede importar de otras carpetas';
+  return [
+    'error',
+    {
+      patterns: [
+        {
+          group: forbidden.flatMap((other) => [`**/${other}`, `**/${other}/**`]),
+          message: `${folder}/ ${from} de src/ (D4 de capas-del-estudio).`,
+        },
+      ],
+    },
+  ];
+}
 
 // Globales que `domain/` puede usar: los mismos en el navegador y en Node.
 const sharedWithNode = Object.fromEntries(
@@ -34,26 +64,24 @@ export default defineConfig(
     rules: {
       // typescript-eslint lo apaga en TypeScript; aquí es lo que impide usar los globales del navegador.
       'no-undef': 'error',
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: [...uiFolders, 'main'].flatMap((folder) => [
-                `**/${folder}`,
-                `**/${folder}/**`,
-              ]),
-              message: 'domain/ no puede importar de otras carpetas de src/.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': onlyFrom('domain', layers.domain),
       'no-restricted-globals': [
         'error',
         { name: 'document', message: 'domain/ no puede usar el DOM.' },
         { name: 'window', message: 'domain/ no puede usar el navegador.' },
       ],
     },
+  },
+  ...Object.entries(layers)
+    .filter(([folder]) => folder !== 'domain')
+    .map(([folder, allowed]) => ({
+      files: [`src/${folder}/**/*.ts`],
+      rules: { 'no-restricted-imports': onlyFrom(folder, allowed) },
+    })),
+  {
+    // Las pruebas de los clientes de la nube se hacen contra la API de verdad, con el almacén en memoria.
+    files: ['src/services/**/*.test.ts'],
+    rules: { 'no-restricted-imports': onlyFrom('services', [...layers.services, 'server']) },
   },
   {
     // Las pruebas de `domain/` pueden medir el tiempo.

@@ -25,7 +25,21 @@ npm test
 npm run build       # resultado en web/dist y, las funciones de Vercel, en api/_lib
 ```
 
-`npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/export/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. `match-v1.zip` y `match-web.zip`, exportados por versiones anteriores, no se regeneran. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación de la web y las funciones del marcador en directo (`src/server/`), en [`despliegue.md`](despliegue.md). `npm run dev` sirve las funciones de `api/` con una base de datos en memoria.
+`npm run fixtures` regenera los ZIP de `fixtures/` a partir de `src/format/sample-project.testing.ts`; hay que hacerlo si cambia lo que se exporta. `match-v1.zip` y `match-web.zip`, exportados por versiones anteriores, no se regeneran. El formato del ZIP está en [`formato-proyecto.md`](formato-proyecto.md) y la publicación de la web y las funciones del marcador en directo (`src/server/`), en [`despliegue.md`](despliegue.md). `npm run dev` sirve las funciones de `api/` con una base de datos en memoria.
+
+Las carpetas de `src/` dependen unas de otras en un solo sentido, y `npm run lint` lo comprueba (`layers` en `eslint.config.js`):
+
+| Carpeta | Qué hay | Importa de |
+|---|---|---|
+| `domain/` | El modelo y las reglas, sin navegador | Nada |
+| `util/` | `crc32`, `base64` y `element` | Nada |
+| `format/` | Leer y escribir el paquete, los PDF, las imágenes y el partido de la nube | `domain`, `util` |
+| `storage/` | Interfaces de los repositorios y sus adaptadores | `domain`, `util`, `format` |
+| `services/` | Lo que usa las interfaces: proyectos, importar, la nube, el ejecutable | `domain`, `util`, `format`, `storage` |
+| `server/` | La API del marcador en directo | `domain`, `util`, `format` |
+| `routes/` | Las direcciones (`#…`) | `domain` |
+| `components/` | Piezas de pantalla | Todas las anteriores salvo `server` |
+| `app/` | Las vistas y el contexto (`AppContext`), que elige los adaptadores | Todas salvo `server` |
 
 El ejecutable importa por código de la web publicada (`PUBLISHED_WEB_URL` en [`app-info.ts`](../web/src/domain/app-info.ts)). Para probarlo contra `npm run dev`, compila con `VITE_LIVE_CLOUD_URL=http://localhost:5173 npm run build` y vuelve a compilar sin ella al terminar.
 

@@ -1,7 +1,6 @@
 // Lo que comparten quien anota, quien sigue el partido y el servidor (L4, L6): el formato que guarda
 // la nube, las credenciales y las peticiones a `api/`.
 import type { LiveMatch } from './live-match';
-import type { LiveSummary } from './live-summary';
 
 /**
  * Lo que guarda la nube de un partido: sin el id, que forma parte del enlace de edición, ni el
@@ -23,7 +22,7 @@ export const EDIT_KEY_HEADER = 'X-Edit-Key';
 
 /** Sin 0/O ni 1/I/L, para dictarlo o copiarlo a mano sin errores. */
 export const READ_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-export const READ_CODE_LENGTH = 6;
+const READ_CODE_LENGTH = 6;
 
 const READ_CODE = new RegExp(`^[${READ_CODE_ALPHABET}]{${READ_CODE_LENGTH}}$`);
 const EDIT_KEY = /^[\w-]{22}$/;
@@ -129,5 +128,3 @@ export interface CloudMatchRecord {
   readonly match: CloudMatch;
 }
 
-/** `GET /api/live/<código>`. */
-export type LiveSummaryResponse = LiveSummary;

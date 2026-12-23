@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadLiveTheme, saveLiveTheme } from './live-theme';
+import { browserLiveTheme } from './live-theme';
+
+const { load: loadLiveTheme, save: saveLiveTheme } = browserLiveTheme;
 
 const memory = () => {
   const items = new Map<string, string>();

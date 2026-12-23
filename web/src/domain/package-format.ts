@@ -141,7 +141,7 @@ export interface IntroFile {
   readonly screens: readonly IntroScreenFile[];
 }
 
-export interface IntroScreenFile {
+interface IntroScreenFile {
   /** Ruta en el ZIP, p. ej. `overlay/intro/0001.svg`. */
   readonly frame: string;
   readonly durationMs: Milliseconds;
@@ -162,7 +162,7 @@ export interface LayerFile {
 export type SponsorPieceFile = SponsorFramesFile | SponsorTickerFile;
 
 /** Una pieza de imágenes quietas, que se coloca como el marcador a escala 1. */
-export interface SponsorFramesFile {
+interface SponsorFramesFile {
   readonly kind: 'frames';
   /** De todas sus imágenes, en unidades de diseño. */
   readonly size: { readonly width: number; readonly height: number };
@@ -174,7 +174,7 @@ export interface SponsorFramesFile {
 }
 
 /** La barra de desplazamiento: una tira que se repite, sobre una franja de todo el ancho. */
-export interface SponsorTickerFile {
+interface SponsorTickerFile {
   readonly kind: 'ticker';
   /** Ruta en el ZIP de la tira, una sola vez y sin fondo. */
   readonly strip: string;
@@ -192,7 +192,7 @@ export interface SponsorTickerFile {
   }[];
 }
 
-export interface ClosingFile {
+interface ClosingFile {
   /** Ruta en el ZIP, de `INTRO_SIZE`. Alrededor, `intro.background`. */
   readonly frame: string;
   readonly durationMs: Milliseconds;

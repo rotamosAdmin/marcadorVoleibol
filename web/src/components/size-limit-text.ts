@@ -1,7 +1,8 @@
 // Lo que dice la pantalla «Vídeo» sobre el peso máximo, en palabras llanas (D9). Los números los calcula
 // Python; aquí solo se dicen. Función pura.
 import { formatSize } from '../domain/size-limit';
-import type { LimitMode, LossLevel, SizeLimitEstimate, SizeLimitOption } from '../services/desktop';
+import type { LimitMode } from '../domain/video-quality';
+import type { LossLevel, SizeLimitEstimate, SizeLimitOption } from '../services/desktop';
 
 export const MODE_LABELS: Record<LimitMode, string> = { fast: 'Rápido', slow: 'Lento' };
 

@@ -1,4 +1,4 @@
-import { projectHash } from '../app/routes';
+import { projectHash } from '../routes/routes';
 import { parseLiveReference, type CloudMatchRecord } from '../domain/live-cloud';
 import {
   liveMatchName,
@@ -7,12 +7,12 @@ import {
   type LiveSet,
 } from '../domain/live-import';
 import type { Project } from '../domain/project';
-import type { ConflictChoice } from '../import/import-project';
-import { importLiveMatch } from '../import/import-live-match';
+import type { ConflictChoice } from '../services/import-project';
+import { importLiveMatch } from '../services/import-live-match';
 import type { LiveCloudClient } from '../services/live-cloud-client';
 import type { ProjectStore } from '../services/project-store';
 import { choiceDialog } from './choice-dialog';
-import { element } from './element';
+import { element } from '../util/element';
 import { choice, errorMessage, field, radio } from './field';
 
 const MESSAGES = {

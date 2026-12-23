@@ -1,13 +1,13 @@
 // Estadísticas de un proyecto del estudio (`estadisticas-en-el-estudio`): la misma pantalla que en el
 // directo, calculada en el equipo con los proyectos tal como estén, sin cambiar ninguno.
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { matchStatsScreen } from '../components/match-stats-screen';
 import type { Project } from '../domain/project';
 import { combineStats, projectShare, singleSetStats } from '../domain/project-stats';
 import type { Desktop } from '../services/desktop';
 import type { ProjectStore } from '../services/project-store';
 import { preloadShareAssets } from '../services/share-files';
-import { projectHash, type StatsSelection } from './routes';
+import { projectHash, type StatsSelection } from '../routes/routes';
 import { openShareMenu } from './share-menu';
 
 /** `store` ya tiene abierto el proyecto desde el que se piden. */

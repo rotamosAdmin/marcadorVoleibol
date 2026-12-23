@@ -1,17 +1,22 @@
-import type { Desktop } from '../services/desktop';
+/** Lo que necesitan las preferencias del puente con Python; lo cumple `Desktop`. */
+export interface SettingsFile {
+  /** `null` si aún no hay. */
+  readSettings(): Promise<string | null>;
+  saveSettings(content: string): Promise<void>;
+}
 
 /** El `settings.json` de la aplicación de Windows (G4). */
 export class DesktopSettings {
-  readonly #desktop: Desktop;
+  readonly #desktop: SettingsFile;
   #values: Readonly<Record<string, unknown>>;
   #saving: Promise<unknown> = Promise.resolve();
 
-  private constructor(desktop: Desktop, values: Readonly<Record<string, unknown>>) {
+  private constructor(desktop: SettingsFile, values: Readonly<Record<string, unknown>>) {
     this.#desktop = desktop;
     this.#values = values;
   }
 
-  static async load(desktop: Desktop): Promise<DesktopSettings> {
+  static async load(desktop: SettingsFile): Promise<DesktopSettings> {
     return new DesktopSettings(desktop, await read(desktop));
   }
 
@@ -29,7 +34,7 @@ export class DesktopSettings {
   }
 }
 
-async function read(desktop: Desktop): Promise<Readonly<Record<string, unknown>>> {
+async function read(desktop: SettingsFile): Promise<Readonly<Record<string, unknown>>> {
   try {
     const settings: unknown = JSON.parse((await desktop.readSettings()) ?? '{}');
     if (typeof settings === 'object' && settings !== null) return { ...settings };

@@ -1,10 +1,10 @@
-import { projectHash } from '../app/routes';
+import { projectHash } from '../routes/routes';
 import type { Project } from '../domain/project';
-import { importProject, type ConflictChoice } from '../import/import-project';
+import { importProject, type ConflictChoice } from '../services/import-project';
 import type { ProjectStore } from '../services/project-store';
 import type { SponsorStore } from '../services/sponsor-store';
 import { choiceDialog } from './choice-dialog';
-import { element } from './element';
+import { element } from '../util/element';
 import { errorMessage, field } from './field';
 import { offerSponsors } from './sponsor-dialogs';
 

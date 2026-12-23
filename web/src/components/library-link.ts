@@ -1,6 +1,6 @@
 import type { SponsorStore } from '../services/sponsor-store';
-import { SPONSORS_HASH } from '../app/routes';
-import { element } from './element';
+import { SPONSORS_HASH } from '../routes/routes';
+import { element } from '../util/element';
 
 /** Lo único del enlace que se toca: si se ve. */
 export interface Revealable {

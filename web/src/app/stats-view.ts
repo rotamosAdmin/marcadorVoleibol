@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import { matchStatsScreen } from '../components/match-stats-screen';
 import { normalizeReadCode } from '../domain/live-cloud';
@@ -7,8 +7,9 @@ import { matchShare, matchTitle } from '../domain/match-share';
 import type { PerTeam } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { preloadShareAssets } from '../services/share-files';
+import type { LiveThemeStorage } from '../storage/live-theme';
 import type { LiveMatchRepository } from '../storage/repositories';
-import { followHash, HOME_HASH, liveHash } from './routes';
+import { followHash, HOME_HASH, liveHash } from '../routes/routes';
 import { openShareMenu } from './share-menu';
 
 interface StatsSource extends ScoredMatch {
@@ -16,10 +17,15 @@ interface StatsSource extends ScoredMatch {
 }
 
 /** Estadísticas del partido anotado en este dispositivo: salen de su registro, sin conexión. */
-export function createLiveStatsView(live: LiveMatchRepository, matchId: string, signal: AbortSignal): HTMLElement {
+export function createLiveStatsView(
+  live: LiveMatchRepository,
+  theme: LiveThemeStorage,
+  matchId: string,
+  signal: AbortSignal,
+): HTMLElement {
   const root = element('div', { className: 'stats-page' }, loading());
   // En claro salvo que se haya elegido oscuro, como al anotar y al seguir.
-  createLiveThemeToggle(signal);
+  createLiveThemeToggle(theme, signal);
   live.get(matchId).then(
     (match) => {
       if (signal.aborted) return;
@@ -38,13 +44,14 @@ export function createLiveStatsView(live: LiveMatchRepository, matchId: string, 
 
 /** Estadísticas de un partido seguido por su código: se lee su registro una sola vez (D4). */
 export function createFollowStatsView(
+  theme: LiveThemeStorage,
   rawCode: string,
   signal: AbortSignal,
   cloud: LiveCloudClient = new LiveCloudClient(),
 ): HTMLElement {
   const code = normalizeReadCode(rawCode);
   const root = element('div', { className: 'stats-page' });
-  createLiveThemeToggle(signal);
+  createLiveThemeToggle(theme, signal);
   if (!code) {
     root.append(message('El código no es válido. Tiene 6 letras y números, por ejemplo K7M4QX.'));
     return root;

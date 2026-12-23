@@ -36,7 +36,7 @@ import {
 } from '../domain/project';
 import { loadCoverImage } from '../services/logo-loader';
 import { colorPicker } from './color-picker';
-import { element } from './element';
+import { element } from '../util/element';
 import { choice, errorMessage, numberInput, readNumber, row, segmented, segmentedRow } from './field';
 
 export interface PanelContext {

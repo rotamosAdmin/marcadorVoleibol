@@ -1,6 +1,6 @@
 import { SCHEMA_VERSION } from '../domain/package-format';
 import type { Project } from '../domain/project';
-import { migrateStored } from '../import/migrations';
+import { migrateStored } from '../format/migrations';
 import { inTransaction, openDatabase } from './indexed-db';
 import type { ProjectRepository } from './repositories';
 

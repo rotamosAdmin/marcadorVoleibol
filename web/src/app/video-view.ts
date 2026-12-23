@@ -1,6 +1,6 @@
 import { choiceDialog } from '../components/choice-dialog';
 import { openQueuePanel } from '../components/queue-panel';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
@@ -9,11 +9,9 @@ import { closingMs, tickerLimitWarning } from '../domain/sponsor-pieces';
 import { readSizeLimit, sizeToText, SIZE_UNITS, type SizeUnit } from '../domain/size-limit';
 import { hasTimeProblem, timelineProblems } from '../domain/timeline';
 import { formatTime } from '../domain/video-time';
+import { LIMIT_MODES, QUALITIES, type Quality } from '../domain/video-quality';
 import {
-  LIMIT_MODES,
-  QUALITIES,
   type Desktop,
-  type Quality,
   type SizeLimitCheck,
   type VideoCheck,
   type VideoJob,
@@ -31,8 +29,8 @@ import {
 } from '../services/video-queue';
 import { chosenName, type VideoChoice, type VideoSettings } from '../storage/video-settings';
 import type { AppContext } from './app-context';
-import { timeProblemsHash } from './routes';
-import { confirmationMessage, describeLimit, describeProposal, MODE_LABELS } from './size-limit-text';
+import { timeProblemsHash } from '../routes/routes';
+import { confirmationMessage, describeLimit, describeProposal, MODE_LABELS } from '../components/size-limit-text';
 
 /** Cuánto dura el aviso de que se ha puesto en cola. */
 const QUEUED_NOTE_MS = 8000;

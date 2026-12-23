@@ -1,8 +1,8 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { fromCloudRecord, type LiveMatch } from '../domain/live-match';
 import type { LiveCloudClient } from '../services/live-cloud-client';
 import type { LiveMatchRepository } from '../storage/repositories';
-import { HOME_HASH, liveHash } from './routes';
+import { HOME_HASH, liveHash } from '../routes/routes';
 
 export interface TakeControlOptions {
   readonly matchId: string;

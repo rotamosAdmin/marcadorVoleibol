@@ -10,7 +10,7 @@ import {
   type TeamId,
   type VerticalAnchor,
 } from '../domain/project';
-import { element } from './element';
+import { element } from '../util/element';
 import {
   type CellOptions,
   cell,

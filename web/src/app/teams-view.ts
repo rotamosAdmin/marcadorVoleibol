@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { imageIcon } from '../components/icons';
 import {
   choice,

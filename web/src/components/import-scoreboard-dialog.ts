@@ -1,7 +1,7 @@
 // Confirmación antes de llevar un marcador importado al proyecto abierto.
 import { hasDefaultTeamNames, type ApplyOptions } from '../domain/apply-scoreboard';
 import type { Project, TeamId } from '../domain/project';
-import { element } from './element';
+import { element } from '../util/element';
 import { choice } from './field';
 
 export interface ImportScoreboardOptions {

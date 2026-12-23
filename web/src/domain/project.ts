@@ -157,7 +157,7 @@ export const COVER_DATA_KINDS = [
 ] as const;
 export type CoverDataKind = (typeof COVER_DATA_KINDS)[number];
 /** Los que añade la persona. */
-export type CoverAddedKind = 'text' | 'image';
+type CoverAddedKind = 'text' | 'image';
 export type CoverElementKind = CoverDataKind | CoverAddedKind;
 
 /** En porcentaje del ancho y del alto de la portada, desde arriba a la izquierda. */
@@ -275,28 +275,28 @@ export interface SetStartEvent extends EventBase {
   };
 }
 
-export interface PointEvent extends EventBase {
+interface PointEvent extends EventBase {
   readonly type: 'point';
   /** Equipo que anota. */
   readonly team: TeamId;
   readonly payload: EmptyPayload;
 }
 
-export interface TimeoutEvent extends EventBase {
+interface TimeoutEvent extends EventBase {
   readonly type: 'timeout';
   /** Equipo que lo pide. */
   readonly team: TeamId;
   readonly payload: EmptyPayload;
 }
 
-export interface ServeChangeEvent extends EventBase {
+interface ServeChangeEvent extends EventBase {
   readonly type: 'serve_change';
   /** Equipo que pasa a sacar. */
   readonly team: TeamId;
   readonly payload: EmptyPayload;
 }
 
-export interface ScoreCorrectionEvent extends EventBase {
+interface ScoreCorrectionEvent extends EventBase {
   readonly type: 'score_correction';
   /** Marcador absoluto. */
   readonly payload: { readonly score: Score };
@@ -306,13 +306,13 @@ export interface ScoreCorrectionEvent extends EventBase {
  * Cierra el set en juego. El ganador se calcula del marcador; en un amistoso, quien va por delante,
  * o nadie si están empatados.
  */
-export interface SetEndEvent extends EventBase {
+interface SetEndEvent extends EventBase {
   readonly type: 'set_end';
   readonly payload: EmptyPayload;
 }
 
 /** Termina un amistoso, entre dos sets (D3). En otro formato no tiene efecto. */
-export interface MatchEndEvent extends EventBase {
+interface MatchEndEvent extends EventBase {
   readonly type: 'match_end';
   readonly payload: EmptyPayload;
 }

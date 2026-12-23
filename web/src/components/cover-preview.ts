@@ -4,7 +4,7 @@ import { moveBox, resizeBox, snapToCenter, keepsRatio, type Guides } from '../do
 import { INTRO_SIZE } from '../domain/package-format';
 import type { CoverBox, CoverElementKind } from '../domain/project';
 import { makeMovable } from './drag';
-import { element } from './element';
+import { element } from '../util/element';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const { width: WIDTH, height: HEIGHT } = INTRO_SIZE;
@@ -22,7 +22,7 @@ export interface CoverView {
   readonly aspect: { readonly width: number; readonly height: number };
 }
 
-export interface CoverHandle {
+interface CoverHandle {
   readonly id: string;
   readonly kind: CoverElementKind;
   /** Su nombre para los lectores de pantalla. */

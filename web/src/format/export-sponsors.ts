@@ -7,7 +7,7 @@ import { createZip, type ZipFile } from './zip-writer';
 export const SPONSOR_LIBRARY_FORMAT = 'volleyscore-sponsors';
 export const SPONSOR_LIBRARY_VERSION = 1;
 
-export interface SponsorLibraryFile {
+interface SponsorLibraryFile {
   readonly format: typeof SPONSOR_LIBRARY_FORMAT;
   readonly version: number;
   readonly application: string;
@@ -15,7 +15,7 @@ export interface SponsorLibraryFile {
   readonly sponsors: readonly SponsorEntry[];
 }
 
-export interface SponsorEntry {
+interface SponsorEntry {
   readonly id: string;
   readonly name: string;
   readonly slogan: string;
@@ -23,7 +23,7 @@ export interface SponsorEntry {
   readonly logo: { readonly file: string; readonly width: number; readonly height: number };
 }
 
-export const SPONSOR_LIBRARY_EXTENSION = '.patrocinadores.zip';
+const SPONSOR_LIBRARY_EXTENSION = '.patrocinadores.zip';
 
 export function sponsorLogoFile(id: string): string {
   return `logos/${id}.png`;

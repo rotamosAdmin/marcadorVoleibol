@@ -1,6 +1,6 @@
 """From the package exported by the web and a video to the finished MP4, as the program does it.
 
-The projects are those of web/src/export/sample-project.testing.ts; the tests of the web check that the
+The projects are those of web/src/format/sample-project.testing.ts; the tests of the web check that the
 packages are what it exports.
 """
 

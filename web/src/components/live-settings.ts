@@ -19,7 +19,7 @@ import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/pr
 import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../domain/volleyball-rules';
 import { choiceDialog } from './choice-dialog';
 import { colorButton } from './color-picker';
-import { element } from './element';
+import { element } from '../util/element';
 import { choice, listGroup, numberInput, readNumber, segmented } from './field';
 
 const SIDES: PerTeam<string> = { A: 'local', B: 'visitante' };

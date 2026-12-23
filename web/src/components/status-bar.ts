@@ -3,7 +3,7 @@ import type { Desktop } from '../services/desktop';
 import type { ProjectStore } from '../services/project-store';
 import { describeQueue, isActive, runningJob, type VideoQueueWatcher } from '../services/video-queue';
 import { openQueuePanel } from './queue-panel';
-import { element } from './element';
+import { element } from '../util/element';
 
 /**
  * Barra discreta al pie de las pantallas de un proyecto (D7): si está guardado y, en el programa, el

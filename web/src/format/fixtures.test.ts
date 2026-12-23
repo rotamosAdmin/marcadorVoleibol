@@ -3,8 +3,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import type { Project } from '../domain/project';
-import { readPackage } from '../import/read-package';
-import { openZip } from '../import/zip-reader';
+import { readPackage } from './read-package';
+import { openZip } from './zip-reader';
 import { packageFiles } from './export-project';
 import {
   allSetsProject,

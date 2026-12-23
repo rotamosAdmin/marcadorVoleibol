@@ -1,4 +1,4 @@
-import { element } from './element';
+import { element } from '../util/element';
 import { clockIcon } from './icons';
 
 /** Marcas de tiempos muertos: un reloj y un círculo por cada uno permitido, relleno si se ha pedido. */

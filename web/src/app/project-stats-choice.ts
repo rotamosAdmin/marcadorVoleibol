@@ -2,7 +2,7 @@
 // entero y, si el proyecto no empieza en el set 1, qué proyecto tiene cada set anterior. Al terminar se
 // navega a la dirección de las estadísticas; cancelar deja en «Marcador».
 import { choiceDialog } from '../components/choice-dialog';
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { UNTITLED_NAME } from '../domain/create-project';
 import type { Project } from '../domain/project';
 import {
@@ -15,7 +15,7 @@ import {
   type SetCandidate,
 } from '../domain/project-stats';
 import type { ProjectStore } from '../services/project-store';
-import { projectStatsHash, type StatsSelection } from './routes';
+import { projectStatsHash, type StatsSelection } from '../routes/routes';
 
 const WHOLE_MATCH = 'match';
 

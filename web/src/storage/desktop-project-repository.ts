@@ -7,12 +7,26 @@ import {
   type ScoreboardFile,
 } from '../domain/package-format';
 import type { Project } from '../domain/project';
-import { toProjectFile } from '../export/export-project';
-import { PackageError } from '../import/package-error';
-import { buildProject } from '../import/read-package';
-import { fromBase64, toBase64 } from '../services/base64';
-import type { Desktop } from '../services/desktop';
+import { toProjectFile } from '../format/export-project';
+import { PackageError } from '../format/package-error';
+import { buildProject } from '../format/read-package';
+import { fromBase64, toBase64 } from '../util/base64';
 import { UnreadableProjectError, type ProjectRepository } from './repositories';
+
+export interface StoredProject {
+  readonly id: string;
+  /** `null` si no se ha podido leer el archivo. */
+  readonly content: string | null;
+}
+
+/** Lo que necesita el repositorio del puente con Python; lo cumple `Desktop`. Cada operación falla si no se puede completar. */
+export interface ProjectFiles {
+  listProjects(): Promise<readonly StoredProject[]>;
+  /** `null` si no existe. */
+  readProject(id: string): Promise<string | null>;
+  saveProject(id: string, content: string): Promise<void>;
+  deleteProject(id: string): Promise<void>;
+}
 
 /** Un proyecto en el disco (G4): lo mismo que el paquete, con las imágenes en base64. */
 interface DiskProject {
@@ -25,10 +39,10 @@ interface DiskProject {
 
 /** En `%LOCALAPPDATA%\VolleyScore\projects`, a través de Python. */
 export class DesktopProjectRepository implements ProjectRepository {
-  readonly #desktop: Desktop;
+  readonly #desktop: ProjectFiles;
   #unreadable: readonly string[] = [];
 
-  constructor(desktop: Desktop) {
+  constructor(desktop: ProjectFiles) {
     this.#desktop = desktop;
   }
 

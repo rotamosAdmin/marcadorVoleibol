@@ -12,7 +12,7 @@ export interface EventFilter {
   readonly text: string;
 }
 
-export type StepMatcher = (step: Pick<MatchStep, 'event' | 'state'>) => boolean;
+type StepMatcher = (step: Pick<MatchStep, 'event' | 'state'>) => boolean;
 
 export interface EventSearch {
   readonly matches: StepMatcher;

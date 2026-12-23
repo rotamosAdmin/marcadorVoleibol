@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import type { PreviousSets } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
 import { createPreviousSetsFields } from './previous-sets-fields';

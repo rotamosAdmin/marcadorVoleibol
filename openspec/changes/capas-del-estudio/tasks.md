@@ -17,9 +17,9 @@ Incidencia: #353. Hallazgos: `AUD-WEB-001`, `AUD-WEB-003`, `AUD-WEB-004`, `AUD-W
 
 Incidencia: #354. Hallazgos: `AUD-WEB-002`, `AUD-API-010`, `AUD-WEB-007`.
 
-- [ ] 2.1 `util/` con `crc32`, `base64` y `element`; `format/` con la lectura y escritura del paquete y `parseCloudMatch` (D4)
-- [ ] 2.2 Constantes de calidad a `domain/`, rutas en un módulo propio, `queue-panel-text` junto a `queue-panel` y el tema en directo por el contexto
-- [ ] 2.3 `no-restricted-imports` por carpeta en `web/eslint.config.js`; `npx madge --circular` sin ciclos entre carpetas
-- [ ] 2.4 Quitar el `export` de lo que `knip` marca y solo se usa dentro de su fichero; decidir `downloadIcon`
-- [ ] 2.5 `npm run build:api`: el paquete de la API no crece
-- [ ] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.1 `util/` con `crc32`, `base64` y `element`; `format/` con la lectura y escritura del paquete y `parseCloudMatch` (D4)
+- [x] 2.2 Constantes de calidad a `domain/`, rutas en un módulo propio, `queue-panel-text` junto a `queue-panel` y el tema en directo por el contexto
+- [x] 2.3 `no-restricted-imports` por carpeta en `web/eslint.config.js`; `npx madge --circular` sin ciclos entre carpetas
+- [x] 2.4 Quitar el `export` de lo que `knip` marca y solo se usa dentro de su fichero; decidir `downloadIcon`
+- [x] 2.5 `npm run build:api`: el paquete de la API no crece (de 319,48 kB a 309,45 kB; con gzip, de 61,50 a 58,57)
+- [x] 2.6 `npm test`, `npm run lint` y `npm run build` en `web/`

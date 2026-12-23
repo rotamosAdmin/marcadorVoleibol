@@ -11,8 +11,8 @@ import {
   type LiveMatch,
 } from '../domain/live-match';
 import type { Project } from '../domain/project';
-import { exportProject } from '../export/export-project';
-import { SAMPLE_OPTIONS } from '../export/sample-project.testing';
+import { exportProject } from './export-project';
+import { SAMPLE_OPTIONS } from './sample-project.testing';
 import { readPackage } from './read-package';
 
 const NOW = new Date('2026-12-09T20:00:00.000Z');

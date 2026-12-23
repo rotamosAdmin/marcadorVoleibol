@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import { matchEnd } from '../components/match-end';
 import { setBoxes } from '../components/set-boxes';
@@ -15,7 +15,8 @@ import type { TeamId } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveFollower, type FollowState } from '../services/live-follower';
 import { preloadShareAssets } from '../services/share-files';
-import { followStatsHash, HOME_HASH } from './routes';
+import type { LiveThemeStorage } from '../storage/live-theme';
+import { followStatsHash, HOME_HASH } from '../routes/routes';
 import { openShareMenu } from './share-menu';
 
 /** Cada cuánto se actualiza «actualizado hace…» entre consulta y consulta. */
@@ -26,6 +27,7 @@ const AGE_REFRESH_MS = 1_000;
  * abierta; `signal` se cancela al salir.
  */
 export function createFollowView(
+  theme: LiveThemeStorage,
   rawCode: string,
   signal: AbortSignal,
   cloud: LiveCloudClient = new LiveCloudClient(),
@@ -33,7 +35,7 @@ export function createFollowView(
   const code = normalizeReadCode(rawCode);
   const root = element('div', { className: 'follow' });
   // En claro salvo que se haya elegido oscuro, como al anotar (D5).
-  const themeToggle = createLiveThemeToggle(signal);
+  const themeToggle = createLiveThemeToggle(theme, signal);
   if (!code) {
     root.append(message('El código no es válido. Tiene 6 letras y números, por ejemplo K7M4QX.'));
     return root;

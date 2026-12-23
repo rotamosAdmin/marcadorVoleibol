@@ -5,7 +5,7 @@ import {
   type ShortcutAction,
   type Shortcuts,
 } from '../domain/shortcuts';
-import { element } from './element';
+import { element } from '../util/element';
 
 /** Configuración de los atajos. `onChange` devuelve si se han podido guardar. */
 export function createShortcutSettings(

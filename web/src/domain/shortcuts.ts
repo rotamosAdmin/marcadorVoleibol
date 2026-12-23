@@ -35,7 +35,7 @@ export type AssignResult =
   | { readonly ok: false; readonly error: string };
 
 /** La tecla tal como se guarda: da igual que estén activas las mayúsculas. */
-export function normalizeKey(key: string): string {
+function normalizeKey(key: string): string {
   return key.length === 1 ? key.toLowerCase() : key;
 }
 

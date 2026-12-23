@@ -78,12 +78,12 @@ export interface CloudLink {
   readonly lost: LostControl | null;
 }
 
-export interface LostControl {
+interface LostControl {
   /** Eventos registrados o deshechos aquí que no llegaron a la nube y se han descartado. */
   readonly discarded: number;
 }
 
-export interface SentState {
+interface SentState {
   readonly revision: number;
   readonly eventIds: readonly string[];
 }
@@ -438,8 +438,8 @@ export interface Countdown {
   readonly endsAt: number;
 }
 
-export const TIMEOUT_MS = 30_000;
-export const SET_BREAK_MS = 180_000;
+const TIMEOUT_MS = 30_000;
+const SET_BREAK_MS = 180_000;
 
 /** Límites de las pausas, en milisegundos: tiempo muerto de 10 a 300 s y descanso de 1 a 15 min. */
 export const PAUSE_LIMITS = {

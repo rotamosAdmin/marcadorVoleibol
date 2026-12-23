@@ -1,4 +1,4 @@
-import { element } from '../components/element';
+import { element } from '../util/element';
 import { choice, errorMessage, groupFooter, listGroup, row } from '../components/field';
 import { createCoverPlacement } from '../components/cover-editor';
 import type { createPresentationPreview } from '../components/presentation-preview';

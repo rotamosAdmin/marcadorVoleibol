@@ -1,6 +1,6 @@
 import type { PerTeam } from '../domain/project';
 import type { SetResult } from '../domain/volleyball-rules';
-import { element } from './element';
+import { element } from '../util/element';
 
 /**
  * Una fila por set terminado, con sus puntos y quién lo ganó. La usan seguir, mientras se juega,

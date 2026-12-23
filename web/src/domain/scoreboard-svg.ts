@@ -33,7 +33,7 @@ export interface ScoreboardState {
   readonly matchEnd: MatchEnd;
 }
 
-export type MatchEnd = TeamId | 'draw' | null;
+type MatchEnd = TeamId | 'draw' | null;
 
 /** Lo que más llega a verse en un proyecto: el sitio que reservan todas sus imágenes. */
 export interface ScoreboardSlots {

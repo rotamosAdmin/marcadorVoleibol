@@ -1,7 +1,7 @@
 import type { LiveTeam } from '../domain/live-match';
 import type { PerTeam, TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
-import { element } from './element';
+import { element } from '../util/element';
 
 /**
  * Resultado en sets: un recuadro con el color de cada equipo, en el orden de sus tarjetas. Los

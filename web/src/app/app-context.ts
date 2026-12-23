@@ -2,6 +2,7 @@ import type { Desktop } from '../services/desktop';
 import type { SponsorStore } from '../services/sponsor-store';
 import type { VideoPlayer } from '../services/video-player';
 import type { VideoQueueWatcher } from '../services/video-queue';
+import type { LiveThemeStorage } from '../storage/live-theme';
 import type { LiveMatchRepository } from '../storage/repositories';
 import type { ShortcutStorage } from '../storage/shortcut-storage';
 import type { VideoSettings } from '../storage/video-settings';
@@ -21,4 +22,6 @@ export interface AppContext {
   readonly sponsors: SponsorStore;
   /** Partidos anotados en directo en este dispositivo. `null` en el ejecutable: ahí no se anota. */
   readonly live: LiveMatchRepository | null;
+  /** El tema de anotar y seguir. */
+  readonly liveTheme: LiveThemeStorage;
 }
