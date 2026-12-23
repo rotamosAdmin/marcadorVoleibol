@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { toCloudMatch } from '../domain/live-cloud';
 import { createLiveMatch } from '../domain/live-match';
 import { LiveCloudClient } from './live-cloud-client';
+
+const DEVICE = '11111111-1111-4111-8111-111111111111';
 
 const client = (respond: () => Response | Promise<Response>) =>
   new LiveCloudClient(async () => respond(), 'https://volleyscore.test');
@@ -106,5 +108,46 @@ describe('borrar de la nube', () => {
     expect(await client(() => new Response('{}', { status })).deleteMatch('id', 'k', 'd')).toEqual({
       kind: 'unavailable',
     });
+  });
+});
+
+describe('una red que no responde', () => {
+  // Un `fetch` que ni responde ni falla, como una wifi colgada: solo termina si se cancela la petición.
+  const hung = (_url: string, init: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+    });
+  const slow = () => new LiveCloudClient(hung, 'https://volleyscore.test', 20);
+
+  it('al leer se da por sin conexión', async () => {
+    expect(await slow().readSummary('ABCDEF')).toEqual({ kind: 'offline' });
+    expect(await slow().readLog('ABCDEF')).toEqual({ kind: 'offline' });
+  });
+
+  it('al enviar es un fallo que se reintenta', async () => {
+    const match = createLiveMatch({
+      teams: { A: { name: 'Peñón', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } },
+      bestOf: 3,
+      firstServe: 'A',
+    });
+    expect(await slow().send(match, DEVICE)).toEqual({ kind: 'failed' });
+    expect(await slow().create(match, DEVICE)).toEqual({ kind: 'failed' });
+    expect(await slow().takeControl(match.id, match.cloud.editKey, DEVICE)).toEqual({ kind: 'failed' });
+    expect(await slow().deleteMatch(match.id, match.cloud.editKey, DEVICE)).toEqual({ kind: 'offline' });
+  });
+
+  it('cada petición lleva un tiempo límite de 10 segundos', async () => {
+    const signals: AbortSignal[] = [];
+    const watching = new LiveCloudClient(async (_url, init) => {
+      if (init.signal) signals.push(init.signal);
+      return new Response('{}', { status: 404 });
+    });
+    await watching.readSummary('ABCDEF');
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    await watching.readSummary('ABCDEF');
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    timeout.mockRestore();
   });
 });

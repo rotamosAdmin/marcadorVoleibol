@@ -77,6 +77,35 @@ async function cloud(code: string | null): Promise<CloudMatchRecord> {
 const point = (keeper: LiveMatchKeeper, team: 'A' | 'B' = 'A') =>
   keeper.apply((match) => scorePoint(match, team));
 
+describe('una red colgada', () => {
+  it('se ve como «Sin conexión», se sigue guardando en el dispositivo y al responder la red se envía todo', async () => {
+    let hanging = true;
+    // Ni responde ni falla: solo termina si se cancela la petición por el tiempo límite.
+    const wifi: Fetch = (input, init) =>
+      hanging
+        ? new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(init.signal?.reason)))
+        : fetchThroughNetwork(input, init);
+    const match = createLiveMatch({
+      teams: { A: { name: 'Peñón', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } },
+      bestOf: 3,
+      firstServe: 'A',
+    });
+    const keeper = new LiveMatchKeeper(repository(), match);
+    const sync = new LiveSync(keeper, new LiveCloudClient(wifi, '', 20), DEVICE);
+
+    point(keeper);
+    await sync.flush();
+    expect(sync.status).toBe('offline');
+    expect(keeper.match.cloud.code).toBeNull();
+    expect(unsentChanges(keeper.match)).toBe(2);
+
+    hanging = false;
+    await sync.flush();
+    expect(sync.status).toBe('sent');
+    expect((await cloud(keeper.match.cloud.code)).match.events).toHaveLength(2);
+  });
+});
+
 describe('crear en la nube', () => {
   it('crea el partido al haber red y guarda el código', async () => {
     const { keeper, sync } = await started();

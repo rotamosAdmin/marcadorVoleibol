@@ -19,11 +19,11 @@ const MESSAGES = {
   invalid:
     'Escribe el código del partido (6 letras y números, como «K7M3QX») o pega el enlace para seguirlo.',
   editLink: 'Ese enlace es para anotar el partido. Hace falta el código o el enlace para seguirlo.',
-  offline: 'Para importar por código hace falta conexión a internet. Comprueba la conexión y vuelve a intentarlo.',
+  offline: 'Para importar por código hace falta conexión a internet. Comprueba la conexión e inténtalo de nuevo.',
   missing: (code: string) =>
     `No hay ningún partido con el código ${code}. Comprueba que está bien escrito: los partidos se ` +
     'borran 30 días después de su último cambio.',
-  unavailable: 'El servidor no responde ahora. Vuelve a intentarlo en un rato.',
+  unavailable: 'El servidor no responde ahora. Inténtalo más tarde.',
   noSets: 'Elige al menos un set.',
 };
 

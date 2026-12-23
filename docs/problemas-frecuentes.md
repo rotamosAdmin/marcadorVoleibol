@@ -156,11 +156,13 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 
 - **«Hace falta conexión a internet»**: el programa no llega a la web. Comprueba la conexión (y, en una red con proxy o cortafuegos, que deja abrir `marcador.rotamos.es`) y vuelve a intentarlo. Importar un ZIP no necesita conexión.
 - **«No hay ningún partido con el código…»**: revisa el código; no distingue mayúsculas y no usa 0, O, 1, I ni L. Si es correcto, el partido se borró de la nube: pasa 30 días después de su último cambio.
-- **«El servidor no responde ahora»**: puede ser un fallo pasajero o demasiadas consultas seguidas desde tu conexión (por ejemplo, al probar muchos códigos). Espera un minuto.
+- **«El servidor no responde ahora. Inténtalo más tarde.»**: puede ser un fallo pasajero o demasiadas consultas seguidas desde tu conexión (por ejemplo, al probar muchos códigos). Espera un minuto.
 
 ## Al anotar sale «Sin conexión» aunque hay red
 
-La nube no acepta el partido por ahora, normalmente por un límite de uso: muchos envíos seguidos desde la misma conexión, o se han creado hoy demasiados partidos nuevos en toda la web. Sigue anotando: se guarda en el dispositivo y se envía solo en cuanto la nube lo acepta (a más tardar, en una hora; si es el tope de partidos nuevos, en un día).
+Puede ser una red que no responde: la wifi está conectada pero no deja pasar nada (un portal de acceso sin abrir, una señal muy débil). Si la nube no contesta en 10 segundos, se da por perdida la petición y sale «Sin conexión»; se vuelve a intentar sola, y en cuanto la red responde se envía todo lo anotado. Cambiar de wifi a datos móviles, o al revés, suele bastar.
+
+Si no es eso, la nube no acepta el partido por ahora, normalmente por un límite de uso: muchos envíos seguidos desde la misma conexión, o se han creado hoy demasiados partidos nuevos en toda la web. Sigue anotando: se guarda en el dispositivo y se envía solo en cuanto la nube lo acepta (a más tardar, en una hora; si es el tope de partidos nuevos, en un día).
 
 ## Un enlace para seguir un partido ha dejado de funcionar
 

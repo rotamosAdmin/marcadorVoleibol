@@ -1,5 +1,6 @@
 // Seguimiento de un partido por su código (L5): se pide el resumen público cada pocos segundos y
-// enseguida al volver a la pestaña o recuperar la red. Se queda con el último resumen válido.
+// enseguida al volver a la pestaña o recuperar la red. Con la pestaña oculta no se pide nada. Se queda
+// con el último resumen válido.
 import type { LiveSummary } from '../domain/live-summary';
 import type { LiveCloudClient } from './live-cloud-client';
 
@@ -95,6 +96,11 @@ export class LiveFollower {
   /** Pide el resumen ya, sin esperar al siguiente turno. */
   async refresh(): Promise<void> {
     if (this.#stopped || this.#polling) return;
+    // Con la pestaña oculta no se consulta ni se programa otro turno: `visibilitychange` lo reanuda.
+    if (document.visibilityState === 'hidden') {
+      clearTimeout(this.#timer);
+      return;
+    }
     this.#polling = true;
     clearTimeout(this.#timer);
     let delay = this.#pollEveryMs;
