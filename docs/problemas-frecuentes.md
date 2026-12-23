@@ -116,7 +116,7 @@ Cada una dura de 3 a 30 segundos. Si escribes otro valor, se avisa y se conserva
 
 No se pierden: al volver a abrir el programa, la portada dice «N vídeos en pausa». Ábrelo, revisa el orden en **Trabajos pendientes** y pulsa **Reanudar**. El vídeo que se estaba generando al cerrar vuelve el primero y empieza de cero.
 
-Si el ordenador se apagó de golpe, al abrir el programa se borra el archivo a medias (`… .partial.mp4`) de la carpeta de destino; no hace falta borrarlo a mano.
+Si el ordenador se apagó de golpe, o el programa se cerró desde el Administrador de tareas o se cayó, al abrirlo se borran el archivo a medias (`… .partial.mp4`) de la carpeta de destino y los temporales que quedaron en el disco del sistema (carpetas `volleyscore-…` de `%TEMP%`); no hace falta borrarlos a mano. Si el programa se cierra a la fuerza, el vídeo que generaba se para con él: no sigue gastando el ordenador por su cuenta.
 
 ## Falta espacio para la cola
 

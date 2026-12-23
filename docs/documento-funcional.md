@@ -1037,7 +1037,8 @@ Cerrar el programa no pierde los vídeos pendientes:
 - Al volver a abrir el programa, la cola está **en pausa**: no empieza sola. La portada dice «3 vídeos en pausa», la barra de estado «Vídeo · 3 en pausa», y en [Trabajos pendientes](#trabajos-pendientes) **Reanudar** los genera en ese orden. También se pueden quitar o cambiar de orden antes. El que se detuvo al cerrar empieza de cero.
 - Si la cola está en pausa y no hay nada en marcha, cerrar no pregunta: se queda igual para la próxima vez.
 - Si se pide un vídeo con la cola en pausa, va al final y se pregunta «Hay vídeos en pausa. ¿Reanudar la cola?», con **Dejar en pausa** y **Reanudar**.
-- Si el ordenador se apaga de golpe mientras se genera (un corte de luz), al volver a abrir se borra el archivo a medias que quedó en la carpeta de destino y ese vídeo vuelve a la cola, el primero, en pausa.
+- Si el programa termina de forma inesperada mientras se genera (se cierra desde el Administrador de tareas o falla), la generación se para con él enseguida.
+- Si el ordenador se apaga de golpe mientras se genera (un corte de luz), o el programa termina como en el punto anterior, al volver a abrir se borran el archivo a medias que quedó en la carpeta de destino y los temporales de esa generación, y ese vídeo vuelve a la cola, el primero, en pausa.
 - Cada vídeo se comprueba al llegar su turno: si su vídeo original ya no está, ha cambiado o falta espacio, ese no se genera, dice por qué y sigue el siguiente. Si la copia del proyecto que se guardó al ponerlo en cola no se puede leer, aparece en **Terminados** como «No se ha podido generar. No se ha podido recuperar la copia del proyecto.».
 - Mientras se genera, el ordenador no se suspende por inactividad (la pantalla sí puede apagarse); al terminar la cola, pausarla o cerrar el programa, vuelve a poder suspenderse según su configuración. Cerrar la tapa del portátil lo suspende igualmente.
 

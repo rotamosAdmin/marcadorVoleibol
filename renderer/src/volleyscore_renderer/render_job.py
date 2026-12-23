@@ -4,7 +4,8 @@ import logging
 import shutil
 import tempfile
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from itertools import count
 from pathlib import Path
@@ -34,6 +35,10 @@ from .video_info import VideoInfo
 _log = logging.getLogger(__name__)
 _RETRIES = 10
 _RETRY_SECONDS = 0.2
+# What `VideoJobs` deletes when it opens: if they are still there, the program ended without removing them.
+TEMPORARY_PREFIX = "volleyscore-"
+# That of the self-test, which may run while a window is open: it is not deleted.
+SELF_TEST_PREFIX = f"{TEMPORARY_PREFIX}selftest-"
 
 PREPARING = "Preparando el marcador"
 # The first of two passes (D3 of `limite-de-tamano-del-video`).
@@ -209,7 +214,7 @@ def render(
         raise RendererError("No se encuentra la carpeta de destino.")
     partial: Path | None = None
     try:
-        with tempfile.TemporaryDirectory(prefix="volleyscore-", ignore_cleanup_errors=True) as folder:
+        with _temporary_folder() as folder:
             on_progress(Progress(PREPARING))
             # At the size of the result, so that they are sharp.
             overlay = prepare_overlay(job.package, job.output_video, Path(folder))
@@ -229,6 +234,18 @@ def render(
     if size := size_notice(job, file):
         notices.append(size)
     return RenderResult(file, tuple(notices))
+
+
+@contextmanager
+def _temporary_folder() -> Iterator[str]:
+    """`tempfile.TemporaryDirectory`, that says when it cannot delete it: the next start will try again."""
+    temporary = tempfile.TemporaryDirectory(prefix=TEMPORARY_PREFIX, ignore_cleanup_errors=True)
+    try:
+        yield temporary.name
+    finally:
+        temporary.cleanup()
+        if Path(temporary.name).exists():
+            _log.warning("Could not delete the temporary folder %s", temporary.name)
 
 
 def _stop_if(cancel: Event) -> None:

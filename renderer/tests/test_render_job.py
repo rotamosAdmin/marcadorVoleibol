@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -462,6 +463,29 @@ def test_ffmpeg_fails(make_video, make_job, folder, temporary, monkeypatch, capl
         render(job)
     assert "missing.mp4" in caplog.text
     assert list(folder.iterdir()) == list(temporary.iterdir()) == []
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows does not delete an open file")
+def test_temporary_folder_that_cannot_be_deleted(make_video, make_job, temporary, monkeypatch, caplog):
+    """As when an antivirus has a file open: it stays for the queue to delete it the next time it opens."""
+    job = make_job(make_video("a.mp4", size=SIZE))
+    monkeypatch.setattr(render_job, "mp4_args", lambda *args, **kwargs: ["-i", "missing.mp4", "out.mp4"])
+    opened = []
+
+    def on_progress(progress):
+        if not opened:
+            (folder,) = temporary.iterdir()
+            opened.append((folder / "abierto.txt").open("w"))  # noqa: SIM115
+
+    try:
+        with pytest.raises(RendererError):
+            render(job, on_progress)
+        (left,) = temporary.iterdir()
+        assert left.name.startswith("volleyscore-")
+        assert f"Could not delete the temporary folder {left}" in caplog.text
+    finally:
+        for file in opened:
+            file.close()
 
 
 def test_original_damaged_halfway(make_video, make_job, folder):
