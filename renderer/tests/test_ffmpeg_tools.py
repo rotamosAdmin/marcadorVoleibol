@@ -1,8 +1,11 @@
 import os
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
+import volleyscore_renderer
 from volleyscore_renderer.errors import RendererError
 from volleyscore_renderer.ffmpeg_tools import find_ffmpeg, run_tool
 
@@ -46,3 +49,60 @@ def test_not_executable(tmp_path):
     tools = find_ffmpeg(add_tools(tmp_path / "program"), "")
     with pytest.raises(RendererError, match="No se ha podido ejecutar ffmpeg"):
         run_tool(tools.ffmpeg, timeout=5)
+
+
+_PARENT = """
+import sys, time
+from volleyscore_renderer.ffmpeg_tools import start
+child = start([sys.executable, "-c", "import time; time.sleep(60)"])
+print(child.pid, flush=True)
+time.sleep(60)
+"""
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Only Windows")
+def test_the_child_ends_with_the_program():
+    """Like FFmpeg if Marcador is killed from the Task Manager (D1 of `renderer-cierres-y-errores`)."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    kernel32.TerminateProcess.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    synchronize, terminate, timeout = 0x00100000, 0x0001, 0x102
+    source = str(Path(volleyscore_renderer.__file__).parents[1])
+    environment = os.environ | {"PYTHONPATH": source}
+    parent = subprocess.Popen(
+        [sys.executable, "-c", _PARENT], stdout=subprocess.PIPE, encoding="utf-8", env=environment
+    )
+    try:
+        child = kernel32.OpenProcess(synchronize | terminate, False, int(parent.stdout.readline()))
+        assert child
+        try:
+            # Alive while the program is.
+            assert kernel32.WaitForSingleObject(child, 500) == timeout
+            parent.kill()
+            parent.wait()
+            ended = kernel32.WaitForSingleObject(child, 5000) != timeout
+            if not ended:
+                kernel32.TerminateProcess(child, 1)
+            assert ended
+        finally:
+            kernel32.CloseHandle(child)
+    finally:
+        parent.kill()
+        parent.wait()
+        parent.stdout.close()
+
+
+def test_run_tool_gives_the_output(tools):
+    result = run_tool(tools.ffprobe, "-version", timeout=30)
+    assert result.returncode == 0 and result.stdout.startswith("ffprobe version")
+
+
+def test_run_tool_that_does_not_finish(tools):
+    with pytest.raises(RendererError, match="tarda demasiado"):
+        run_tool(tools.ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc", "-f", "null", "-", timeout=1)

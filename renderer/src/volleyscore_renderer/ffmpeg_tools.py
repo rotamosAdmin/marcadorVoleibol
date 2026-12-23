@@ -8,8 +8,8 @@ import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from threading import Event, Thread
-from typing import IO
+from threading import Event, Lock, Thread
+from typing import IO, Any
 
 from .errors import JobCancelled, RendererError
 
@@ -55,21 +55,59 @@ def run_tool(
     program: Path, *args: str, timeout: float | None, cwd: Path | None = None
 ) -> subprocess.CompletedProcess[str]:
     """Without a console window. Raises `RendererError` if it cannot be run or does not finish."""
+    command = [str(program), *args]
     try:
-        return subprocess.run(
-            [str(program), *args],
+        process = start(
+            command,
             stdin=subprocess.DEVNULL,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             encoding="utf-8",
             errors="replace",
-            timeout=timeout,
             cwd=cwd,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
-    except subprocess.TimeoutExpired as error:
-        raise RendererError("FFmpeg tarda demasiado en leer el vídeo.") from error
     except OSError as error:
         raise RendererError(f"No se ha podido ejecutar {program.name}.") from error
+    with process:
+        try:
+            stdout, stderr = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired as error:
+            process.kill()
+            process.communicate()
+            raise RendererError("FFmpeg tarda demasiado en leer el vídeo.") from error
+        except BaseException:
+            process.kill()
+            raise
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
+def start(command: list[str], **options: Any) -> subprocess.Popen:
+    """`subprocess.Popen` without a console window, and that Windows stops when this program ends, even if
+    it is killed or fails (D1 of `renderer-cierres-y-errores`): otherwise, FFmpeg would go on alone."""
+    process = subprocess.Popen(command, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **options)
+    if os.name == "nt":
+        _join_job(process)
+    return process
+
+
+_job_lock = Lock()
+_job: int | None = None
+
+
+def _join_job(process: subprocess.Popen) -> None:
+    """If it cannot, it goes on as before: the process works, only it could outlive this program."""
+    global _job
+    try:
+        from . import windows_job
+
+        with _job_lock:
+            if _job is None:
+                _job = windows_job.create_killing_job()
+            windows_job.assign(_job, process.pid)
+    except OSError:
+        # One that has already ended cannot join, nor does it need to.
+        if process.poll() is None:
+            _log.exception("%s will not stop if the program is killed", Path(process.args[0]).name)
 
 
 def run_ffmpeg(
@@ -84,7 +122,7 @@ def run_ffmpeg(
     # A file and not a pipe, which FFmpeg would fill if nobody read it.
     with tempfile.TemporaryFile() as messages:
         try:
-            process = subprocess.Popen(
+            process = start(
                 command,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
@@ -92,7 +130,6 @@ def run_ffmpeg(
                 encoding="utf-8",
                 errors="replace",
                 cwd=cwd,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         except OSError as error:
             raise RendererError(f"No se ha podido ejecutar {tools.ffmpeg.name}.") from error

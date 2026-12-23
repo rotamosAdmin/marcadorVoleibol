@@ -827,6 +827,37 @@ def test_power_cut(jobs, prepare, fake, cola, folder, tmp_path):
         again.close()
 
 
+def test_temporary_folders_of_an_interrupted_video(cola, fake, system_temporary):
+    """After a power cut or a forced close (D2 of `renderer-cierres-y-errores`)."""
+    left = system_temporary / "volleyscore-abc123"
+    (left / "analysis").mkdir(parents=True)
+    (left / "analysis" / "pass.log").write_bytes(b"x" * 1000)
+    self_test = system_temporary / "volleyscore-selftest-abc"
+    other = system_temporary / "otro-programa"
+    file = system_temporary / "volleyscore-fichero"
+    for folder in (self_test, other):
+        folder.mkdir()
+    file.write_bytes(b"x")
+    jobs = VideoJobs(cola, fake)
+    try:
+        assert not left.exists()
+        assert self_test.is_dir() and other.is_dir() and file.is_file()
+    finally:
+        jobs.close()
+
+
+def test_a_temporary_folder_that_cannot_be_deleted(cola, fake, system_temporary, monkeypatch, caplog):
+    left = system_temporary / "volleyscore-abc123"
+    left.mkdir()
+    monkeypatch.setattr(shutil, "rmtree", lambda path, ignore_errors=False: None)
+    jobs = VideoJobs(cola, fake)
+    try:
+        assert left.is_dir()
+        assert f"Could not delete the temporary folder {left}" in caplog.text
+    finally:
+        jobs.close()
+
+
 def test_only_unfinished_files_are_deleted(cola, video, folder):
     """The path comes from a file anyone could edit: never one that does not look like an unfinished one."""
     cola.mkdir(parents=True)

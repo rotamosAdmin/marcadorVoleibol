@@ -1,5 +1,6 @@
 import json
 import subprocess
+import tempfile
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
@@ -9,6 +10,14 @@ import pytest
 from volleyscore_renderer.ffmpeg_tools import FFmpegTools, find_ffmpeg
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def system_temporary(tmp_path_factory, monkeypatch) -> Path:
+    """The temporary folder of the system, for each test its own: the queue deletes what it finds there."""
+    folder = tmp_path_factory.mktemp("temp")
+    monkeypatch.setattr(tempfile, "tempdir", str(folder))
+    return folder
 
 
 @pytest.fixture(scope="session")

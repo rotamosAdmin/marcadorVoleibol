@@ -17,7 +17,7 @@ from threading import Event, Timer
 from .composition import HIGH
 from .desktop import DesktopWindow
 from .preflight import check_inputs
-from .render_job import RenderJob, render
+from .render_job import SELF_TEST_PREFIX, RenderJob, render
 from .video_job import VideoJobs
 
 OPTION = "--self-test"
@@ -89,7 +89,8 @@ def self_test(args: list[str]) -> int:
     timer.start()
     try:
         package, video, folder = map(Path, args)
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary:
+        # Not the prefix of the videos, which the queue deletes when it opens (D2 of the change).
+        with tempfile.TemporaryDirectory(prefix=SELF_TEST_PREFIX, ignore_cleanup_errors=True) as temporary:
             _test(package, video, folder, Path(temporary))
         _log.info("Self-test: passed")
         return 0

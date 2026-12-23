@@ -7,6 +7,8 @@ that what was waiting when the program closed can be resumed when it opens again
 import json
 import logging
 import re
+import shutil
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
@@ -32,6 +34,8 @@ from .project_package import ProjectPackage, read_package
 from .render_job import (
     CHECKING,
     GENERATING,
+    SELF_TEST_PREFIX,
+    TEMPORARY_PREFIX,
     Progress,
     RenderJob,
     RenderResult,
@@ -467,6 +471,7 @@ class VideoJobs:
             leftovers = []
         for file in leftovers:
             _delete(file)
+        _delete_temporary_folders(Path(tempfile.gettempdir()))
         if saved or path.exists():
             self._save()
 
@@ -670,6 +675,25 @@ def _delete_partial(path: Path) -> None:
     if path.is_absolute() and path.suffix.lower() == ".mp4" and ".partial" in path.stem:
         _log.info("Deleting the unfinished %s", path)
         _delete(path)
+
+
+def _delete_temporary_folders(temporary: Path) -> None:
+    """Those of videos that were being made when the program was killed or the power went (D2 of
+    `renderer-cierres-y-errores`). None is in use: there is only one window at a time."""
+    try:
+        folders = [
+            folder
+            for folder in temporary.glob(f"{TEMPORARY_PREFIX}*")
+            if folder.is_dir() and not folder.name.startswith(SELF_TEST_PREFIX)
+        ]
+    except OSError:
+        _log.exception("Could not look for temporary folders in %s", temporary)
+        return
+    for folder in folders:
+        _log.info("Deleting the temporary folder %s", folder)
+        shutil.rmtree(folder, ignore_errors=True)
+        if folder.exists():
+            _log.warning("Could not delete the temporary folder %s", folder)
 
 
 def _delete(path: Path) -> None:
