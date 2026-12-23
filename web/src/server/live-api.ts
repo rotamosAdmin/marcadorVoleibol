@@ -19,12 +19,15 @@ import {
 import { summarizeLiveMatch } from '../domain/live-summary';
 import { parseCloudMatch } from '../import/project-parser';
 import type { LiveStore } from './live-store';
-import type { RateLimits } from './rate-limits';
+import { EVERYONE, networkOf, type RateLimits } from './rate-limits';
 
 /** Se borra 30 días después de la última modificación (`live-sharing`, «Borrado automático»). */
 export const MATCH_TTL_SECONDS = 30 * 24 * 60 * 60;
-/** Un partido son unas decenas de KB (L3). */
-export const MAX_BODY_BYTES = 256 * 1024;
+/**
+ * Un partido son unas decenas de KB (L3): uno de cinco sets con 300 eventos ocupa unos 45 KB. Acota
+ * lo que puede ocupar cada partido en la base de datos (`LIMITS.createAll`).
+ */
+export const MAX_BODY_BYTES = 96 * 1024;
 
 /** Lo sirve la CDN unos segundos: con cincuenta familias mirando, la base de datos apenas lo nota. */
 export const SUMMARY_CACHE = 'public, max-age=0, s-maxage=2, stale-while-revalidate=8';
@@ -81,30 +84,30 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
     return edit?.keyHash === keyHash ? { raw: raw!, edit } : null;
   };
 
-  /** Lectura por código, con los límites de L9. */
+  /**
+   * Lectura por código, con los límites de L9: dos comandos (el límite y la lectura), tres si el
+   * código no existe, y ninguno si el origen ya está bloqueado en este servidor.
+   */
   const readByCode = async (request: Request, input: string, key: (code: string) => string) => {
-    const ip = clientIp(request);
-    const [underLimit, notProbing] = await Promise.all([
-      limits.hit('read', ip),
-      limits.allowed('miss', ip),
-    ]);
-    if (!underLimit || !notProbing) return null;
+    const origin = originOf(request);
+    if (limits.blocked('miss', origin) || !(await limits.hit('read', origin))) return null;
     const code = normalizeReadCode(input);
     const value = code === null ? null : await store.get(key(code));
-    if (value === null) await limits.hit('miss', ip);
+    if (value === null && !(await limits.hit('miss', origin))) return null;
     return { value };
   };
 
   return {
     /** `POST /api/matches` */
     async createMatch(request: Request): Promise<Response> {
+      const keyHash = await editKeyHash(request);
+      if (!keyHash) return forbidden();
+      if (!(await limits.hit('create', originOf(request)))) return tooManyRequests();
       const body = await readBody(request);
       const document = parseDocument(body);
       const id = isObject(body) && isObject(body.match) ? body.match.id : undefined;
       if (!document || !isCloudId(id)) return badRequest();
-      const keyHash = await editKeyHash(request);
-      if (!keyHash) return forbidden();
-      if (!(await limits.hit('create', clientIp(request)))) return tooManyRequests();
+      let counted = false;
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
         const raw = await store.get(keys.edit(id));
         if (raw !== null) {
@@ -113,6 +116,9 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
           if (edit.keyHash !== keyHash) return forbidden();
           return json<MatchSaved>({ code: edit.code, revision: edit.revision });
         }
+        // Solo cuenta para el tope global lo que de verdad se va a crear.
+        if (!counted && !(await limits.hit('createAll', EVERYONE))) return tooManyRequests();
+        counted = true;
         const edit: EditRecord = {
           keyHash,
           deviceId: document.deviceId,
@@ -128,13 +134,17 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
 
     /** `PUT /api/matches/<id>`: el registro entero, del dispositivo que anota (L3). */
     async sendMatch(request: Request, id: string): Promise<Response> {
-      const document = parseDocument(await readBody(request));
-      if (!document) return badRequest();
       const keyHash = await editKeyHash(request);
       if (!keyHash || !isCloudId(id)) return forbidden();
+      if (!(await limits.hit('write', originOf(request)))) return tooManyRequests();
+      const body = await readBody(request);
+      let document: ReturnType<typeof parseDocument> | undefined;
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
         const found = await authorize(id, keyHash);
         if (!found) return forbidden();
+        // El cuerpo se valida solo para quien tiene el secreto.
+        document ??= parseDocument(body);
+        if (!document) return badRequest();
         const { raw, edit } = found;
         if (edit.deviceId !== document.deviceId) {
           return json<MatchConflict>({ reason: 'device', revision: edit.revision }, 409);
@@ -154,14 +164,15 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
 
     /** `POST /api/matches/<id>/control`: el relevo. Devuelve lo último que tiene la nube. */
     async takeControl(request: Request, id: string): Promise<Response> {
-      const body = await readBody(request);
-      const deviceId = isObject(body) ? body.deviceId : undefined;
-      if (!isCloudId(deviceId)) return badRequest();
       const keyHash = await editKeyHash(request);
       if (!keyHash || !isCloudId(id)) return forbidden();
+      if (!(await limits.hit('write', originOf(request)))) return tooManyRequests();
+      const body = await readBody(request);
+      const deviceId = isObject(body) ? body.deviceId : undefined;
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
         const found = await authorize(id, keyHash);
         if (!found) return forbidden();
+        if (!isCloudId(deviceId)) return badRequest();
         const { raw, edit } = found;
         const log = await store.get(keys.log(edit.code));
         if (log === null) return forbidden();
@@ -181,12 +192,12 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
      * un dispositivo sin el control reciben lo mismo que un partido que no existe.
      */
     async deleteMatch(request: Request, id: string): Promise<Response> {
+      const keyHash = await editKeyHash(request);
+      if (!keyHash || !isCloudId(id)) return forbidden();
+      if (!(await limits.hit('delete', originOf(request)))) return tooManyRequests();
       const body = await readBody(request);
       const deviceId = isObject(body) ? body.deviceId : undefined;
       if (!isCloudId(deviceId)) return badRequest();
-      const keyHash = await editKeyHash(request);
-      if (!keyHash || !isCloudId(id)) return forbidden();
-      if (!(await limits.hit('delete', clientIp(request)))) return tooManyRequests();
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
         const found = await authorize(id, keyHash);
         if (!found || found.edit.deviceId !== deviceId) return forbidden();
@@ -243,9 +254,16 @@ function parseDocument(body: unknown): { deviceId: string; match: CloudMatch } |
   }
 }
 
+/** El cuerpo en JSON; `undefined` si no lo es o pasa de `MAX_BODY_BYTES`. */
 async function readBody(request: Request): Promise<unknown> {
+  // Si lo anuncia, se rechaza sin leerlo.
+  if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return undefined;
   const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return undefined;
+  // Cada carácter ocupa entre 1 y 3 bytes en UTF-8 (4 los pares de sustitutos, que son 2 caracteres).
+  if (text.length > MAX_BODY_BYTES) return undefined;
+  if (text.length * 3 > MAX_BODY_BYTES && new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+    return undefined;
+  }
   try {
     return JSON.parse(text) as unknown;
   } catch {
@@ -261,12 +279,12 @@ async function editKeyHash(request: Request): Promise<string | null> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** Vercel pone la IP de quien llama; no se puede falsear desde fuera. */
-function clientIp(request: Request): string {
-  return (
+/** La red de quien llama, para los límites. Vercel pone su IP; no se puede falsear desde fuera. */
+function originOf(request: Request): string {
+  return networkOf(
     request.headers.get('x-real-ip') ??
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    'unknown'
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+      'unknown',
   );
 }
 

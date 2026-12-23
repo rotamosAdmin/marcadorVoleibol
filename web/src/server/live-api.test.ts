@@ -18,8 +18,9 @@ import {
   type LiveMatch,
 } from '../domain/live-match';
 import type { LiveSummary } from '../domain/live-summary';
-import { liveApi, MATCH_TTL_SECONDS, SUMMARY_CACHE, type LiveApi } from './live-api';
+import { liveApi, MATCH_TTL_SECONDS, MAX_BODY_BYTES, SUMMARY_CACHE, type LiveApi } from './live-api';
 import { Clock, MemoryLimits, MemoryStore } from './memory-store.testing';
+import { LIMITS, networkOf } from './rate-limits';
 
 const BASE = 'https://volleyscore.test';
 const SECOND = 1000;
@@ -28,13 +29,18 @@ const DAY = 24 * 60 * MINUTE;
 
 let clock: Clock;
 let store: MemoryStore;
+let limits: MemoryLimits;
 let api: LiveApi;
 
 beforeEach(() => {
   clock = new Clock();
   store = new MemoryStore(clock);
-  api = liveApi({ store, limits: new MemoryLimits(clock) });
+  limits = new MemoryLimits(clock);
+  api = liveApi({ store, limits });
 });
+
+/** Comandos de la base de datos gastados hasta ahora: almacén y límites. */
+const commands = () => store.commands + limits.commands;
 
 const DEVICE = '11111111-1111-4111-8111-111111111111';
 const OTHER_DEVICE = '22222222-2222-4222-8222-222222222222';
@@ -64,10 +70,10 @@ const request = (method: string, path: string, { key = null, ip = '1.2.3.4', bod
 
 const create = (match: LiveMatch, key: string, call: Call = {}) =>
   api.createMatch(request('POST', '/api/matches', { key, body: { deviceId: DEVICE, match }, ...call }));
-const send = (match: LiveMatch, key: string, deviceId = DEVICE, id = match.id) =>
-  api.sendMatch(request('PUT', `/api/matches/${id}`, { key, body: { deviceId, match } }), id);
-const takeControl = (id: string, key: string, deviceId = OTHER_DEVICE) =>
-  api.takeControl(request('POST', `/api/matches/${id}/control`, { key, body: { deviceId } }), id);
+const send = (match: LiveMatch, key: string, deviceId = DEVICE, id = match.id, call: Call = {}) =>
+  api.sendMatch(request('PUT', `/api/matches/${id}`, { key, body: { deviceId, match }, ...call }), id);
+const takeControl = (id: string, key: string, deviceId = OTHER_DEVICE, call: Call = {}) =>
+  api.takeControl(request('POST', `/api/matches/${id}/control`, { key, body: { deviceId }, ...call }), id);
 const remove = (id: string, key: string, deviceId = DEVICE, ip?: string) =>
   api.deleteMatch(
     request('DELETE', `/api/matches/${id}`, { key, body: { deviceId }, ...(ip === undefined ? {} : { ip }) }),
@@ -649,5 +655,126 @@ describe('límites', () => {
       }
     }
     expect([...statuses]).toEqual([200]);
+  });
+
+  it('limita los envíos y relevos desde una red, y los rechazos siguientes no gastan comandos', async () => {
+    const key = newEditKey();
+    let match = newMatch();
+    await created(match, key);
+    const ip = '6.6.6.6';
+    for (let i = 0; i < LIMITS.write.requests; i++) {
+      // Envíos falsos: los cuenta el límite aunque se rechacen.
+      expect((await send(scorePoint(newMatch(), 'A'), newEditKey(), DEVICE, undefined, { ip })).status).toBe(403);
+    }
+    match = scorePoint(match, 'A');
+    expect((await send(match, key, DEVICE, match.id, { ip })).status).toBe(429);
+    expect((await takeControl(match.id, key, OTHER_DEVICE, { ip })).status).toBe(429);
+    const before = commands();
+    for (let i = 0; i < 1000; i++) await send(scorePoint(newMatch(), 'A'), newEditKey(), DEVICE, undefined, { ip });
+    expect(commands()).toBe(before);
+    // Los demás no se ven afectados.
+    expect((await send(match, key)).status).toBe(200);
+    clock.advance(60 * MINUTE);
+    match = scorePoint(match, 'B');
+    expect((await send(match, key, DEVICE, match.id, { ip })).status).toBe(200);
+  });
+
+  it('un envío falso gasta dos comandos y no se valida su contenido', async () => {
+    await created(newMatch(), newEditKey());
+    const before = commands();
+    const id = newMatch().id;
+    const fake = await api.sendMatch(request('PUT', `/api/matches/${id}`, { key: newEditKey(), body: 'no es JSON' }), id);
+    expect(fake.status).toBe(403);
+    expect(commands() - before).toBe(2);
+    const control = await takeControl(id, newEditKey(), 'yo');
+    expect(control.status).toBe(403);
+  });
+
+  it('un partido largo de cinco sets cabe de sobra; uno que pasa del tamaño máximo, no', async () => {
+    const key = newEditKey();
+    let match = createLiveMatch({
+      teams: { A: { name: 'x'.repeat(100), color: '#1d4ed8' }, B: { name: 'y'.repeat(100), color: '#b91c1c' } },
+      bestOf: 5,
+      firstServe: 'A',
+    });
+    await created(match, key);
+    // Cuatro sets que acaban 35-33 y un quinto 20-18: unos 280 puntos.
+    for (const [set, last] of [[0, 35], [1, 35], [2, 35], [3, 35], [4, 20]] as const) {
+      const winner = set % 2 === 0 ? 'A' : 'B';
+      const loser = winner === 'A' ? 'B' : 'A';
+      for (let point = 0; point < last - 2; point++) {
+        match = scorePoint(scorePoint(match, winner), loser);
+      }
+      match = scorePoint(scorePoint(match, winner), winner);
+      if (set < 4) match = closeSet(match);
+    }
+    const bytes = new TextEncoder().encode(JSON.stringify({ deviceId: DEVICE, match })).length;
+    expect(bytes).toBeLessThan(MAX_BODY_BYTES / 2);
+    expect((await send(match, key)).status).toBe(200);
+    const padded = { ...match, padding: 'x'.repeat(MAX_BODY_BYTES) };
+    expect((await send(padded as LiveMatch, key)).status).toBe(400);
+    // Con varios bytes por carácter también se mide bien.
+    const accents = { ...match, padding: 'ñ'.repeat(MAX_BODY_BYTES / 2) };
+    expect((await send(accents as LiveMatch, key)).status).toBe(400);
+  });
+
+  it('rechaza sin leerlo un cuerpo que anuncia ser mayor que el máximo', async () => {
+    const key = newEditKey();
+    const match = newMatch();
+    await created(match, key);
+    const id = match.id;
+    const big = new Request(`${BASE}/api/matches/${id}`, {
+      method: 'PUT',
+      headers: { 'x-real-ip': '1.2.3.4', 'X-Edit-Key': key, 'Content-Length': String(MAX_BODY_BYTES + 1) },
+      body: JSON.stringify({ deviceId: DEVICE, match: scorePoint(match, 'A') }),
+    });
+    expect((await api.sendMatch(big, id)).status).toBe(400);
+  });
+
+  it('limita los partidos nuevos de toda la web al día, aunque lleguen desde muchas redes', async () => {
+    const first = newMatch();
+    const key = newEditKey();
+    await created(first, key);
+    for (let i = 1; i < LIMITS.createAll.requests; i++) {
+      expect((await create(newMatch(), newEditKey(), { ip: `10.0.${i}.1` })).status).toBe(201);
+    }
+    expect((await create(newMatch(), newEditKey(), { ip: '10.9.9.9' })).status).toBe(429);
+    // Repetir una creación que ya se hizo sigue dando su código.
+    expect((await create(first, key, { ip: '10.9.9.8' })).status).toBe(200);
+    clock.advance(24 * 60 * MINUTE);
+    expect((await create(newMatch(), newEditKey(), { ip: '10.9.9.9' })).status).toBe(201);
+  });
+
+  it('cuenta las direcciones IPv6 de la misma red /64 como un solo origen', async () => {
+    for (let i = 0; i < LIMITS.create.requests; i++) {
+      const ip = `2001:db8:1:2:${(i + 1).toString(16)}::${i}`;
+      expect((await create(newMatch(), newEditKey(), { ip })).status).toBe(201);
+    }
+    expect((await create(newMatch(), newEditKey(), { ip: '2001:db8:1:2:ffff:1:2:3' })).status).toBe(429);
+    expect((await create(newMatch(), newEditKey(), { ip: '2001:db8:1:3::1' })).status).toBe(201);
+  });
+
+  it('agrupa las IPv6 por /64 y deja las IPv4 como están', () => {
+    expect(networkOf('2001:DB8:0:1:aaaa:bbbb:cccc:dddd')).toBe('2001:db8:0:1::/64');
+    expect(networkOf('2001:db8::1')).toBe('2001:db8:0:0::/64');
+    expect(networkOf('::1')).toBe('0:0:0:0::/64');
+    expect(networkOf('fe80::1%eth0')).toBe('fe80:0:0:0::/64');
+    expect(networkOf('2001:0db8:0000:0001::')).toBe('2001:db8:0:1::/64');
+    expect(networkOf('::ffff:192.0.2.7')).toBe('192.0.2.7');
+    expect(networkOf('192.0.2.7')).toBe('192.0.2.7');
+    expect(networkOf('unknown')).toBe('unknown');
+    expect(networkOf('1::2::3')).toBe('1::2::3');
+  });
+
+  it('una lectura gasta dos comandos, y ninguno desde un origen ya bloqueado', async () => {
+    const code = await created(newMatch(), newEditKey());
+    let before = commands();
+    expect((await summary(code)).status).toBe(200);
+    expect(commands() - before).toBe(2);
+    for (let i = 0; i < LIMITS.read.requests; i++) await summary(code, '6.6.6.6');
+    expect((await summary(code, '6.6.6.6')).status).toBe(429);
+    before = commands();
+    for (let i = 0; i < 1000; i++) expect((await summary(code, '6.6.6.6')).status).toBe(429);
+    expect(commands()).toBe(before);
   });
 });

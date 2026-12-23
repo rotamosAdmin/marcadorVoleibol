@@ -40,25 +40,36 @@ export class MemoryStore implements LiveStore {
   }
 }
 
-/** Ventana deslizante exacta, con los mismos límites que en Upstash. */
+/**
+ * Ventana deslizante exacta, con los mismos límites que en Upstash. Como allí, un `hit` rechazado
+ * deja bloqueado el origen hasta que acaba la ventana, y los rechazos siguientes no cuentan.
+ */
 export class MemoryLimits implements RateLimits {
   private readonly hits = new Map<string, number[]>();
+  private readonly blockedUntil = new Map<string, number>();
+  /** Usos que habrían ido a la base de datos, para comprobar el gasto. */
+  commands = 0;
 
   constructor(private readonly clock: Clock) {}
 
-  async hit(rule: LimitRule, ip: string): Promise<boolean> {
-    const recent = this.recent(rule, ip);
-    if (recent.length >= LIMITS[rule].requests) return false;
+  async hit(rule: LimitRule, origin: string): Promise<boolean> {
+    if (this.blocked(rule, origin)) return false;
+    this.commands++;
+    const recent = this.recent(rule, origin);
+    if (recent.length >= LIMITS[rule].requests) {
+      this.blockedUntil.set(`${rule}:${origin}`, recent[0]! + LIMITS[rule].windowMs);
+      return false;
+    }
     recent.push(this.clock.ms);
     return true;
   }
 
-  async allowed(rule: LimitRule, ip: string): Promise<boolean> {
-    return this.recent(rule, ip).length < LIMITS[rule].requests;
+  blocked(rule: LimitRule, origin: string): boolean {
+    return (this.blockedUntil.get(`${rule}:${origin}`) ?? 0) > this.clock.ms;
   }
 
-  private recent(rule: LimitRule, ip: string): number[] {
-    const key = `${rule}:${ip}`;
+  private recent(rule: LimitRule, origin: string): number[] {
+    const key = `${rule}:${origin}`;
     const since = this.clock.ms - LIMITS[rule].windowMs;
     const recent = (this.hits.get(key) ?? []).filter((time) => time > since);
     this.hits.set(key, recent);
