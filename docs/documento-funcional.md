@@ -1057,7 +1057,8 @@ Cerrar el programa no pierde los vídeos pendientes:
 
 - Con peso máximo, si el vídeo pesa menos que el máximo o, en **Rápido**, algo más, el resultado lo dice con el peso real («El vídeo pesa 35,1 MB: no ha hecho falta llegar al máximo de 100,0 MB»).
 - Se puede cambiar de sección o de proyecto; lo que se edite no entra en ese vídeo. El avance sigue a la vista en la barra de estado.
-- Al terminar se muestra la ruta, los avisos si los hay y **Abrir carpeta**.
+- Al terminar se muestra la ruta, los avisos si los hay y **Abrir carpeta**. Si el vídeo ya está guardado pero no se puede leer su peso, termina bien y solo falta el aviso del peso.
+- Si la comprobación del vídeo generado se agota («No se ha podido comprobar el vídeo generado: ha tardado demasiado»), el vídeo se descarta, pero el aviso habla de esa comprobación, no de la lectura del original.
 - Cerrar el programa mientras genera pide confirmación y el vídeo se puede reanudar al volver a abrir: ver [Cerrar y reanudar la cola](#cerrar-y-reanudar-la-cola).
 
 ---
@@ -1088,7 +1089,7 @@ La misma ventana guarda la imagen y el PDF de las [estadísticas del proyecto](#
 |---|---|
 | ![Falta WebView2](capturas/exe-54-aviso-falta-webview2.png) | ![No se ha podido abrir](capturas/exe-55-aviso-no-arranca.png) |
 
-**Sí** abre la página de descarga de WebView2. Los detalles técnicos de cualquier fallo quedan en `%LOCALAPPDATA%\VolleyScore\registro.txt`.
+**Sí** abre la página de descarga de WebView2. Los detalles técnicos de cualquier fallo quedan en `%LOCALAPPDATA%\VolleyScore\registro.txt`. Si el programa no puede ni crear ese registro, el aviso dice solo «No se ha podido abrir el programa.», sin citar ningún archivo.
 
 ---
 

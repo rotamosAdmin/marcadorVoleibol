@@ -141,6 +141,14 @@ Se puede continuar; avisan de lo que puede notarse en el resultado.
 
 El programa guarda los detalles técnicos en `%LOCALAPPDATA%\VolleyScore\registro.txt`: pega esa ruta en la barra del Explorador para abrirlo. Incluye las rutas de tus archivos: revísalo antes de compartirlo. Al informar del problema, indica también la versión y la fecha que aparecen al pie de la pantalla de inicio (la primera línea del registro las repite).
 
+## «No se ha podido comprobar el vídeo generado»
+
+Antes de entregarlo, el programa comprueba que el vídeo nuevo está completo y se reproduce hasta el final. Si esa comprobación tarda demasiado (un disco muy lento o el equipo muy ocupado), el vídeo se descarta y no queda ningún archivo a medias. El original no tiene la culpa: cierra otros programas pesados y vuelve a pedirlo.
+
+## «No se ha podido abrir el programa»
+
+Si el aviso cita `registro.txt`, ahí están los detalles ([Algo ha fallado](#algo-ha-fallado)). Si no cita ningún archivo, el programa tampoco ha podido crear su registro: suele ser que `%LOCALAPPDATA%\VolleyScore` no se puede escribir (disco lleno o carpeta bloqueada por un antivirus). Libera espacio o revisa los permisos de esa carpeta y vuelve a abrirlo.
+
 ## El programa dice que falta WebView2
 
 Es un componente de Microsoft que Windows 11 y casi todos los Windows 10 ya incluyen. El aviso indica de dónde descargarlo; instálalo y vuelve a abrir Marcador.

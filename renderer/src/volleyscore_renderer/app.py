@@ -75,7 +75,14 @@ def main() -> None:
     except RendererError as error:
         _fail(str(error))
     except Exception:
-        _fail(f"No se ha podido abrir el programa. Los detalles están en:\n{log_file}")
+        _fail(_unexpected_message(log_file))
+
+
+def _unexpected_message(log_file: Path | None) -> str:
+    """Without a log there is no file to point to."""
+    if log_file is None:
+        return "No se ha podido abrir el programa."
+    return f"No se ha podido abrir el programa. Los detalles están en:\n{log_file}"
 
 
 def _fail(message: str) -> None:

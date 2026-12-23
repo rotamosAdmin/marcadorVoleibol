@@ -106,3 +106,11 @@ def test_run_tool_gives_the_output(tools):
 def test_run_tool_that_does_not_finish(tools):
     with pytest.raises(RendererError, match="tarda demasiado"):
         run_tool(tools.ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc", "-f", "null", "-", timeout=1)
+
+
+def test_run_tool_that_does_not_finish_says_what_the_caller_says(tools):
+    with pytest.raises(RendererError, match="^Mensaje de quien llama$"):
+        run_tool(
+            tools.ffmpeg, "-v", "error", "-f", "lavfi", "-i", "testsrc", "-f", "null", "-",
+            timeout=1, timeout_message="Mensaje de quien llama",
+        )  # fmt: skip

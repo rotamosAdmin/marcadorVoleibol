@@ -11,12 +11,13 @@ from pathlib import Path
 from threading import Event, Lock, Thread
 from typing import IO, Any
 
-from .errors import JobCancelled, RendererError
+from .errors import JobCancelled, RendererError, ToolTimeout
 
 _log = logging.getLogger(__name__)
 _CANCEL_POLL_SECONDS = 0.1
 _MAX_LOGGED_BYTES = 20_000
 _SUFFIX = ".exe" if os.name == "nt" else ""
+READ_TIMEOUT_MESSAGE = "FFmpeg tarda demasiado en leer el vídeo."
 
 
 @dataclass(frozen=True)
@@ -52,9 +53,14 @@ def _folders(program_dir: Path | None, search_path: str) -> Iterable[Path]:
 
 
 def run_tool(
-    program: Path, *args: str, timeout: float | None, cwd: Path | None = None
+    program: Path,
+    *args: str,
+    timeout: float | None,
+    cwd: Path | None = None,
+    timeout_message: str = READ_TIMEOUT_MESSAGE,
 ) -> subprocess.CompletedProcess[str]:
-    """Without a console window. Raises `RendererError` if it cannot be run or does not finish."""
+    """Without a console window. Raises `RendererError` if it cannot be run, and `ToolTimeout` with
+    `timeout_message` when it is the time that runs out: it is the caller who knows what it was doing."""
     command = [str(program), *args]
     try:
         process = start(
@@ -74,7 +80,7 @@ def run_tool(
         except subprocess.TimeoutExpired as error:
             process.kill()
             process.communicate()
-            raise RendererError("FFmpeg tarda demasiado en leer el vídeo.") from error
+            raise ToolTimeout(timeout_message) from error
         except BaseException:
             process.kill()
             raise

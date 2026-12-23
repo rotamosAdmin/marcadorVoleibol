@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 from overlay_samples import make_intro, make_project
-from volleyscore_renderer import render_job
+from volleyscore_renderer import ffmpeg_tools, render_job
 from volleyscore_renderer.composition import (
     BALANCED,
     FAST,
@@ -542,6 +542,23 @@ def test_missing_result(results):
     results.mp4.unlink()
     with pytest.raises(RendererError, match="está incompleto"):
         results.check(results.mp4)
+
+
+def test_result_that_cannot_be_checked_in_time(results, monkeypatch):
+    """Not that it is damaged, nor that the original cannot be read: the check ran out of time."""
+    real = ffmpeg_tools.subprocess.Popen.communicate
+
+    def slow(self, *args, timeout=None, **kwargs):
+        if timeout is not None:
+            raise subprocess.TimeoutExpired(self.args, timeout)
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(ffmpeg_tools.subprocess.Popen, "communicate", slow)
+    with pytest.raises(RendererError) as error:
+        results.check(results.mp4)
+    message = str(error.value)
+    assert "No se ha podido comprobar el vídeo generado" in message
+    assert "leer el vídeo" not in message and "se ha descartado" not in message
 
 
 def test_damaged_result(results):

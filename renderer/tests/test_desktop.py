@@ -269,7 +269,19 @@ def test_start_fails(start):
     start.window.run = fail
     with pytest.raises(SystemExit):
         app.main()
-    assert "No se ha podido abrir" in start.done[0]
+    assert start.done == ["No se ha podido abrir el programa."]
+
+
+def test_start_fails_with_a_log(start, monkeypatch, tmp_path):
+    def fail():
+        raise ValueError
+
+    log = tmp_path / "registro.txt"
+    monkeypatch.setattr(app, "start_log", lambda *args: log)
+    start.window.run = fail
+    with pytest.raises(SystemExit):
+        app.main()
+    assert start.done == [f"No se ha podido abrir el programa. Los detalles están en:\n{log}"]
 
 
 # --- WebView2 ---

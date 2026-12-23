@@ -180,11 +180,16 @@ def _same_disk(first: Path, second: Path) -> bool:
 
 
 def size_notice(job: RenderJob, file: Path) -> str | None:
-    """How the size of the result compares with the limit, if it is worth saying."""
+    """How the size of the result compares with the limit, if it is worth saying. The video is already
+    saved: if its size cannot be read, there is nothing to say, and that must not fail the job."""
     limit = job.size_limit
     if limit is None:
         return None
-    size = file.stat().st_size
+    try:
+        size = file.stat().st_size
+    except OSError:
+        _log.warning("Could not read the size of %s", file, exc_info=True)
+        return None
     if size > limit.max_bytes:
         return (
             f"El vídeo pesa {format_size(size)}, algo más que el máximo de {format_size(limit.max_bytes)}. "
