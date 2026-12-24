@@ -25,7 +25,8 @@ _TIMEOUT_SECONDS = 500
 _STEP_SECONDS = 60
 _log = logging.getLogger(__name__)
 
-# Each one returns whether it could be done.
+# Each one returns whether it could be done. The buttons are found by their `data-testid`, never by their
+# text, so rewording one does not break the check.
 _IMPORT = """
 (() => {
   const input = document.querySelector('input[type=file]');
@@ -40,7 +41,7 @@ _IMPORT = """
 """
 _CLICK = """
 (() => {
-  const button = [...document.querySelectorAll('button')].find((item) => item.textContent === %s);
+  const button = document.querySelector('button[data-testid="' + %s + '"]');
   if (!button || button.disabled) return false;
   button.click();
   return true;
@@ -144,14 +145,14 @@ def _use(desktop: DesktopWindow, package: Path, data: Path, copy: Path) -> None:
     _until(lambda: desktop.window.evaluate_js("location.hash.includes('/proyecto/')"), "open")
 
     go("#/")
-    run(_CLICK, "Exportar ZIP")
+    run(_CLICK, "export-zip")
     _until(copy.exists, "export")
 
     go(f"#/proyecto/{project}/video")
-    run(_CLICK, "Elegir vídeo…")
-    run(_CLICK, "Cambiar carpeta…")
+    run(_CLICK, "choose-video")
+    run(_CLICK, "choose-folder")
     run(_CHOOSE_QUALITY, HIGH.name)
-    run(_CLICK, "Generar vídeo")
+    run(_CLICK, "generate-video")
     _until(lambda: _state(desktop.jobs) != "idle", "start")
 
     go(f"#/proyecto/{project}/partido")

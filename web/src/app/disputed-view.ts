@@ -64,6 +64,8 @@ export function createDisputedView(
     });
 
     const copy = element('button', { type: 'button', className: 'button button--tinted' }, 'Exportar ZIP');
+    // La autoprueba del .exe lo busca por aquí, no por su texto.
+    copy.dataset.testid = 'export-zip';
     copy.addEventListener('click', async () => {
       copy.disabled = true;
       status.textContent = '';
