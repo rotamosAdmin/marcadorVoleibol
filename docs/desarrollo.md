@@ -41,7 +41,7 @@ Las carpetas de `src/` dependen unas de otras en un solo sentido, y `npm run lin
 | `components/` | Piezas de pantalla | Todas las anteriores salvo `server` |
 | `app/` | Las vistas y el contexto (`AppContext`), que elige los adaptadores | Todas salvo `server` |
 
-El ejecutable importa por código de la web publicada (`PUBLISHED_WEB_URL` en [`app-info.ts`](../web/src/domain/app-info.ts)). Para probarlo contra `npm run dev`, compila con `VITE_LIVE_CLOUD_URL=http://localhost:5173 npm run build` y vuelve a compilar sin ella al terminar.
+El ejecutable importa por código de la web publicada (`PUBLISHED_WEB_URL` en [`app-info.ts`](../web/src/domain/app-info.ts)). Para probarlo contra `npm run dev`, compila con `VITE_LIVE_CLOUD_URL=http://localhost:5173 npm run build` y vuelve a compilar sin ella al terminar. La política de contenido del programa (`CONTENT_POLICY` en [`local_server.py`](../renderer/src/volleyscore_renderer/local_server.py)) solo deja conectar con la web publicada y con `localhost`: para probar contra otra dirección, como una versión de prueba, añádela allí también.
 
 ### Componentes
 

@@ -25,6 +25,13 @@ _TYPES = {
     ".webm": "video/webm",
     ".mkv": "video/x-matroska",
 }
+# What the pages of the interface may load. Besides itself, only the published web, from which matches
+# scored live are imported (`PUBLISHED_WEB_URL` in `web/`), and `localhost`, to try that with `npm run dev`.
+CONTENT_POLICY = (
+    "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "
+    "connect-src 'self' https://marcador.rotamos.es http://localhost:*; "
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 
 
 class LocalServer:
@@ -46,6 +53,10 @@ class LocalServer:
         self.video = video
         self._plays += 1
         return f"http://{self.host}/{self.code}/video?{self._plays}"
+
+    def is_own(self, url: str) -> bool:
+        """Whether the address is one of this server: any other must not get to the window."""
+        return url.startswith(f"http://{self.host}/{self.code}/")
 
     def close(self) -> None:
         self._server.shutdown()
@@ -123,7 +134,10 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_response(206 if part else 200)
             if part:
                 self.send_header("Content-Range", f"bytes {start}-{end - 1}/{size}")
-            self.send_header("Content-Type", _TYPES.get(path.suffix.lower(), "application/octet-stream"))
+            kind = _TYPES.get(path.suffix.lower(), "application/octet-stream")
+            self.send_header("Content-Type", kind)
+            if kind.startswith("text/html"):
+                self.send_header("Content-Security-Policy", CONTENT_POLICY)
             self.send_header("Content-Length", str(end - start))
             self.send_header("Accept-Ranges", "bytes")
             self._common_headers()

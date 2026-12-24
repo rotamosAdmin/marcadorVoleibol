@@ -23,11 +23,11 @@ Tras crear la ventana, `desktop.py` se suscribe a `CoreWebView2.NavigationStarti
 
 ### D2. Política del servidor local
 
-`local_server.py` añade a cada respuesta HTML `Content-Security-Policy` con `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`, más `X-Content-Type-Options: nosniff`. Se comprueba recorriendo las pantallas del `.exe` sin violaciones en la consola.
+`local_server.py` añade a cada respuesta HTML `Content-Security-Policy` con `default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`, más `X-Content-Type-Options: nosniff`. La política lleva también `connect-src 'self' https://marcador.rotamos.es http://localhost:*` y `form-action 'self'`: el ejecutable importa por código de la web publicada (`PUBLISHED_WEB_URL`), y `localhost` deja probarlo contra `npm run dev`. Se comprueba recorriendo las pantallas del `.exe` sin violaciones en la consola.
 
 ### D3. Profundidad máxima
 
-`check_svg` lleva la cuenta de la profundidad al recorrer el árbol y rechaza más de 16 niveles con `RendererError("El paquete contiene un dibujo con demasiados niveles.")`. La interfaz dibuja como mucho 3, y así ni `resvg` ni `ElementTree` reciben árboles profundos.
+`check_svg` lleva la cuenta de la profundidad al recorrer el árbol y rechaza más de 16 niveles (contando la raíz) con el aviso de los demás dibujos no válidos: «La imagen … del proyecto tiene demasiados niveles. Vuelve a intentarlo.». La interfaz dibuja como mucho 3, y así ni `resvg` ni `ElementTree` reciben árboles profundos.
 
 ### D4. Ficheros del programa
 

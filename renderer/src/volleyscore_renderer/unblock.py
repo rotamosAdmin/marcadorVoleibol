@@ -10,30 +10,39 @@ from pathlib import Path
 
 _log = logging.getLogger(__name__)
 _STREAM = ":Zone.Identifier"
+# Only what the program needs and runs: whatever else is in the folder keeps its mark.
+_PROGRAM_FILES = ("VolleyScore.exe", "ffmpeg.exe", "ffprobe.exe")
+_PROGRAM_FOLDER = "_internal"
 
 
 def unblock(folder: Path | None) -> int:
-    """Clears the mark from every file under `folder` and returns how many had it. Never raises."""
+    """Clears the mark from the files of the program in `folder` and returns how many had it. Never raises."""
     if folder is None:
         return 0
     cleared = 0
     try:
-        for current, _, names in os.walk(folder, onerror=_report):
-            for name in names:
-                path = Path(current) / name
-                try:
-                    Path(f"{path}{_STREAM}").unlink()
-                except FileNotFoundError:
-                    continue  # no mark
-                except OSError as error:
-                    _log.warning("Could not unblock %s: %s", path, error)
-                else:
-                    cleared += 1
+        for path in _program_files(folder):
+            try:
+                Path(f"{path}{_STREAM}").unlink()
+            except FileNotFoundError:
+                continue  # no mark
+            except OSError as error:
+                _log.warning("Could not unblock %s: %s", path, error)
+            else:
+                cleared += 1
     except Exception:
         _log.exception("Could not unblock the files of %s", folder)
     if cleared:
         _log.info("Unblocked %d files in %s", cleared, folder)
     return cleared
+
+
+def _program_files(folder: Path):
+    for name in _PROGRAM_FILES:
+        yield folder / name
+    for current, _, names in os.walk(folder / _PROGRAM_FOLDER, onerror=_report):
+        for name in names:
+            yield Path(current) / name
 
 
 def _report(error: OSError) -> None:

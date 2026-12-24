@@ -92,12 +92,47 @@ def test_save_file_cancelled_or_failed(tmp_path):
 # --- Window ---
 
 
+class FakeEvent:
+    """An event of pywebview or of .NET: `+=` adds a handler."""
+
+    def __init__(self):
+        self.handlers = []
+
+    def __iadd__(self, handler):
+        self.handlers.append(handler)
+        return self
+
+    def fire(self, *args):
+        for handler in self.handlers:
+            handler(*args)
+
+
+class FakeWebView2:
+    """The WinForms control of WebView2, with only what the window uses."""
+
+    def __init__(self):
+        self.NavigationStarting = FakeEvent()
+        self.CoreWebView2InitializationCompleted = FakeEvent()
+        self.CoreWebView2 = SimpleNamespace(FrameNavigationStarting=FakeEvent())
+
+    def navigate(self, url, frame=False):
+        """Whether the navigation goes ahead."""
+        args = SimpleNamespace(Uri=url, Cancel=False)
+        event = self.CoreWebView2.FrameNavigationStarting if frame else self.NavigationStarting
+        event.fire(self, args)
+        return not args.Cancel
+
+    def start(self, success=True):
+        self.CoreWebView2InitializationCompleted.fire(self, SimpleNamespace(IsSuccess=success))
+
+
 class FakeWindow:
     def __init__(self):
         self.dialogs = []
         self.chosen = None
         self.handlers = []
-        self.events = SimpleNamespace(closing=self)
+        self.native = SimpleNamespace(webview=FakeWebView2())
+        self.events = SimpleNamespace(closing=self, before_show=FakeEvent())
         self.scripts = []
         self.answer = True
         self.closed = False
@@ -139,6 +174,46 @@ def opened(tmp_path, monkeypatch):
     yield SimpleNamespace(desktop=window, window=fake)
     fake.frozen.set()
     window.server.close()
+
+
+def show(opened):
+    opened.window.events.before_show.fire()
+    return opened.window.native.webview
+
+
+def test_the_window_only_goes_to_the_program(opened):
+    control = show(opened)
+    server = opened.desktop.server
+    assert control.navigate(server.url) and control.navigate(f"http://{server.host}/{server.code}/app/a.html")
+    for url in ("https://example.com", f"http://{server.host}/otro/app/index.html", "file:///C:/a.html"):
+        assert not control.navigate(url), url
+
+
+def test_frames_only_go_to_the_program_too(opened):
+    control = show(opened)
+    assert control.CoreWebView2.FrameNavigationStarting.handlers == []
+    control.start()
+    assert control.navigate(opened.desktop.server.url, frame=True)
+    assert not control.navigate("https://example.com", frame=True)
+
+
+def test_webview2_that_does_not_start_is_left_alone(opened):
+    control = show(opened)
+    control.start(success=False)
+    assert control.CoreWebView2.FrameNavigationStarting.handlers == []
+
+
+def test_an_address_that_cannot_be_read_is_cancelled(opened, caplog):
+    control = show(opened)
+
+    class Unreadable:
+        def __str__(self):
+            raise RuntimeError("COM")
+
+    args = SimpleNamespace(Uri=Unreadable(), Cancel=False)
+    with caplog.at_level(logging.ERROR):
+        control.NavigationStarting.fire(control, args)
+    assert args.Cancel and "Could not read the address" in caplog.text
 
 
 def test_closing_before_the_page_is_ready(opened):

@@ -477,6 +477,23 @@ def test_accepts_the_svg_that_the_web_draws(make_package, content):
     assert read_package(make_package({FRAME: content})).frames[FRAME] == content
 
 
+def nested(levels: int) -> str:
+    """A drawing of that many levels, counting the root."""
+    groups = levels - 2
+    return svg("<g>" * groups + "<rect x='0' y='0' width='9' height='9'/>" + "</g>" * groups)
+
+
+def test_accepts_16_levels(make_package):
+    content = nested(16)
+    assert read_package(make_package({FRAME: content})).frames[FRAME] == content
+
+
+def test_rejects_a_drawing_with_too_many_levels(make_package):
+    message = error_of(make_package({FRAME: nested(60)}))
+    assert "La imagen overlay/frames/0001.svg del proyecto tiene demasiados niveles" in message
+    assert "demasiados niveles" in error_of(make_package({FRAME: nested(17)}))
+
+
 @pytest.mark.parametrize("href", [
     "file:///C:/Users/secret.png", "C:\\secret.png", "secret.png", "../secret.png", "//host/share/a.png",
     "https://example.com/a.png", "", "data:image/svg+xml;base64,PHN2Zy8+", PNG + "\n",

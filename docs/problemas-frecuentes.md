@@ -111,6 +111,7 @@ Cada una dura de 3 a 30 segundos. Si escribes otro valor, se avisa y se conserva
 - **Eventos sin tiempo o desordenados**: complétalos en **Cronología** (con el vídeo abierto, **Ponerle este momento**). La sección **Vídeo** dice qué falta.
 - **El vídeo ya no está ahí**: se ha movido, borrado o cambiado de nombre, o está en un disco que no está conectado. Elígelo de nuevo; el proyecto no pierde nada.
 - **Todos los cambios son posteriores al final del vídeo**: seguramente no es el vídeo de ese partido. Si solo lo son algunos, se puede continuar, pero no se verán: suele pasar cuando el vídeo es solo una parte del partido. Cada archivo necesita su proyecto (ver la [guía](guia-de-uso.md#2-crear-el-proyecto)).
+- **«La imagen … del proyecto tiene demasiados niveles»**: el paquete no lo ha preparado **Marcador** o se ha modificado a mano. Vuelve a abrir el proyecto en el programa y genera el vídeo desde ahí.
 
 ## Se cerró con vídeos en cola
 
