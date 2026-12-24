@@ -2,7 +2,7 @@
 
 Un grupo, una incidencia y un PR. Depende de `web-sin-conexion` (#361). El PR actualiza `docs/documento-funcional.md` (con captura), `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`.
 
-Incidencia: se crea al aprobar la propuesta.
+Incidencia: #391.
 
 ## 1. Instalar como aplicación
 

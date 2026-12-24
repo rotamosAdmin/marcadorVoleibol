@@ -2,7 +2,7 @@
 
 Un grupo, una incidencia y un PR. Antes, archivar `ordenar-api-en-directo` (el requisito de `live-sharing` que se modifica aquí lo añade ese cambio). El PR actualiza `docs/documento-funcional.md` (con captura), `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`.
 
-Incidencia: se crea al aprobar la propuesta.
+Incidencia: #390.
 
 ## 1. Histórico en el móvil
 
