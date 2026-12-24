@@ -1,6 +1,7 @@
 /*
  * Tipografías del marcador (licencia OFL). Los archivos viven en `fonts/`, en la
  * raíz del repositorio, y los comparte el renderer de Python. Solo pesos 400 y 700.
+ * Inter va primero en `woff2` con subconjunto latino (la TTF queda de respaldo y es la que usa el renderer).
  */
 
 @font-face {
@@ -8,14 +9,18 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../../../fonts/inter/Inter-Regular.ttf') format('truetype');
+  src:
+    url('../../../fonts/inter/Inter-Regular.woff2') format('woff2'),
+    url('../../../fonts/inter/Inter-Regular.ttf') format('truetype');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../../../fonts/inter/Inter-Bold.ttf') format('truetype');
+  src:
+    url('../../../fonts/inter/Inter-Bold.woff2') format('woff2'),
+    url('../../../fonts/inter/Inter-Bold.ttf') format('truetype');
 }
 
 @font-face {
