@@ -1,10 +1,10 @@
 name: CI
 
-# Un cambio que solo toca documentación no compila ni prueba el programa. OpenSpec se valida aparte,
-# en openspec.yml.
+# Un cambio que solo toca documentación, los scripts del tablero (`scripts/`, que ninguna prueba usa)
+# o `.gitignore` no compila ni prueba el programa. OpenSpec se valida aparte, en openspec.yml.
 on:
   pull_request:
-    paths-ignore: [openspec/**, docs/**, "**/*.md"]
+    paths-ignore: [openspec/**, docs/**, "**/*.md", scripts/**, .gitignore]
 
 permissions:
   contents: read

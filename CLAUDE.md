@@ -22,7 +22,9 @@ No lanzar subagentes: consumen tokens y cada conversación ya usa el modelo adec
 
 - No se prueba en local en el navegador ni se pide permiso para subir.
 - Fusiona el script, sin aprobación, si todas las comprobaciones están en verde.
-- Lo que pida una decisión o una prueba a mano (el .exe, el móvil, el diseño) no se hace: se comenta en la incidencia, que queda con la etiqueta `necesita-persona`.
+- Se implementa todo el grupo. Lo que solo se comprueba a mano (el .exe, el móvil, el diseño) queda sin marcar en `tasks.md`, se enumera en el PR y la incidencia queda con la etiqueta `prueba-manual`.
+- Un requisito previo que se pueda hacer en el repositorio (archivar un cambio, por ejemplo) se hace primero, en el mismo PR.
+- Solo se aparta con la etiqueta `necesita-persona` lo que no se puede hacer sin una persona: una decisión sin tomar, algo externo al repositorio o un secreto.
 
 ## Documentación
 

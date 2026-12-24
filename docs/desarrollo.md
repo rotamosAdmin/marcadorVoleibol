@@ -105,14 +105,16 @@ Los binarios no se guardan en Git.
 
 Los requisitos y las decisiones de diseño están en `openspec/`, y las tareas, en las incidencias y el tablero de GitHub Projects. Cada incidencia se hace en una rama `feature/N-descripcion` y entra en `main` con un PR que la cierra, con las comprobaciones en verde.
 
-Las comprobaciones dependen de lo que cambie el PR: CI (web y renderer) se omite si solo toca `openspec/`, `docs/` o archivos `.md`; OpenSpec solo se valida si toca `openspec/`; y el ejecutable solo se empaqueta si toca el programa.
+Las comprobaciones dependen de lo que cambie el PR: CI (web y renderer) se omite si solo toca `openspec/`, `docs/`, `scripts/`, `.gitignore` o archivos `.md`; OpenSpec solo se valida si toca `openspec/`; y el ejecutable solo se empaqueta si toca el programa.
 
 ### Recorrido automático del tablero
 
 `bash scripts/recorrer-tablero.sh [N]`, desde la raíz en Git Bash, hace hasta `N` incidencias de Ready (5 por defecto), una tras otra. Cada una va en una sesión nueva de Claude Code con el modelo de su título (`[OPUS]` u `[SONNET]`). El script espera a la CI y, si pasa, fusiona, mueve la incidencia a Done y pasa a Ready lo que quede desbloqueado.
 
 - Si la CI falla, hay un intento para arreglarla. Si vuelve a fallar, el PR se cierra (la rama se puede restaurar desde él).
-- Lo que necesita una decisión o una prueba a mano queda con la etiqueta `necesita-persona` y un comentario, y el recorrido sigue con la siguiente. Para que vuelva a entrar, quitar la etiqueta.
-- Si se acaba el límite de uso, el recorrido se para.
+- Las tareas que solo se comprueban a mano no paran la incidencia: se fusiona igual, quedan sin marcar en `tasks.md` y en el PR, y la incidencia lleva la etiqueta `prueba-manual`. Para ver lo que queda por probar, filtrar las incidencias cerradas por esa etiqueta.
+- Un requisito previo que se pueda hacer en el repositorio (archivar un cambio de OpenSpec, por ejemplo) se hace en el mismo PR.
+- Solo lo que necesita una decisión, algo externo o un secreto queda con la etiqueta `necesita-persona` y un comentario, y el recorrido sigue con la siguiente. Para que vuelva a entrar, quitar la etiqueta.
+- Si se acaba el límite de uso de Claude, el recorrido se para. Si se acaba la cuota de la API de GitHub, espera a que se renueve.
 - Cada sesión tiene como mucho 150 turnos (`MAX_TURNS=… bash scripts/recorrer-tablero.sh` lo cambia).
 - El resumen, con el coste de cada incidencia, está en `.recorrido/registro.tsv`, y la salida de cada sesión, en `.recorrido/`.
