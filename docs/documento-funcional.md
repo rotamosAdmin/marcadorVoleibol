@@ -390,7 +390,7 @@ La biblioteca vive en el navegador (en Windows, en el de la ventana del programa
 
 ![Ventana principal](capturas/exe-00-ventana-principal.png)
 
-- Una sola ventana, titulada **Marcador**, de 1280 × 860 al abrir y como mínimo 400 × 500. Abrir el programa otra vez trae al frente la que ya está.
+- Una sola ventana, titulada **Marcador**, de 1280 × 860 al abrir y como mínimo 400 × 500. Abrir el programa otra vez trae al frente la que ya está abierta y no abre otra, para que dos ventanas no sobrescriban el mismo proyecto.
 - La cabecera es translúcida y se queda fija arriba al desplazarse. Dentro de un proyecto tiene:
 
 | Elemento | Función |

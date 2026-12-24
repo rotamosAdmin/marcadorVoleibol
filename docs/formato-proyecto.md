@@ -129,7 +129,7 @@ Todos tienen `id`, `type`, `videoTimeMs` (`null` si está pendiente), `recordedA
 
 ## En el navegador
 
-Base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por proyecto. Los escudos, las imágenes de la portada y los logos de los patrocinadores se guardan dentro, como bytes PNG. Su versión es la del esquema: al subir, los proyectos guardados pasan una vez por las mismas migraciones que los paquetes.
+La web publicada no gestiona proyectos: no se puede crear ni importar ninguno, y su portada es la del marcador en directo. Solo se conserva, y se abre si se llega a `#/proyecto/<id>`, lo que se guardó con versiones anteriores, en la base de datos IndexedDB `volleyscore`, almacén `projects`, con un registro por proyecto. Los escudos, las imágenes de la portada y los logos de los patrocinadores se guardan dentro, como bytes PNG. Su versión es la del esquema: al subir, los proyectos guardados pasan una vez por las mismas migraciones que los paquetes.
 
 ## En el paquete ZIP
 
@@ -187,7 +187,7 @@ Los archivos JSON están en UTF-8. Los nombres del ZIP son ASCII, y no se usan Z
 ### Al importar en la web
 
 - Se lee primero `metadata/version.json`. Una versión posterior a la conocida se rechaza; las anteriores pasan por las migraciones de [`migrations.ts`](../web/src/format/migrations.ts), igual que los proyectos guardados en el disco al abrirlos. Las versiones 1 y 2 quedan sin datos de la presentación y con ella desactivada; desde la 3 no cambia nada, y una de la 3 tiene la portada «Clásica» antes de la grabación.
-- La web publicada se quedó en la versión 2: no abre paquetes de la 3.
+- La primera web publicada, de la que viene `fixtures/match-web.zip`, usaba la versión 2 y no abría paquetes de la 3.
 - Un amistoso exportado (versión 4), una portada personalizada (versión 5), unas piezas de patrocinio (versión 6) o un partido con todos los sets (versión 7) no los abre una aplicación anterior: avisa de que hace falta una más reciente.
 - Solo se leen los archivos de origen, los escudos, las imágenes de la portada y los logos de los patrocinadores, que descomprimidos no pueden pasar de 50 MB. `overlay/` se ignora.
 - Se valida todo antes de guardar. Se admite lo que la aplicación permite guardar, como eventos sin tiempo, y se descartan los campos desconocidos. Se rechazan los dorsales repetidos en un equipo, explicando cuál, y una portada personalizada a la que le falte o le sobre alguna imagen. También, unas piezas de patrocinio con opciones fuera de sus límites, más de 8, dos pantallas finales o con un patrocinador que no está en el proyecto, y un amistoso con `playAllSets`.

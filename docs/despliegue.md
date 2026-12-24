@@ -24,18 +24,19 @@ El código está en [`web/src/server/`](../web/src/server) y usa las reglas de `
 
 | Petición | Qué hace | Respuestas |
 |---|---|---|
-| `POST /api/matches` | Crea el partido con el registro y da su código de lectura. Repetirla con el mismo secreto devuelve el mismo código. | 201, 200, 400, 403, 413, 429 |
-| `GET /api/matches/<id>` | Comprueba con el secreto que el partido sigue en la nube: la usa la lista de partidos para anotar. Cuenta en el límite de envíos, no en el de lecturas. | 204, 403, 429 |
-| `PUT /api/matches/<id>` | Guarda el registro entero si viene del dispositivo que anota y su revisión es mayor (L3). La misma revisión es un reenvío y no cambia nada. | 200, 400, 403, 409, 413 |
-| `POST /api/matches/<id>/control` | Relevo: el dispositivo pasa a ser el que anota. Devuelve lo que tiene la nube. | 200, 400, 403 |
-| `GET /api/live/<código>` | Resumen público para seguir el partido (L5). | 200, 404, 429 |
-| `GET /api/log/<código>` | Registro completo, para importarlo en el escritorio (L7). | 200, 404, 429 |
+| `POST /api/matches` | Crea el partido con el registro y da su código de lectura. Repetirla con el mismo secreto devuelve el mismo código. | 201, 200, 400, 403, 413, 429, 503 |
+| `GET /api/matches/<id>` | Comprueba con el secreto que el partido sigue en la nube: la usa la lista de partidos para anotar. Cuenta en el límite de envíos, no en el de lecturas. | 204, 403, 429, 503 |
+| `PUT /api/matches/<id>` | Guarda el registro entero si viene del dispositivo que anota y su revisión es mayor (L3). La misma revisión es un reenvío y no cambia nada. | 200, 400, 403, 409, 413, 429, 503 |
+| `POST /api/matches/<id>/control` | Relevo: el dispositivo pasa a ser el que anota. Devuelve lo que tiene la nube. | 200, 400, 403, 429, 503 |
+| `DELETE /api/matches/<id>` | Borra el partido de la nube (sus tres claves), solo si el dispositivo del cuerpo es el que tiene el control. Un secreto falso, un dispositivo sin el control y un partido que no existe dan lo mismo: 403. | 204, 400, 403, 429, 503 |
+| `GET /api/live/<código>` | Resumen público para seguir el partido (L5). | 200, 404, 429, 503 |
+| `GET /api/log/<código>` | Registro completo, para importarlo en el escritorio (L7). | 200, 404, 429, 503 |
 
 Los tipos de las peticiones y respuestas están en [`web/src/domain/live-cloud.ts`](../web/src/domain/live-cloud.ts).
 
-Una ruta que existe con un método que no admite da 405 con la cabecera `Allow`. Un `%` que no forma un carácter válido (`/api/live/%E0`) se trata como un código o id que no existe: 404 en las lecturas y 403 en las de edición. Un fallo inesperado (sin credenciales, cuota agotada) da 503 `{"error":"unavailable"}` y deja en los registros de Vercel una línea con el método, la ruta, el nombre del error y su mensaje; de los errores de Upstash se quita el comando (`, command was: …`), que lleva el partido.
+Una ruta que existe con un método que no admite da 405 con la cabecera `Allow`. Un `%` que no forma un carácter válido (`/api/live/%E0`) se trata como un código o id que no existe: 404 en las lecturas y 403 en las de edición. Un 429 es `{"error":"rate_limited"}` con `Retry-After: 60`. Un fallo inesperado (sin credenciales, cuota agotada) da 503 `{"error":"unavailable"}`, y `{"error":"busy"}` si, tras varios intentos, otro envío ganaba siempre la escritura y deja en los registros de Vercel una línea con el método, la ruta, el nombre del error y su mensaje; de los errores de Upstash se quita el comando (`, command was: …`), que lleva el partido.
 
-- **Credenciales (L4).** Crear, enviar y tomar el control llevan el secreto del enlace de edición en la cabecera `X-Edit-Key` y el id del dispositivo en el cuerpo. El servidor guarda solo el SHA-256 del secreto. Un secreto incorrecto y un partido que no existe dan el mismo 403.
+- **Credenciales (L4).** Crear, enviar, tomar el control y borrar llevan el secreto del enlace de edición en la cabecera `X-Edit-Key` y el id del dispositivo en el cuerpo. El servidor guarda solo el SHA-256 del secreto. Un secreto incorrecto y un partido que no existe dan el mismo 403.
 - **413.** `{"error":"too-large"}`: el cuerpo pasa de 96 KB (`MAX_BODY_BYTES`). Al enviar, solo lo recibe quien tiene el secreto; el cliente no lo reintenta.
 - **Comprobar partidos guardados.** Al abrir la lista de partidos para anotar, el dispositivo comprueba los suyos con `GET /api/matches/<id>`, de 4 en 4, y solo quita los que reciben 403. Usa el enlace de edición y no el código para que no cuente como probar códigos: muchos partidos caducados no bloquean las lecturas.
 - **409.** `{"reason":"device"}` si anota otro dispositivo; `{"reason":"revision"}` si la nube tiene una revisión más reciente. Las dos llevan la revisión guardada.
@@ -43,7 +44,18 @@ Una ruta que existe con un método que no admite da 405 con la cabecera `Allow`.
 - **Caducidad.** Cada partido son tres claves (`live:edit:<id>`, `live:summary:<código>` y `live:log:<código>`) que caducan 30 días después de la última modificación. Cada envío y cada relevo renuevan la caducidad.
 - **Caché (L5).** El resumen se envía con `Cache-Control: public, max-age=0, s-maxage=2, stale-while-revalidate=8`: la CDN de Vercel lo sirve 2 s sin llamar a la función. El navegador recibe `public, max-age=0` y la cabecera `X-Vercel-Cache` dice si vino de la caché (`HIT`, `STALE`) o no (`MISS`). Lo demás va con `no-store`.
 - **CORS.** Las dos lecturas por código admiten cualquier origen, para que el ejecutable, que se sirve desde `127.0.0.1`, pueda importar.
-- **Límites (L9).** Por red de origen (la IPv4, o el `/64` de una IPv6) y con ventana deslizante, en la misma base de datos con `@upstash/ratelimit`: 10 partidos creados por hora; 60 lecturas por minuto; y, si en 10 minutos se han consultado 10 códigos que no existen, se rechazan todas las lecturas (429) hasta que pasa la ventana. Lo que sirve la caché no cuenta.
+- **Límites (L9).** Con ventana deslizante, en la misma base de datos con `@upstash/ratelimit`, y contados por red de origen (la IPv4, o el `/64` de una IPv6) salvo el tope global. Son los de `LIMITS` en [`rate-limits.ts`](../web/src/server/rate-limits.ts); al pasarlos, la respuesta es 429:
+
+  | Regla | Límite | Qué cuenta |
+  |---|---|---|
+  | `create` | 10 por hora | Partidos creados desde una red (`POST /api/matches`) |
+  | `createAll` | 60 por día, **en toda la web** | Partidos nuevos de cualquier red. Con 96 KB por partido y 30 días de caducidad ocupan como mucho unos 170 MB: así no se llenan los 250 MB de la base de datos. Pasado el tope, nadie crea partidos hasta que acaba la ventana |
+  | `write` | 900 por hora | Envíos, relevos y comprobaciones de partidos guardados (`PUT`, `POST …/control`, `GET /api/matches/<id>`): un dispositivo envía unos 130 por hora, así que caben varias pistas en la misma wifi |
+  | `read` | 60 por minuto | Lecturas del resumen y del registro por código |
+  | `delete` | 30 por hora | Borrados (`DELETE /api/matches/<id>`) |
+  | `miss` | 10 cada 10 minutos | Códigos que no existen. Al llegar, se rechazan todas las lecturas (429) hasta que pasa la ventana |
+
+  Lo que sirve la caché no cuenta.
 
 ### De dónde sale la IP
 
@@ -142,7 +154,7 @@ El proyecto está conectado al repositorio en GitHub (**Settings** → **Git**, 
 - Cada fusión en `main` publica en producción. Fusionar un PR es, por tanto, publicar la web: la web y el ejecutable de una versión salen del mismo `main`.
 - Cada PR obtiene una versión de prueba, cuyo enlace pone Vercel en el propio PR. Está protegida con la autenticación de Vercel: para abrirla, hay que iniciar sesión con una cuenta del equipo `rotamos`.
 
-Si la aplicación de Vercel pierde el acceso a `oianer/marcadorVoleibol` en GitHub, deja de publicar; hay que volver a darle acceso desde **Settings** → **Git**.
+Si la aplicación de Vercel pierde el acceso a `rotamosAdmin/marcadorVoleibol` en GitHub, deja de publicar; hay que volver a darle acceso desde **Settings** → **Git**.
 
 ### A mano
 

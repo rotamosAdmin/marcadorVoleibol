@@ -32,7 +32,7 @@ El sistema MUST permitir exportar como copia proyectos sin eventos o con tiempos
 - **THEN** se avisa, se permite continuar y el paquete queda marcado como no apto para vídeo
 
 ### Requirement: Versión de esquema
-Todo paquete MUST indicar su versión de esquema y MUST exportarse con la versión más baja capaz de representar su contenido, para que las versiones anteriores de la aplicación sigan abriendo lo que entienden: la 3 si no usa nada posterior, la 4 si es un amistoso y la siguiente libre si tiene una portada personalizada. El sistema MUST migrar las anteriores al importar, igual que los proyectos ya guardados en el disco al abrirlos, sin perder datos.
+Todo paquete MUST indicar su versión de esquema y MUST exportarse con la más baja que represente su contenido: 3 sin nada posterior, 4 amistoso, 5 portada personalizada, 6 piezas de patrocinio y 7 todos los sets. El sistema MUST migrar las anteriores al importar o al abrir lo guardado, sin perder datos, y el estudio y el renderer MUST conocer la misma versión.
 
 #### Scenario: Versión futura
 - **WHEN** se importa un paquete con versión superior a la conocida
@@ -43,7 +43,7 @@ Todo paquete MUST indicar su versión de esquema y MUST exportarse con la versi�
 - **THEN** se conservan sus datos, con 2 tiempos muertos por set y ninguno pedido, y sin presentación activada
 
 #### Scenario: Paquete de la versión 2
-- **WHEN** se importa un ZIP de la versión 2, como los de la web publicada
+- **WHEN** se importa un ZIP de la versión 2, como los de la primera web publicada
 - **THEN** se conservan sus datos, sin presentación activada
 
 #### Scenario: Paquete de la versión 3
@@ -60,7 +60,15 @@ Todo paquete MUST indicar su versión de esquema y MUST exportarse con la versi�
 
 #### Scenario: Exportar una portada personalizada
 - **WHEN** se exporta un proyecto con un elemento de la portada movido o con la portada encima del vídeo
-- **THEN** el paquete lleva la versión nueva, con las imágenes añadidas dentro, y una versión anterior lo rechaza indicando que hace falta una más reciente
+- **THEN** el paquete lleva la versión 5, con las imágenes añadidas dentro, y una versión anterior lo rechaza indicando que hace falta una más reciente
+
+#### Scenario: Lista completa
+- **WHEN** se exporta un proyecto con piezas de patrocinio, o con todos los sets por jugar
+- **THEN** el paquete lleva la versión 6, o la 7, como dicen los requisitos de patrocinadores y de reglas
+
+#### Scenario: Misma versión en los dos programas
+- **WHEN** una función nueva sube la versión del esquema en el estudio y no en el renderer
+- **THEN** las pruebas automáticas fallan
 
 #### Scenario: Proyecto ya guardado
 - **WHEN** se abre un proyecto creado antes de este cambio

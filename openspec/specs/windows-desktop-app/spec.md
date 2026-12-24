@@ -68,9 +68,12 @@ La aplicación de Windows MUST permitir, en una sola ventana, sin navegador y si
 - **WHEN** el usuario crea un proyecto, elige su vídeo, anota un set y pulsa generar
 - **THEN** obtiene el MP4 con el marcador sin usar la web ni exportar ningún archivo
 
-#### Scenario: Abrir dos veces
-- **WHEN** la aplicación está abierta y se vuelve a abrir
-- **THEN** se muestra la ventana que ya estaba
+### Requirement: Una sola ventana
+El programa MUST abrir una sola ventana a la vez: abrirlo de nuevo MUST traer al frente la que ya está abierta, para que dos ventanas no sobrescriban el mismo proyecto.
+
+#### Scenario: Doble clic otra vez
+- **WHEN** se abre el programa estando ya abierto
+- **THEN** aparece delante la ventana que ya estaba abierta y no se abre otra
 
 ### Requirement: Vídeo del proyecto
 La aplicación MUST permitir elegir un vídeo para cada proyecto y recordarlo en ese equipo, sin copiarlo ni incluirlo en la copia de seguridad.
