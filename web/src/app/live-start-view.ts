@@ -4,6 +4,7 @@ import { choice, listGroup, row, segmented, segmentedRow } from '../components/f
 import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domain/live-match';
 import type { TeamId } from '../domain/project';
 import { parseBestOf } from '../domain/volleyball-rules';
+import { requestPersistentStorage } from '../services/persistent-storage';
 import type { LiveMatchRepository } from '../storage/repositories';
 import { createLiveMatchList } from './live-match-list';
 import { HOME_HASH, liveHash } from '../routes/routes';
@@ -92,6 +93,8 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     problem.textContent = '';
     const input = read();
     submit.disabled = true;
+    // Pedido justo tras el toque; el partido se crea lo conceda o no el navegador.
+    requestPersistentStorage(navigator.storage);
     const match = createLiveMatch(input);
     live.save(match).then(
       () => {

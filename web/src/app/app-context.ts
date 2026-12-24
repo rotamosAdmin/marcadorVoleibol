@@ -1,4 +1,5 @@
 import type { Desktop } from '../services/desktop';
+import type { InstallPrompt } from '../services/install-prompt';
 import type { SponsorStore } from '../services/sponsor-store';
 import type { VideoPlayer } from '../services/video-player';
 import type { VideoQueueWatcher } from '../services/video-queue';
@@ -22,6 +23,8 @@ export interface AppContext {
   readonly sponsors: SponsorStore;
   /** Partidos anotados en directo en este dispositivo. `null` en el ejecutable: ahí no se anota. */
   readonly live: LiveMatchRepository | null;
+  /** Instalar la web como aplicación. `null` en el ejecutable. */
+  readonly install: InstallPrompt | null;
   /** El tema de anotar y seguir. */
   readonly liveTheme: LiveThemeStorage;
 }

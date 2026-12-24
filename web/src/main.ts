@@ -22,6 +22,7 @@ import { confirmDialog } from './components/confirm-dialog';
 import { createUpdateNotice } from './components/update-notice';
 import { parseHash } from './routes/routes';
 import { registerAppUpdate, shouldRegisterServiceWorker } from './services/app-update';
+import { browserInstallHost, createInstallPrompt } from './services/install-prompt';
 import { createCloseGuard } from './services/close-guard';
 import { connectDesktop } from './services/desktop';
 import { ProjectStore } from './services/project-store';
@@ -68,8 +69,6 @@ async function start(): Promise<void> {
       window.addEventListener(type, (event) => event.preventDefault());
     }
   } else {
-    // Para que el navegador no borre los proyectos si le falta espacio. Puede negarse.
-    void navigator.storage?.persist?.().catch(() => false);
     window.addEventListener('beforeunload', (event) => {
       if (store.state.unsaved) event.preventDefault();
     });
@@ -77,7 +76,9 @@ async function start(): Promise<void> {
 
   const root = document.querySelector<HTMLDivElement>('#app');
   const liveTheme = browserLiveTheme;
-  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, sponsors, live, liveTheme });
+  // El evento llega al cargar, antes de que la portada exista: se escucha desde el principio. El ejecutable no instala nada.
+  const install = desktop ? null : createInstallPrompt(browserInstallHost());
+  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, sponsors, live, liveTheme, install });
 
   const supported = 'serviceWorker' in navigator;
   if (shouldRegisterServiceWorker({ desktop: desktop !== null, production: import.meta.env.PROD, supported })) {
