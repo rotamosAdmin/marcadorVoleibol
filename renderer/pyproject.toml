@@ -4,6 +4,13 @@ pythonpath = ["src"]
 addopts = "--strict-markers --strict-config"
 filterwarnings = ["error"]
 
+[tool.coverage.run]
+source = ["volleyscore_renderer"]
+branch = true
+
+[tool.coverage.report]
+skip_empty = true
+
 [tool.ruff]
 target-version = "py312"
 line-length = 110

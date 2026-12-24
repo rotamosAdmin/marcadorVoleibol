@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +94,18 @@ export default defineConfig({
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         404: fileURLToPath(new URL('./404.html', import.meta.url)),
       },
+    },
+  },
+  test: {
+    // Algunas pruebas montan pantallas o trabajan con imágenes: en un equipo cargado tardan más que el valor por defecto (D2).
+    testTimeout: 15_000,
+    coverage: {
+      provider: 'v8',
+      // Todos los ficheros del estudio, también los que ninguna prueba carga (D1).
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.testing.ts', 'src/**/*.contract.ts', 'src/**/*.d.ts'],
+      reporter: ['text-summary', 'json-summary'],
+      thresholds: { 'src/domain/**': { lines: 95 } },
     },
   },
   server: {

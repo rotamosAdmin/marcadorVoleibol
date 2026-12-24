@@ -140,6 +140,14 @@ def idle(jobs):
     wait(lambda: not any(job["state"] in ("waiting", "running") for job in jobs.queue()["jobs"]))
 
 
+def assert_not_started(jobs, render):
+    """Nothing started: `_wake` sets `_working` under the lock before starting the thread, so while it is
+    false no thread was started (no clock involved)."""
+    with jobs._lock:
+        assert not jobs._working and jobs._thread is None
+    assert render.started == []
+
+
 def pause(jobs):
     """As it will be after closing with videos in the queue (group 4)."""
     with jobs._lock:
@@ -772,8 +780,7 @@ def test_close_and_resume(jobs, prepare, fake, cola, make_package, folder):
         assert third["limit"] == {"maxBytes": 50 * MB, "mode": "slow"} and third["projectName"]
         assert queue["jobs"][1]["projectId"] == "id-2"
         # It does not start on its own.
-        time.sleep(0.1)
-        assert render.started == []
+        assert_not_started(again, render)
         again.resume()
         idle(again)
         assert render.started == ["Set 1", "Set 2", "Set 3"]
@@ -946,8 +953,8 @@ def test_queueing_while_paused(jobs, prepare, fake, cola, package, video, folder
         prepared = again.prepare("id-2", package, video, folder, "fast", name="Set 2")
         # At the end, and still paused: the interface asks whether to resume.
         assert again.enqueue(prepared["id"]) == 2
-        time.sleep(0.1)
-        assert again.queue()["paused"] and render.started == []
+        assert again.queue()["paused"]
+        assert_not_started(again, render)
         again.resume()
         idle(again)
         assert render.started == ["Set 1", "Set 2"]

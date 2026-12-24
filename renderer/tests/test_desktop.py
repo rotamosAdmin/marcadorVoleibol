@@ -102,6 +102,7 @@ class FakeWindow:
         self.answer = True
         self.closed = False
         self.frozen = threading.Event()
+        self.evaluated = threading.Event()
 
     def __iadd__(self, handler):
         self.handlers.append(handler)
@@ -111,6 +112,8 @@ class FakeWindow:
         self.scripts.append(script)
         if self.answer is None:
             self.frozen.wait(10)
+        # The page has answered (or the wait ended): what the program decides next is not in the test's hands.
+        self.evaluated.set()
         return self.answer
 
     def create_file_dialog(self, kind, **options):
@@ -146,9 +149,9 @@ def test_closing_before_the_page_is_ready(opened):
 def test_closing_asks_the_page(opened):
     opened.desktop.page_is_ready()
     opened.window.destroy()
-    wait(lambda: opened.window.scripts)
+    # The page has been asked and has answered: the window stays open until the program is told to close.
+    assert opened.window.evaluated.wait(10)
     assert "volleyscore-close" in opened.window.scripts[0]
-    time.sleep(0.5)
     assert not opened.window.closed
     opened.desktop.close()
     wait(lambda: opened.window.closed)

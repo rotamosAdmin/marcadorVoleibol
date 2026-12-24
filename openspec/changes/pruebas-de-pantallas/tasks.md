@@ -6,12 +6,12 @@ Tres grupos, tres incidencias y tres PR. El 2 y el 3 dependen del 1. Sin cambios
 
 Incidencia: #371. Hallazgos: `AUD-QA-003`, `AUD-QA-004`.
 
-- [ ] 1.1 `@vitest/coverage-v8`, `coverage.include`, umbral de `domain/` y `npm run coverage` (D1)
-- [ ] 1.2 `pytest-cov`, `.coverage` en `.gitignore` y el resumen de los dos en la CI
-- [ ] 1.3 Sin la aserción de 50 ms y con `testTimeout` (D2)
-- [ ] 1.4 Esperas «no ha empezado» del `renderer` con un evento (D2)
-- [ ] 1.5 `docs/desarrollo.md`: cómo medir la cobertura
-- [ ] 1.6 `npm run coverage` en `web/` y `pytest --cov` en `renderer/`
+- [x] 1.1 `@vitest/coverage-v8`, `coverage.include`, umbral de `domain/` y `npm run coverage` (D1)
+- [x] 1.2 `pytest-cov`, `.coverage` en `.gitignore` y el resumen de los dos en la CI
+- [x] 1.3 Sin la aserción de 50 ms y con `testTimeout` (D2)
+- [x] 1.4 Esperas «no ha empezado» del `renderer` con un evento (D2)
+- [x] 1.5 `docs/desarrollo.md`: cómo medir la cobertura
+- [x] 1.6 `npm run coverage` en `web/` y `pytest --cov` en `renderer/`
 
 ## 2. Cronología, diálogo de evento e importar en directo
 
