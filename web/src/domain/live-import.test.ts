@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { toCloudMatch, type CloudMatchRecord } from './live-cloud';
 import {
+  conflictMessage,
   isStillLive,
   liveMatchName,
   overviewLiveMatch,
   projectsFromLiveMatch,
   sameLiveSource,
+  setLabel,
 } from './live-import';
 import {
   changeRules,
@@ -235,5 +237,35 @@ describe('reglas cambiadas al anotar', () => {
     const [set2] = projectsFromLiveMatch(record(match), { kind: 'sets', setNumbers: [2] });
     expect(set2!.rules).toEqual(rules);
     expect(currentState(set2!).set!.score).toEqual({ A: 21, B: 19 });
+  });
+});
+
+describe('texto de los sets al importar', () => {
+  const set = { setNumber: 2, score: { A: 25, B: 21 }, winner: 'A', closed: true } as const;
+
+  it('un set terminado solo lleva su marcador', () => {
+    expect(setLabel(set)).toBe('Set 2: 25-21');
+  });
+
+  it('avisa del set en juego y del empatado', () => {
+    expect(setLabel({ ...set, closed: false, winner: null })).toBe('Set 2: 25-21 (en juego)');
+    expect(setLabel({ ...set, score: { A: 20, B: 20 }, winner: null })).toBe('Set 2: 20-20 (empate)');
+  });
+});
+
+describe('pregunta al importar algo ya importado', () => {
+  const project = (name: string) => ({ match: { name } }) as Parameters<typeof conflictMessage>[0][number];
+
+  it('con uno, lo nombra en singular', () => {
+    expect(conflictMessage([project('Peñón - Ugao')])).toBe(
+      'Ya importaste esto antes: «Peñón - Ugao». ¿Qué quieres hacer? ' +
+        'Al reemplazar se pierden los cambios hechos en el escritorio.',
+    );
+  });
+
+  it('con varios, los nombra a todos', () => {
+    expect(conflictMessage([project('Set 1'), project('Set 2')])).toContain(
+      'Ya importaste antes parte de esto: «Set 1», «Set 2». ¿Qué quieres hacer con ellos?',
+    );
   });
 });

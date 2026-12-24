@@ -184,3 +184,19 @@ function localTime(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+/** «Set 2: 25-21», con «(en juego)» o «(empate)» si no ha terminado con ganador. */
+export function setLabel({ setNumber, score, closed, winner }: LiveSet): string {
+  const state = !closed ? ' (en juego)' : winner ? '' : ' (empate)';
+  return `Set ${setNumber}: ${score.A}-${score.B}${state}`;
+}
+
+/** La pregunta al importar algo que ya se importó antes. */
+export function conflictMessage(existing: readonly Project[]): string {
+  const list = existing.map((project) => `«${project.match.name}»`).join(', ');
+  const question =
+    existing.length === 1
+      ? `Ya importaste esto antes: ${list}. ¿Qué quieres hacer?`
+      : `Ya importaste antes parte de esto: ${list}. ¿Qué quieres hacer con ellos?`;
+  return `${question} Al reemplazar se pierden los cambios hechos en el escritorio.`;
+}

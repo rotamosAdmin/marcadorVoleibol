@@ -8,6 +8,7 @@ import {
   removeEvents,
   replaceEvent,
   shiftEvents,
+  shiftTargetIds,
   sortByTime,
   syncEvents,
   type EventList,
@@ -265,5 +266,31 @@ describe('hora de los eventos que no se anotan en el partido', () => {
     const winner = clock(point('A', 5000), '2026-12-09T18:02:00.000Z');
     const end = insertEvent(logOf([start24]), 1, winner).at(-1)!;
     expect(end).toMatchObject({ type: 'set_end', recordedAt: winner.recordedAt });
+  });
+});
+
+describe('a qué eventos se aplica «Desplazar»', () => {
+  const log = logOf([setStart(), point('A'), point('B'), point('A')]);
+  const ids = log.events.map((event) => event.id);
+
+  it('«Todos» no necesita marcar nada', () => {
+    expect(shiftTargetIds(log.events, new Set(), 'all')).toEqual(ids);
+  });
+
+  it('«Los marcados» son solo esos, en el orden de la lista', () => {
+    expect(shiftTargetIds(log.events, new Set([ids[3]!, ids[1]!]), 'selected')).toEqual([ids[1], ids[3]]);
+  });
+
+  it('«Desde el primero marcado» incluye al primero de la lista y a los que le siguen', () => {
+    expect(shiftTargetIds(log.events, new Set([ids[3]!, ids[2]!]), 'from')).toEqual([ids[2], ids[3]]);
+  });
+
+  it('sin marcados, «Los marcados» y «Desde el primero marcado» no tienen a qué aplicarse', () => {
+    expect(shiftTargetIds(log.events, new Set(), 'selected')).toBeNull();
+    expect(shiftTargetIds(log.events, new Set(), 'from')).toBeNull();
+  });
+
+  it('ignora los marcados que ya no están en la lista', () => {
+    expect(shiftTargetIds(log.events, new Set(['borrado']), 'selected')).toBeNull();
   });
 });
