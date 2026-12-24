@@ -3,26 +3,31 @@
 // servidor hasta que acaba la ventana (`ephemeralCache`), y los rechazos siguientes no van a Redis.
 import { Ratelimit } from '@upstash/ratelimit';
 import type { Redis } from '@upstash/redis';
-import { LIMITS, type LimitRule, type RateLimits } from './rate-limits';
+import { LIMITS, type LimitRule, type Limits, type RateLimits } from './rate-limits';
 
-export function upstashLimits(redis: Redis): RateLimits {
+/** `prefix` separa las claves de las pruebas de contrato de las de producción. */
+export function upstashLimits(redis: Redis, limits: Limits = LIMITS, prefix = 'live:ratelimit'): RateLimits {
   const limiters = new Map(
-    Object.entries(LIMITS).map(([rule, { requests, windowMs }]) => {
-      // Origen → fin del bloqueo, en ms. La biblioteca la rellena al rechazar y la consulta antes de
-      // ir a Redis.
+    Object.entries(limits).map(([rule, { requests, windowMs }]) => {
+      // `<prefijo>:<origen>` → fin del bloqueo, en ms. La biblioteca la rellena al rechazar y la
+      // consulta antes de ir a Redis; la clave lleva el prefijo, como en Redis.
+      const rulePrefix = `${prefix}:${rule}`;
       const blockedUntil = new Map<string, number>();
       const limiter = new Ratelimit({
         redis,
         limiter: Ratelimit.slidingWindow(requests, `${windowMs} ms`),
-        prefix: `live:ratelimit:${rule}`,
+        prefix: rulePrefix,
         ephemeralCache: blockedUntil,
       });
-      return [rule, { limiter, blockedUntil }];
+      return [rule, { limiter, blockedUntil, rulePrefix }];
     }),
   );
   const get = (rule: LimitRule) => limiters.get(rule)!;
   return {
     hit: async (rule, origin) => (await get(rule).limiter.limit(origin)).success,
-    blocked: (rule, origin) => (get(rule).blockedUntil.get(origin) ?? 0) >= Date.now(),
+    blocked: (rule, origin) => {
+      const { blockedUntil, rulePrefix } = get(rule);
+      return (blockedUntil.get(`${rulePrefix}:${origin}`) ?? 0) >= Date.now();
+    },
   };
 }

@@ -20,6 +20,22 @@ jobs:
     defaults:
       run:
         working-directory: web
+    # Redis con la API HTTP de Upstash, para las pruebas de contrato del almacén y los límites (D4 de
+    # `ordenar-api-en-directo`). Sin estas variables, esas pruebas se omiten.
+    services:
+      redis:
+        image: redis:7
+      serverless-redis-http:
+        image: hiett/serverless-redis-http:latest
+        ports:
+          - 8079:80
+        env:
+          SRH_MODE: env
+          SRH_TOKEN: test_token
+          SRH_CONNECTION_STRING: redis://redis:6379
+    env:
+      TEST_KV_REST_API_URL: http://localhost:8079
+      TEST_KV_REST_API_TOKEN: test_token
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
