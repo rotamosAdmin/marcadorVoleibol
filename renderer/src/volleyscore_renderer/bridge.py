@@ -11,8 +11,9 @@ from typing import Protocol
 
 from .build_info import app_info
 from .preflight import check_limit, check_video
-from .storage import Storage, write_safely
+from .storage import Storage
 from .video_job import VideoJobs
+from .windows_files import write_safely
 
 
 class Host(Protocol):

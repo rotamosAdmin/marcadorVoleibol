@@ -86,5 +86,9 @@ Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos
 Solo `ffmpeg_tools.py` ejecuta FFmpeg, pero sus argumentos y filtros se escriben en `video_info.py`, `overlay.py`, `intro.py`, `sponsors.py`, `image_list.py`, `composition.py`, `result_check.py` y `render_job.py`; esos módulos forman la capa de FFmpeg. `rasterizer.py` es el único que usa `resvg`.
 
 Las reglas que no dependen de la herramienta quedan fuera de esa capa y se prueban sin FFmpeg ni `resvg`: `size_limit.py`, `sponsor_timing.py`, `placement.py` y `project_package.py`. `tests/test_pure_rules.py` comprueba que `size_limit.py` y `sponsor_timing.py` no cargan ninguno de los dos.
+
+### Carpeta del programa y ficheros de Windows
+
+`install.py` es el único módulo que sabe si el programa va empaquetado con PyInstaller (`sys.frozen`, `sys._MEIPASS`): da la carpeta del ejecutable (`program_folder()`) y los datos incluidos en él (`bundled(nombre)`). `windows_files.py` reúne lo que Windows exige a los ficheros: el reintento cuando un antivirus tiene el fichero abierto (`retry_on_permission`), la escritura segura (`write_safely`) y los nombres reservados (`is_reserved_name`, `output_name`).
 - `requirements*.txt`: versiones exactas.
 - `bundle/`: licencias y aviso que acompañan al programa y notas de la release.

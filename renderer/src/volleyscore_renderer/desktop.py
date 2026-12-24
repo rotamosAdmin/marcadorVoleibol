@@ -1,7 +1,6 @@
 """The window of the program, which shows the interface of `web/` (G1)."""
 
 import logging
-import sys
 from collections.abc import Callable
 from pathlib import Path
 from threading import Event, Thread, Timer
@@ -10,6 +9,7 @@ import webview
 
 from .bridge import Bridge
 from .errors import RendererError
+from .install import bundled
 from .local_server import LocalServer
 from .storage import Storage
 from .video_job import VideoJobs
@@ -33,10 +33,7 @@ _VIDEO_TYPES = (
 
 def interface_folder() -> Path:
     """The compiled `web/`: inside the executable or, from the source code, where Vite leaves it."""
-    if getattr(sys, "frozen", False):
-        folder = Path(sys._MEIPASS) / "interface"
-    else:
-        folder = Path(__file__).resolve().parents[3] / "web" / "dist"
+    folder = bundled("interface") or Path(__file__).resolve().parents[3] / "web" / "dist"
     if not (folder / "index.html").is_file():
         raise RendererError("Falta la interfaz del programa. Vuelve a descargar Marcador.")
     return folder

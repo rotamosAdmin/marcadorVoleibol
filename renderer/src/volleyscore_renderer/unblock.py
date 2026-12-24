@@ -6,16 +6,10 @@ window never opens. It must run before `pywebview` imports `pythonnet`.
 
 import logging
 import os
-import sys
 from pathlib import Path
 
 _log = logging.getLogger(__name__)
 _STREAM = ":Zone.Identifier"
-
-
-def program_folder() -> Path | None:
-    """The folder of the executable; `None` when running from the source code."""
-    return Path(sys.executable).parent if getattr(sys, "frozen", False) else None
 
 
 def unblock(folder: Path | None) -> int:

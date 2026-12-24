@@ -21,6 +21,7 @@ def draw(text, width, height):
 @pytest.fixture
 def no_fonts(monkeypatch, tmp_path):
     rasterizer._font_files.cache_clear()
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
     yield
     rasterizer._font_files.cache_clear()

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .size_limit import QUALITIES, parse_limit
-from .storage import write_safely
+from .windows_files import write_safely
 
 if TYPE_CHECKING:
     from .project_package import ProjectPackage

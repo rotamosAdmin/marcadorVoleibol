@@ -2,19 +2,15 @@
 
 import json
 import logging
-import os
 import re
-import time
 from pathlib import Path
 from threading import Lock
+
+from .windows_files import is_reserved_name, write_safely
 
 _log = logging.getLogger(__name__)
 _MAX_PROJECT = 100 * 1024 * 1024
 _MAX_SETTINGS = 1024 * 1024
-_RESERVED = re.compile(r"(con|prn|aux|nul|com\d|lpt\d)", re.IGNORECASE)
-# An antivirus may be reading the file for a moment.
-_REPLACE_ATTEMPTS = 5
-_REPLACE_WAIT_SECONDS = 0.1
 
 
 class Storage:
@@ -88,41 +84,12 @@ class Storage:
         return path if path.name in names else None
 
 
-def write_safely(path: Path, content: bytes) -> None:
-    """If it fails halfway, what was there is kept."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(f"{path.name}.partial")
-    try:
-        with partial.open("wb") as file:
-            file.write(content)
-            file.flush()
-            os.fsync(file.fileno())
-        _replace(partial, path)
-    except BaseException:
-        try:
-            partial.unlink(missing_ok=True)
-        except OSError:
-            _log.warning("Could not delete %s", partial)
-        raise
-
-
-def _replace(source: Path, target: Path) -> None:
-    for attempt in range(1, _REPLACE_ATTEMPTS + 1):
-        try:
-            source.replace(target)
-            return
-        except PermissionError:
-            if attempt == _REPLACE_ATTEMPTS:
-                raise
-            time.sleep(_REPLACE_WAIT_SECONDS)
-
-
 def _is_id(value: object) -> bool:
     """The identifiers that the interface accepts, except the names that Windows reserves for devices."""
     return (
         isinstance(value, str)
         and re.fullmatch(r"[\w-]{1,64}", value, re.ASCII) is not None
-        and _RESERVED.fullmatch(value) is None
+        and not is_reserved_name(value)
     )
 
 

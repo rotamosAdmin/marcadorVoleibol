@@ -12,9 +12,10 @@ from . import __version__, webview2
 from .build_info import build_date
 from .desktop import TITLE, DesktopWindow
 from .errors import RendererError
+from .install import program_folder
 from .self_test import OPTION, self_test
 from .single_instance import SingleInstance, bring_to_front
-from .unblock import program_folder, unblock
+from .unblock import unblock
 
 _log = logging.getLogger(__name__)
 _MAX_LOG_BYTES = 1_000_000
