@@ -377,7 +377,7 @@ function mount(
 
       const serves = serving === team;
       serve.setAttribute('aria-pressed', String(serves));
-      serve.ariaLabel = serves ? `Saca ${teamName}` : `Pasar el saque a ${teamName}`;
+      serve.ariaLabel = serves ? `Saque de ${teamName}, activo` : `Saque de ${teamName}, pasar el saque`;
       serve.disabled = !canServe;
 
       const taken = set?.timeouts[team] ?? 0;

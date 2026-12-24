@@ -41,12 +41,12 @@
 
 .button--tinted {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .button--plain {
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 400;
 }
 
@@ -169,7 +169,7 @@ dialog.color-picker,
   border: 0;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--accent) 15%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font: inherit;
   font-weight: 600;
 }
@@ -188,7 +188,7 @@ dialog.color-picker,
 }
 
 :where(main, dialog) :where(a:not(.button)) {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 :where(main, dialog) :where(.form) {

@@ -165,7 +165,7 @@ Confirmación para eliminar un partido:
 | Luna / sol | Bajo **Volver**. Cambia entre claro y oscuro. Queda centrado en vertical entre **Volver** y el recuadro de puntos del primer equipo, con avisos o sin ellos |
 | Ruedecita | Bajo **Compartir**, centrada en vertical como la luna o el sol. Abre los [ajustes del partido](#ajustes-y-nombres) |
 | Título | *En curso: Set N* o *Set N terminado*, en la fila de debajo; al acabar, **Partido terminado** pasa a la ventana de fin de partido |
-| Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, rellena en el equipo que saca (esa zona lleva además un borde, que en claro se rodea de una línea negra). La pastilla y el borde son blancos sobre un color oscuro y negros sobre uno claro (blanco, amarillo…), como el nombre y los puntos. Los puntos quedan en el centro de la zona, a lo ancho y a lo alto, y debajo las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
+| Zona de cada equipo | Arriba, el nombre y el **indicador de saque**, una pastilla con un balón y la palabra **Saque**, rellena en el equipo que saca (esa zona lleva además un borde, que en claro se rodea de una línea negra). La pastilla y el borde son blancos sobre un color oscuro y negros sobre uno claro (blanco, amarillo…), como el nombre y los puntos. En el equipo que no saca, la pastilla va con un tono más tenue del mismo color, nunca por debajo del contraste mínimo de lectura con cualquier color de equipo. El nombre del botón para lectores de pantalla y control por voz empieza por «Saque» («Saque de CV Marea, activo» o «Saque de CV Marea, pasar el saque»). Los puntos quedan en el centro de la zona, a lo ancho y a lo alto, y debajo las marcas de tiempos muertos: un reloj y un círculo por cada uno, relleno si se ha pedido. **El área de los puntos es el botón de sumar punto**: se encoge un poco al tocarla y el saque pasa a quien puntúa. Tocar el nombre o el indicador no suma |
 | Nombre del equipo | Al tocar el nombre escrito se puede [cambiar](#ajustes-y-nombres); el hueco que queda a su derecha no hace nada |
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona. Lo registra y muestra en el mismo botón, en naranja, *Tiempo muerto · nombre · 00:30*, una cuenta atrás solo informativa que dura lo que indiquen los [ajustes](#ajustes-y-nombres) (30 segundos por defecto) |
@@ -342,7 +342,7 @@ Se actualiza solo cada 4 segundos (cada 30 con el partido terminado). Si falla l
 |---|---|---|
 | <img src="capturas/web-22-codigo-no-encontrado.png" width="250" alt="Partido no encontrado"> | <img src="capturas/web-23-codigo-no-valido.png" width="250" alt="Código no válido"> | <img src="capturas/web-24-partido-no-guardado.png" width="250" alt="Partido no guardado"> |
 
-Los tres ofrecen **Volver al inicio**.
+Los tres ofrecen **Volver al inicio**. Los dos primeros llevan un título («Partido no encontrado», «Código no válido»), que es lo que anuncia un lector de pantalla al abrirlos.
 
 #### Página no encontrada
 
