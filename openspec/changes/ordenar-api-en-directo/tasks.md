@@ -18,12 +18,12 @@ Incidencia: #355. Hallazgos: `AUD-API-004`, `AUD-API-006`, `AUD-API-007`, `AUD-A
 
 Incidencia: #356. Hallazgos: `AUD-API-005`. Depende del grupo 1.
 
-- [ ] 2.1 `live-store.contract.ts` con condiciones, escrituras, renovación, borrado y caducidad, contra `MemoryStore` (D4)
-- [ ] 2.2 `rate-limits.contract.ts` con ventana, bloqueo y `blocked`, contra `MemoryLimits`
-- [ ] 2.3 Las dos baterías contra `redisStore` y `upstashLimits` si hay `TEST_KV_REST_API_*`; se omiten sin ellas
+- [x] 2.1 `live-store.contract.ts` con condiciones, escrituras, renovación, borrado y caducidad, contra `MemoryStore` (D4)
+- [x] 2.2 `rate-limits.contract.ts` con ventana, bloqueo y `blocked`, contra `MemoryLimits`. Encontró que `upstashLimits.blocked` buscaba el bloqueo sin el prefijo de la biblioteca y nunca daba `true`; corregido
+- [x] 2.3 Las dos baterías contra `redisStore` y `upstashLimits` si hay `TEST_KV_REST_API_*`; se omiten sin ellas
 - [ ] 2.4 Servicios `redis` y `hiett/serverless-redis-http` en el trabajo `web` de `ci.yml`, con las variables de prueba; las pruebas de contrato pasan en la CI
-- [ ] 2.5 `docs/desarrollo.md`: cómo ejecutarlas en local
-- [ ] 2.6 `npm test` y `npm run lint` en `web/`
+- [x] 2.5 `docs/desarrollo.md`: cómo ejecutarlas en local
+- [x] 2.6 `npm test` y `npm run lint` en `web/`
 
 ## 3. Envío y seguimiento que no se cuelgan
 

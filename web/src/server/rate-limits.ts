@@ -29,6 +29,9 @@ export const LIMITS = {
 
 export type LimitRule = keyof typeof LIMITS;
 
+/** Límites de cada regla. Son siempre `LIMITS`, salvo en las pruebas de contrato, con ventanas cortas. */
+export type Limits = Readonly<Record<LimitRule, { readonly requests: number; readonly windowMs: number }>>;
+
 /** Clave de los límites globales. */
 export const EVERYONE = '*';
 

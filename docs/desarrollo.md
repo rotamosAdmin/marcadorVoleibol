@@ -51,6 +51,23 @@ Los componentes comunes (botones, campos, píldoras, listas agrupadas, interrupt
 
 Cambiar el aspecto no puede obligar a cambiar pruebas. Las pruebas de Vitest se ejecutan en Node; la que necesite DOM (hoy `disputed-view.test.ts`) lo pide con `// @vitest-environment jsdom` en su primera línea. Las que recorran el DOM deben localizar los elementos por su rol y nombre accesible, por atributos `aria-*` o, si no hay otro modo, por `data-testid`. Nunca por clase: las clases son de presentación y pueden cambiar en cualquier momento. Por lo mismo, cada control conserva su semántica aunque cambie de aspecto (`role="switch"`, `<fieldset>` con `<legend>`, `aria-current`).
 
+### Pruebas contra Redis
+
+El almacén y los límites del marcador en directo tienen pruebas de contrato (`live-store.contract.ts` y `rate-limits.contract.ts` en `src/server/`): lo que la API espera de ellos, igual en memoria que en Upstash. `npm test` las ejecuta siempre contra la memoria y, si están `TEST_KV_REST_API_URL` y `TEST_KV_REST_API_TOKEN`, también contra Redis; sin ellas, esas se omiten. En la CI se ejecutan contra un Redis con [`serverless-redis-http`](https://github.com/hiett/serverless-redis-http), que da la misma API HTTP que Upstash.
+
+Para ejecutarlas en local hace falta Docker:
+
+```bash
+docker network create volleyscore-test
+docker run -d --rm --name volleyscore-redis --network volleyscore-test redis:7
+docker run -d --rm --name volleyscore-srh --network volleyscore-test -p 8079:80 \
+  -e SRH_MODE=env -e SRH_TOKEN=test_token -e SRH_CONNECTION_STRING=redis://volleyscore-redis:6379 \
+  hiett/serverless-redis-http:latest
+TEST_KV_REST_API_URL=http://localhost:8079 TEST_KV_REST_API_TOKEN=test_token npm test
+```
+
+Y al terminar, `docker stop volleyscore-srh volleyscore-redis` y `docker network rm volleyscore-test`. No hay que usar las credenciales de la base de datos de Upstash de verdad: las pruebas escriben en ella y gastan cuota.
+
 ## Capturas del documento funcional
 
 [`documento-funcional.md`](documento-funcional.md) describe cada pantalla con sus capturas, en `capturas/`. Al repetir una, conserva su nombre de archivo.

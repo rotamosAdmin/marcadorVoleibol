@@ -1,7 +1,7 @@
 // Almacén y límites en memoria, con un reloj que se puede avanzar. Los usan las pruebas y
 // `npm run dev` (`dev-api.ts`), en lugar de Upstash.
 import type { LiveStore } from './live-store';
-import { LIMITS, type LimitRule, type RateLimits } from './rate-limits';
+import { LIMITS, type LimitRule, type Limits, type RateLimits } from './rate-limits';
 
 export class Clock {
   constructor(public ms = Date.parse('2026-12-12T10:00:00Z')) {}
@@ -28,8 +28,9 @@ export class MemoryStore implements LiveStore {
     const expiresAt = this.clock.ms + ttlSeconds * 1000;
     for (const [key, value] of Object.entries(writes)) this.entries.set(key, { value, expiresAt });
     for (const key of renew) {
+      // Como `EXPIRE` en Redis: una clave caducada no vuelve.
       const entry = this.entries.get(key);
-      if (entry) entry.expiresAt = expiresAt;
+      if (entry && entry.expiresAt > this.clock.ms) entry.expiresAt = expiresAt;
     }
     for (const key of deletes) this.entries.delete(key);
     return true;
@@ -51,14 +52,17 @@ export class MemoryLimits implements RateLimits {
   /** Usos que habrían ido a la base de datos, para comprobar el gasto. */
   commands = 0;
 
-  constructor(private readonly clock: Clock) {}
+  constructor(
+    private readonly clock: Clock,
+    private readonly limits: Limits = LIMITS,
+  ) {}
 
   async hit(rule: LimitRule, origin: string): Promise<boolean> {
     if (this.blocked(rule, origin)) return false;
     this.commands++;
     const recent = this.recent(rule, origin);
-    if (recent.length >= LIMITS[rule].requests) {
-      this.blockedUntil.set(`${rule}:${origin}`, recent[0]! + LIMITS[rule].windowMs);
+    if (recent.length >= this.limits[rule].requests) {
+      this.blockedUntil.set(`${rule}:${origin}`, recent[0]! + this.limits[rule].windowMs);
       return false;
     }
     recent.push(this.clock.ms);
@@ -71,7 +75,7 @@ export class MemoryLimits implements RateLimits {
 
   private recent(rule: LimitRule, origin: string): number[] {
     const key = `${rule}:${origin}`;
-    const since = this.clock.ms - LIMITS[rule].windowMs;
+    const since = this.clock.ms - this.limits[rule].windowMs;
     const recent = (this.hits.get(key) ?? []).filter((time) => time > since);
     this.hits.set(key, recent);
     return recent;
