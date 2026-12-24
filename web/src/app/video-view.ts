@@ -88,9 +88,12 @@ function createGenerator(
   const videoError = alert();
   const videoWarnings = element('ul', { className: 'warnings' });
   const chooseVideo = button('');
+  // La autoprueba del .exe busca estos controles por `data-testid`, no por su texto.
+  chooseVideo.dataset.testid = 'choose-video';
 
   const folderPath = element('p', { className: 'path-field' });
   const chooseFolder = button('');
+  chooseFolder.dataset.testid = 'choose-folder';
   chooseFolder.append(folderIcon(), 'Cambiar carpeta…');
   // Puede cambiar desde la cabecera sin salir de aquí.
   const matchName = () => store.state.project!.match.name;
@@ -205,6 +208,7 @@ function createGenerator(
   /** El progreso mientras dura y, al acabar, cómo ha ido. */
   const result = element('div', { className: 'card video-result' });
   const generate = button('Generar vídeo', 'button--filled');
+  generate.dataset.testid = 'generate-video';
   const cancel = button('Cancelar', 'button--destructive');
   const openFolder = button('Abrir carpeta');
   const viewQueue = button('Ver la cola');

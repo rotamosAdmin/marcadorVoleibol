@@ -1,7 +1,8 @@
 #requires -Version 7.0
 # Importa un proyecto y genera su vídeo con el programa empaquetado, sin Python ni FFmpeg en el PATH y en una ruta con
-# espacios, tildes y eñes. Uso: ./smoke-test.ps1 [-App <carpeta del programa>]
-param([string]$App = (Join-Path $PSScriptRoot "dist/VolleyScore"))
+# espacios, tildes y eñes. Uso: ./smoke-test.ps1 [-App <carpeta del programa>] [-Log <fichero donde copiar el registro>]
+# Con -Log, el registro del programa se copia ahí, pase o falle la prueba, para poder subirlo como artefacto de la CI.
+param([string]$App = (Join-Path $PSScriptRoot "dist/VolleyScore"), [string]$Log)
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
 
@@ -52,5 +53,7 @@ try {
     "Prueba superada: $App"
 }
 finally {
+    $registro = Join-Path $work "VolleyScore/registro.txt"
+    if ($Log -and (Test-Path $registro)) { Copy-Item -LiteralPath $registro -Destination $Log -Force }
     Remove-Item -Recurse -Force $work
 }

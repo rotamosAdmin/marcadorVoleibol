@@ -45,7 +45,7 @@ Con Python 3.12, Node.js, PowerShell 7 y conexión, desde `renderer/`:
 ./smoke-test.ps1
 ```
 
-`build.ps1` compila la interfaz, descarga la compilación de FFmpeg fijada en `fetch-ffmpeg.ps1` (se comprueba su huella) y deja en `dist/` la carpeta del programa, con FFmpeg y las licencias, y su ZIP. `smoke-test.ps1` importa un proyecto y genera su vídeo con ese programa, sin Python ni FFmpeg en el PATH; con `-App <carpeta>` prueba otra copia.
+`build.ps1` compila la interfaz, descarga la compilación de FFmpeg fijada en `fetch-ffmpeg.ps1` (se comprueba su huella) y deja en `dist/` la carpeta del programa, con FFmpeg y las licencias, y su ZIP. `smoke-test.ps1` importa un proyecto y genera su vídeo con ese programa, sin Python ni FFmpeg en el PATH; con `-App <carpeta>` prueba otra copia y con `-Log <fichero>` copia ahí el registro del programa, pase o falle (la publicación lo sube como artefacto `autoprueba-registro` si falla). La autoprueba pulsa «Exportar ZIP», «Elegir vídeo…», «Cambiar carpeta…» y «Generar vídeo» por su `data-testid` (`export-zip`, `choose-video`, `choose-folder`, `generate-video`), no por su texto: se puede cambiar el texto, pero no esos atributos.
 
 ## Publicar una versión
 
@@ -68,7 +68,7 @@ Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos
   - `unblock.py`: quita la marca de descarga de Windows a los ficheros del programa al arrancar.
   - `video_job.py`: la cola de vídeos y el hilo que los genera, uno tras otro.
   - `queue_file.py`: `cola.json`, lo que queda en la cola al cerrar; lo lee, lo escribe y comprueba cada entrada.
-  - `self_test.py`: `--self-test ZIP VIDEO CARPETA`, para probar el ejecutable sin pulsar nada.
+  - `self_test.py`: `--self-test ZIP VIDEO CARPETA`, para probar el ejecutable sin pulsar nada; busca los botones por `data-testid`.
   - `preflight.py`: errores y advertencias antes de empezar; es la entrada a los demás. `Preflight.ready()` da el proyecto, el vídeo y FFmpeg ya comprobados o lanza el primer error. También lo que se muestra del vídeo y del peso máximo mientras se eligen.
   - `project_package.py` y `safe_svg.py`: lectura segura del ZIP.
   - `ffmpeg_tools.py` y `video_info.py`: localización de FFmpeg y análisis del vídeo.

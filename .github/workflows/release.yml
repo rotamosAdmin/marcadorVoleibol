@@ -58,8 +58,16 @@ jobs:
           }
       - run: ./renderer/build.ps1
         shell: pwsh
-      - run: ./renderer/smoke-test.ps1
+      - run: ./renderer/smoke-test.ps1 -Log "$env:RUNNER_TEMP/autoprueba.txt"
         shell: pwsh
+      # El registro de la autoprueba, solo si falla: sin él, el error llega a la CI como una sola línea.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure()
+        with:
+          name: autoprueba-registro
+          path: ${{ runner.temp }}/autoprueba.txt
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ejecutable
