@@ -93,14 +93,20 @@ sesion() {
   claude "${args[@]}" "$3" >"$1" 2>&1
 }
 
-# Espera a que la CI del PR termine. 0 si todo está en verde.
+# Espera a que la CI del PR termine, como mucho una hora. 0 si todo está en verde. Consulta el estado
+# cada 30 s en vez de usar `--watch`, que devuelve error si se corta la red aunque nada haya fallado.
 esperar_ci() {
-  local i
-  for i in $(seq 1 30); do
-    [ "$(gh pr checks "$1" -R "$REPO" --json name --jq length 2>/dev/null || echo 0)" -gt 0 ] && break
-    sleep 20
+  local i estados
+  sleep 20
+  for i in $(seq 1 120); do
+    estados=" $(gh pr checks "$1" -R "$REPO" --json bucket --jq '[.[].bucket]|join(" ")' 2>/dev/null) "
+    case "$estados" in
+      "  " | *" pending "*) sleep 30 ;;  # aún sin comprobaciones, sin red o sin terminar
+      *" fail "* | *" cancel "*) return 1 ;;
+      *) return 0 ;;
+    esac
   done
-  gh pr checks "$1" -R "$REPO" --watch --interval 30 >/dev/null 2>&1
+  return 1
 }
 
 volver_a_main
