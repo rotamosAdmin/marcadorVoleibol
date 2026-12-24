@@ -20,7 +20,7 @@ No lanzar subagentes: consumen tokens y cada conversación ya usa el modelo adec
 
 `scripts/recorrer-tablero.sh` hace las incidencias de Ready del tablero VolleyScore, cada una en una sesión `claude -p` con el modelo de su título. En esas sesiones (las que empiezan con «MODO RECORRIDO AUTOMÁTICO»), y solo en ellas:
 
-- No se prueba en local en el navegador ni se pide permiso para subir.
+- No se prueba en local en el navegador. La sesión deja el trabajo en commits y la descripción del PR en `.recorrido/pr-N.md`; el script sube la rama y abre el PR.
 - Fusiona el script, sin aprobación, si todas las comprobaciones están en verde.
 - Se implementa todo el grupo. Lo que solo se comprueba a mano (el .exe, el móvil, el diseño) queda sin marcar en `tasks.md`, se enumera en el PR y la incidencia queda con la etiqueta `prueba-manual`.
 - Un requisito previo que se pueda hacer en el repositorio (archivar un cambio, por ejemplo) se hace primero, en el mismo PR.

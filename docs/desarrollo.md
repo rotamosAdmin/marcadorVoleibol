@@ -185,7 +185,7 @@ Get-Content VolleyScore-1.4.0-windows-x64.zip.sha256
 
 ### Recorrido automático del tablero
 
-`bash scripts/recorrer-tablero.sh [N]`, desde la raíz en Git Bash, hace hasta `N` incidencias de Ready (5 por defecto), una tras otra. Cada una va en una sesión nueva de Claude Code con el modelo de su título (`[OPUS]` u `[SONNET]`). El script espera a la CI y, si pasa, fusiona, mueve la incidencia a Done y pasa a Ready lo que quede desbloqueado.
+`bash scripts/recorrer-tablero.sh [N]`, desde la raíz en Git Bash, hace hasta `N` incidencias de Ready (5 por defecto), una tras otra. Cada una va en una sesión nueva de Claude Code con el modelo de su título (`[OPUS]` u `[SONNET]`). La sesión deja el trabajo en commits y la descripción del PR en `.recorrido/pr-N.md`. El script sube la rama, abre el PR, espera a la CI y, si pasa, fusiona, mueve la incidencia a Done y pasa a Ready lo que quede desbloqueado.
 
 - Si la CI falla, hay un intento para arreglarla. Si vuelve a fallar, el PR se cierra (la rama se puede restaurar desde él).
 - Las tareas que solo se comprueban a mano no paran la incidencia: se fusiona igual, quedan sin marcar en `tasks.md` y en el PR, y la incidencia lleva la etiqueta `prueba-manual`. Para ver lo que queda por probar, filtrar las incidencias cerradas por esa etiqueta.
@@ -193,4 +193,5 @@ Get-Content VolleyScore-1.4.0-windows-x64.zip.sha256
 - Solo lo que necesita una decisión, algo externo o un secreto queda con la etiqueta `necesita-persona` y un comentario, y el recorrido sigue con la siguiente. Para que vuelva a entrar, quitar la etiqueta.
 - Si se acaba el límite de uso de Claude, el recorrido se para. Si se acaba la cuota de la API de GitHub, espera a que se renueve.
 - Cada sesión tiene como mucho 150 turnos (`MAX_TURNS=… bash scripts/recorrer-tablero.sh` lo cambia).
+- Si el script borra una rama sin fusionar, apunta su commit en `.recorrido/ramas-borradas.txt`, para poder recuperarla con `git branch <rama> <commit>`.
 - El resumen, con el coste de cada incidencia, está en `.recorrido/registro.tsv`, y la salida de cada sesión, en `.recorrido/`.
