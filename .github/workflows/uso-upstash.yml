@@ -1,0 +1,29 @@
+name: Aviso de uso de Upstash
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      umbral:
+        description: Umbral en % (para probar, uno bajo como 1 abre la incidencia de aviso)
+        default: '60'
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  uso:
+    name: Uso de Upstash
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/aviso-uso-upstash.sh
+        env:
+          UPSTASH_EMAIL: ${{ secrets.UPSTASH_EMAIL }}
+          UPSTASH_API_KEY: ${{ secrets.UPSTASH_API_KEY }}
+          UPSTASH_DB_ID: ${{ secrets.UPSTASH_DB_ID }}
+          UMBRAL: ${{ inputs.umbral || '60' }}
+          GH_TOKEN: ${{ github.token }}
