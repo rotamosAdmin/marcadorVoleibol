@@ -1,9 +1,13 @@
 import http.client
+import re
 import socket
+from pathlib import Path
 
 import pytest
 
-from volleyscore_renderer.local_server import LocalServer
+from volleyscore_renderer.local_server import CONTENT_POLICY, LocalServer
+
+APP_INFO_TS = Path(__file__).resolve().parents[2] / "web/src/domain/app-info.ts"
 
 VIDEO = bytes(range(256)) * 4000
 
@@ -40,6 +44,44 @@ def test_interface(server):
     assert (response.status, body) == (200, b"<p>Inicio</p>")
     response, _ = get(server, f"/{server.code}/app/assets/main.js")
     assert response.headers["Content-Type"].startswith("text/javascript")
+
+
+def test_the_pages_have_a_content_policy(server):
+    response, _ = get(server, f"/{server.code}/app/index.html?desktop")
+    policy = response.headers["Content-Security-Policy"]
+    assert policy == CONTENT_POLICY
+    for rule in ("default-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'"):
+        assert rule in policy
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_the_policy_lets_it_import_from_the_published_web():
+    published = re.search(r"\|\| '(https://[^']+)'", APP_INFO_TS.read_text(encoding="utf-8"))[1]
+    assert f"connect-src 'self' {published} " in CONTENT_POLICY
+
+
+def test_everything_else_says_its_type_and_has_no_policy(server, folder):
+    server.video = folder / "secreto.txt"
+    for path in (f"/{server.code}/app/assets/main.js", f"/{server.code}/video", "/otro"):
+        response, _ = get(server, path)
+        assert response.headers["X-Content-Type-Options"] == "nosniff"
+        assert "Content-Security-Policy" not in response.headers
+
+
+def test_which_addresses_are_its_own(server):
+    assert server.is_own(server.url) and server.is_own(server.play(Path("a.mp4")))
+    for url in (
+        "https://example.com/",
+        f"http://{server.host}/",
+        f"http://{server.host}/otro/app/index.html",
+        f"http://{server.host}/{server.code}",
+        f"http://{server.host}/{server.code}x/app/index.html",
+        f"https://{server.host}/{server.code}/app/index.html",
+        f"http://{server.host}.evil.example/{server.code}/app/index.html",
+        "about:blank",
+        "",
+    ):
+        assert not server.is_own(url), url
 
 
 @pytest.mark.parametrize("path", [

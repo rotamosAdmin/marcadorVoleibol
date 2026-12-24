@@ -29,8 +29,27 @@ def test_marked_files_are_cleared_including_subfolders(tmp_path):
     assert all(file.read_bytes() == b"data" for file in files)
 
 
+def test_the_executables_of_ffmpeg_are_cleared(tmp_path):
+    files = [tmp_path / "ffmpeg.exe", tmp_path / "ffprobe.exe"]
+    for file in files:
+        mark(file)
+    assert unblock.unblock(tmp_path) == 2
+    assert not any(is_marked(file) for file in files)
+
+
+def test_other_files_in_the_folder_keep_their_mark(tmp_path):
+    """The ZIP copied straight into Descargas, among other downloaded files."""
+    mark(tmp_path / "VolleyScore.exe")
+    others = [tmp_path / "factura.pdf", tmp_path / "otro" / "setup.exe", tmp_path / "_internalx" / "a.dll"]
+    for file in others:
+        mark(file)
+    assert unblock.unblock(tmp_path) == 1
+    assert all(is_marked(file) for file in others)
+
+
 def test_unmarked_files_do_not_change(tmp_path):
-    file = tmp_path / "a.dll"
+    file = tmp_path / "_internal" / "a.dll"
+    file.parent.mkdir()
     file.write_bytes(b"data")
     assert unblock.unblock(tmp_path) == 0
     assert file.read_bytes() == b"data"
@@ -38,14 +57,14 @@ def test_unmarked_files_do_not_change(tmp_path):
 
 
 def test_running_it_twice_is_harmless(tmp_path):
-    mark(tmp_path / "a.dll")
+    mark(tmp_path / "_internal" / "a.dll")
     assert unblock.unblock(tmp_path) == 1
     assert unblock.unblock(tmp_path) == 0
 
 
 def test_a_failure_is_logged_and_does_not_raise(tmp_path, monkeypatch, caplog):
-    mark(tmp_path / "a.dll")
-    mark(tmp_path / "b.dll")
+    mark(tmp_path / "_internal" / "a.dll")
+    mark(tmp_path / "ffmpeg.exe")
 
     def refuse(path):
         raise PermissionError(13, "Acceso denegado", str(path))

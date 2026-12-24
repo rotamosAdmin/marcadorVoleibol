@@ -9,11 +9,15 @@ $PSNativeCommandUseErrorActionPreference = $true
 $App = (Resolve-Path $App).Path
 
 # Como un ZIP descargado de Internet y descomprimido con el Explorador: Windows marca cada fichero con ZoneId=3 y,
-# sin quitar la marca, Python.Runtime.dll no se carga y la ventana no se abre.
-$marked = @(Get-ChildItem $App -Recurse -File)
-foreach ($file in $marked) {
+# sin quitar la marca, Python.Runtime.dll no se carga y la ventana no se abre. El programa solo la quita de sus
+# ficheros: los demás de la carpeta (como si se hubiera descomprimido en Descargas) la conservan.
+$stranger = Join-Path $App "otro-descargado.txt"
+Set-Content -LiteralPath $stranger -Value "ajeno"
+foreach ($file in Get-ChildItem $App -Recurse -File) {
     Set-Content -LiteralPath $file.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
 }
+$marked = @(Get-Item (Join-Path $App "VolleyScore.exe"), (Join-Path $App "ffmpeg.exe"), (Join-Path $App "ffprobe.exe")) +
+    @(Get-ChildItem (Join-Path $App "_internal") -Recurse -File)
 $work = Join-Path ([IO.Path]::GetTempPath()) "volleyscore-prueba-$PID"
 $folder = Join-Path $work "Vídeos/Temporada 26"
 New-Item -ItemType Directory -Force $folder | Out-Null
@@ -47,6 +51,9 @@ try {
     }
     $stillMarked = @($marked | Where-Object { Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction Ignore })
     if ($stillMarked.Count -gt 0) { throw "El programa no ha quitado la marca de descarga ($($stillMarked.Count) ficheros):`n$text" }
+    if (-not (Get-Item -LiteralPath $stranger -Stream Zone.Identifier -ErrorAction Ignore)) {
+        throw "El programa ha quitado la marca de descarga de un fichero ajeno:`n$text"
+    }
     if (-not $text.Contains("Self-test: passed")) { throw "No ha terminado la prueba:`n$text" }
     if (-not $text.Contains((Join-Path $App "ffmpeg.exe"))) { throw "No ha usado su propio FFmpeg:`n$text" }
     $results | ForEach-Object { "Generado: $($_.Name) ($($_.Length) bytes)" }
@@ -56,4 +63,5 @@ finally {
     $registro = Join-Path $work "VolleyScore/registro.txt"
     if ($Log -and (Test-Path $registro)) { Copy-Item -LiteralPath $registro -Destination $Log -Force }
     Remove-Item -Recurse -Force $work
+    Remove-Item -Force -ErrorAction Ignore $stranger
 }

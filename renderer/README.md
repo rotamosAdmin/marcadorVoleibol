@@ -56,7 +56,7 @@ Con Python 3.12, Node.js, PowerShell 7 y conexión, desde `renderer/`:
 
 Qué garantiza la suma `.sha256` y por qué hay que esperar a CI: [`docs/desarrollo.md`](../docs/desarrollo.md#publicar-una-versión).
 
-Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos sus ficheros al descomprimirlos, y con esa marca `Python.Runtime.dll` no se carga. El programa la quita solo al arrancar (`unblock.py`) y `smoke-test.ps1` marca los ficheros antes de probarlo para que CI falle si deja de hacerlo. Si hiciera falta a mano: clic derecho en el ZIP → Propiedades → Desbloquear, antes de descomprimir (o `Get-ChildItem -Recurse <carpeta> | Unblock-File`).
+Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos sus ficheros al descomprimirlos, y con esa marca `Python.Runtime.dll` no se carga. El programa la quita al arrancar (`unblock.py`), pero solo de sus ficheros (`VolleyScore.exe`, `ffmpeg.exe`, `ffprobe.exe` y `_internal/`): si el ZIP se descomprime en una carpeta con otras descargas, estas la conservan. `smoke-test.ps1` marca los ficheros antes de probarlo para que CI falle si deja de quitarla o si la quita de uno ajeno. Si hiciera falta a mano: clic derecho en el ZIP → Propiedades → Desbloquear, antes de descomprimir (o `Get-ChildItem -Recurse <carpeta> | Unblock-File`).
 
 ## Estructura
 

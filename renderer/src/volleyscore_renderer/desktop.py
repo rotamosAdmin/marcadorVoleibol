@@ -58,6 +58,7 @@ class DesktopWindow:
             hidden=hidden,
         )
         self.window.events.closing += self._closing
+        self.window.events.before_show += self._limit_navigation
 
     def run(self, started: Callable[[], None] | None = None) -> None:
         """Until it is closed. `started` runs in another thread."""
@@ -92,6 +93,32 @@ class DesktopWindow:
         if not chosen:
             return None
         return chosen if isinstance(chosen, str) else chosen[0]
+
+    # --- Navigation ---
+
+    def _limit_navigation(self) -> None:
+        """pywebview gives the bridge to any page that loads: only those of the program may load (D1).
+
+        It runs once the form exists and before the first page, which waits for WebView2 to start.
+        """
+        control = self.window.native.webview
+        control.NavigationStarting += self._navigation_starting
+        control.CoreWebView2InitializationCompleted += self._webview_started
+
+    def _webview_started(self, sender, args) -> None:
+        if args.IsSuccess:
+            sender.CoreWebView2.FrameNavigationStarting += self._navigation_starting
+
+    def _navigation_starting(self, sender, args) -> None:
+        try:
+            allowed = self.server.is_own(str(args.Uri))
+        except Exception:
+            _log.exception("Could not read the address of a navigation")
+            allowed = False
+        if not allowed:
+            # Not the address: it may hold something private.
+            _log.warning("Navigation outside the program cancelled")
+            args.Cancel = True
 
     # --- Closing ---
 

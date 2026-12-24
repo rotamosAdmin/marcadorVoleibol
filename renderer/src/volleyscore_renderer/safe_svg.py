@@ -19,6 +19,8 @@ _PNG_URL = re.compile(r"data:image/png;base64,([A-Za-z0-9+/]+={0,2})")
 _PNG_MAX_SIDE = 1920
 # The only reference allowed: the fill of a rectangle with a gradient of the same drawing.
 _GRADIENT_URL = re.compile(r"url\(#([\w-]+)\)")
+# The interface nests 3 at most; deeper trees would only make resvg recurse.
+_MAX_DEPTH = 16
 
 
 def check_svg(text: str, width: int, height: int) -> None:
@@ -30,6 +32,8 @@ def check_svg(text: str, width: int, height: int) -> None:
         root = ET.fromstring(text)
     except (ET.ParseError, ValueError) as error:
         raise RendererError("no es un SVG válido") from error
+    if _depth(root) > _MAX_DEPTH:
+        raise RendererError("tiene demasiados niveles")
 
     gradients = {element.get("id") for element in root.iter(_NAMESPACE + "linearGradient")}
     for element in root.iter():
@@ -48,6 +52,16 @@ def check_svg(text: str, width: int, height: int) -> None:
         raise RendererError("no es un SVG válido")
     if (root.get("width"), root.get("height")) != (str(width), str(height)):
         raise RendererError("no tiene el tamaño indicado")
+
+
+def _depth(root: ET.Element) -> int:
+    """Levels of the tree, counting the root, without recursion."""
+    deepest, pending = 0, [(root, 1)]
+    while pending:
+        element, level = pending.pop()
+        deepest = max(deepest, level)
+        pending.extend((child, level + 1) for child in element)
+    return deepest
 
 
 def _is_gradient(tag: str, name: str, value: str, gradients: set[str | None]) -> bool:
