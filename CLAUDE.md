@@ -6,7 +6,7 @@ Monorepo: `web/` (VolleyScore Studio) y `renderer/` (VolleyScore Renderer, Windo
 
 Ante "implementa la #N":
 
-1. `gh issue view N -R oianer/marcadorVoleibol`. Si el título dice `[OPUS]` o `[SONNET]` y el modelo en uso es otro, avisar y parar: se cambia con `/model`.
+1. `gh issue view N -R rotamosAdmin/marcadorVoleibol`. Si el título dice `[OPUS]` o `[SONNET]` y el modelo en uso es otro, avisar y parar: se cambia con `/model`.
 2. Comprobar que las incidencias de las que depende están cerradas.
 3. La incidencia indica el cambio de `openspec/changes/` y el grupo de su `tasks.md`; si no tiene grupo, las tareas están en ella. Leer solo ese grupo, las especificaciones enlazadas y las decisiones de `design.md` que afecten.
 4. `bash scripts/estado.sh N "In progress"` y rama `feature/N-descripcion` desde `main` actualizado.
@@ -35,7 +35,7 @@ Todo cambio que altere una pantalla, un diálogo, un aviso o un comportamiento v
 
 ## GitHub
 
-El repositorio es de la cuenta `oianer`, que no suele ser la activa en `gh`. No cambiar la cuenta global; en cada orden:
+El repositorio es de `rotamosAdmin` (`-R rotamosAdmin/marcadorVoleibol` en las órdenes de `gh`); el token es el de la sesión `oianer` de `gh`, que no suele ser la activa. No cambiar la cuenta global; en cada orden:
 
     export GH_TOKEN=$(gh auth token --user oianer)
     git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push
