@@ -17,10 +17,10 @@ Incidencia: #371. Hallazgos: `AUD-QA-003`, `AUD-QA-004`.
 
 Incidencia: #372. Hallazgos: `AUD-QA-001` (primera parte). Depende del grupo 1.
 
-- [ ] 2.1 Pruebas con jsdom de `timeline-view` y `event-dialog`: corregir, insertar y borrar eventos deja el proyecto como debe
-- [ ] 2.2 Pruebas de `live-import-form`: código válido, código que no existe y sin conexión
-- [ ] 2.3 Lógica que salga de las vistas, como funciones puras en `domain/` con sus pruebas
-- [ ] 2.4 `npm run coverage`: `timeline-view`, `event-dialog` y `live-import-form` por encima del 60 %
+- [x] 2.1 Pruebas con jsdom de `timeline-view` y `event-dialog`: corregir, insertar y borrar eventos deja el proyecto como debe
+- [x] 2.2 Pruebas de `live-import-form`: código válido, código que no existe y sin conexión
+- [x] 2.3 Lógica que salga de las vistas, como funciones puras en `domain/` con sus pruebas
+- [x] 2.4 `npm run coverage`: `timeline-view`, `event-dialog` y `live-import-form` por encima del 60 %
 
 ## 3. Cola de vídeos y formularios de reglas y estado inicial
 

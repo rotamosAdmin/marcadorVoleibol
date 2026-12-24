@@ -152,6 +152,21 @@ export function idsFrom(events: EventList, id: string): string[] {
   return events.slice(indexOf(events, id)).map((event) => event.id);
 }
 
+/** A qué eventos se aplica «Desplazar»: los marcados, el primero marcado y los siguientes, o todos. */
+export type ShiftScope = 'selected' | 'from' | 'all';
+
+/** Los identificadores que se desplazan; `null` si hay que marcar alguno y no hay ninguno marcado. */
+export function shiftTargetIds(
+  events: EventList,
+  marked: ReadonlySet<string>,
+  scope: ShiftScope,
+): string[] | null {
+  if (scope === 'all') return events.map((event) => event.id);
+  const first = events.find((event) => marked.has(event.id));
+  if (!first) return null;
+  return scope === 'from' ? idsFrom(events, first.id) : events.filter((e) => marked.has(e.id)).map((e) => e.id);
+}
+
 /** Añade el `set_end` a los sets ganados que no lo tienen, tras el evento que los cierra. */
 function closeWonSets(log: MatchLog, events: EventList): EventList {
   const closing: number[] = [];

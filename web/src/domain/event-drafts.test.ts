@@ -4,7 +4,7 @@ import { appendEvent, createEvent } from '../domain/event-list';
 import { currentState } from '../domain/match-state';
 import type { Project, TeamId } from '../domain/project';
 import { proposeSet } from '../domain/volleyball-rules';
-import { draftsAt } from './timeline-view';
+import { draftsAt } from './event-drafts';
 
 /** Un set 1 que empieza con ese saque y termina; el resto, por defecto. */
 const firstSetStartedBy = (serving: TeamId): Project => {

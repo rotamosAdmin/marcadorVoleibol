@@ -17,7 +17,6 @@ import { EVENT_LABELS } from '../domain/event-labels';
 import { checkEvents, type CheckedStep } from '../domain/event-issues';
 import {
   createEvent,
-  idsFrom,
   insertEvent,
   moveEvent,
   neighbourTime,
@@ -26,14 +25,14 @@ import {
   shiftEvents,
   sortByTime,
   syncEvents,
-  type NewEvent,
+  shiftTargetIds,
+  type ShiftScope,
 } from '../domain/event-list';
 import { searchEvents } from '../domain/event-search';
-import { currentState } from '../domain/match-state';
+import { draftsAt } from '../domain/event-drafts';
 import type { MatchEvent, MatchEventType, Project, TeamId } from '../domain/project';
 import { hasTimeProblem } from '../domain/timeline';
 import { formatTime, parseOffset } from '../domain/video-time';
-import { proposeSet } from '../domain/volleyball-rules';
 import type { ProjectStore } from '../services/project-store';
 import type { AppContext } from './app-context';
 import type { ProjectRoute } from '../routes/routes';
@@ -157,7 +156,7 @@ export function createTimelineView(
 
   const amount = element('input', { autocomplete: 'off', placeholder: '1,5 o -2' });
   const amountError = errorMessage('timeline-shift-error', amount);
-  const scope = segmented(
+  const scope = segmented<ShiftScope>(
     'Eventos',
     'timeline-scope',
     [
@@ -188,16 +187,8 @@ export function createTimelineView(
     const offset = parseOffset(amount.value);
     if (!offset.ok) return amountError(offset.error);
     const { events } = project();
-    const marked = events.filter((event) => selected.has(event.id));
-    if (scope.value !== 'all' && marked.length === 0) {
-      return amountError('Marca antes algún evento en la tabla.');
-    }
-    const ids =
-      scope.value === 'all'
-        ? events.map((event) => event.id)
-        : scope.value === 'from'
-          ? idsFrom(events, marked[0]!.id)
-          : marked.map((event) => event.id);
+    const ids = shiftTargetIds(events, selected, scope.value);
+    if (!ids) return amountError('Marca antes algún evento en la tabla.');
     const result = shiftEvents(events, ids, offset.ms);
     if (!result.ok) return amountError(result.error);
     amountError('');
@@ -420,29 +411,6 @@ export function createTimelineView(
   );
   if (player) keepFocusOnClick(node);
   return node;
-}
-
-/** Valores propuestos para cada tipo de evento al insertarlo en `index`. */
-export function draftsAt(project: Project, index: number): NewEvent[] {
-  const log = { ...project, events: project.events.slice(0, index) };
-  const { set, nextSet, setsPlayedBefore } = currentState(log);
-  const { bestOf } = project.rules;
-  const setNumber = nextSet ?? (bestOf === 'friendly' ? setsPlayedBefore + 2 : bestOf);
-  const videoTimeMs = null;
-  return [
-    { type: 'point', team: 'A', videoTimeMs, payload: {} },
-    { type: 'timeout', team: 'A', videoTimeMs, payload: {} },
-    { type: 'serve_change', team: set?.serving === 'A' ? 'B' : 'A', videoTimeMs, payload: {} },
-    {
-      type: 'score_correction',
-      videoTimeMs,
-      payload: { score: set?.score ?? project.initialState.score },
-    },
-    { type: 'set_start', videoTimeMs, payload: proposeSet(log, setNumber) },
-    { type: 'set_end', videoTimeMs, payload: {} },
-    // Solo un amistoso lo termina la persona; en los demás no tendría efecto.
-    ...(bestOf === 'friendly' ? [{ type: 'match_end', videoTimeMs, payload: {} } as const] : []),
-  ];
 }
 
 /** «2-1 en sets · gana Leonas» o «2-2 en sets · empate». */

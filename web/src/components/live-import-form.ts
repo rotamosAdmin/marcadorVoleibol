@@ -1,8 +1,10 @@
 import { projectHash } from '../routes/routes';
 import { parseLiveReference, type CloudMatchRecord } from '../domain/live-cloud';
 import {
+  conflictMessage,
   liveMatchName,
   overviewLiveMatch,
+  setLabel,
   type LiveImportChoice,
   type LiveSet,
 } from '../domain/live-import';
@@ -221,22 +223,9 @@ export function importAsProjects(
   };
 }
 
-function setLabel({ setNumber, score, closed, winner }: LiveSet): string {
-  const state = !closed ? ' (en juego)' : winner ? '' : ' (empate)';
-  return `Set ${setNumber}: ${score.A}-${score.B}${state}`;
-}
-
 function askConflict(existing: readonly Project[]): Promise<ConflictChoice> {
-  const list = existing.map((project) => `«${project.match.name}»`).join(', ');
-  const message =
-    existing.length === 1
-      ? `Ya importaste esto antes: ${list}. ¿Qué quieres hacer?`
-      : `Ya importaste antes parte de esto: ${list}. ¿Qué quieres hacer con ellos?`;
-  return choiceDialog(
-    `${message} Al reemplazar se pierden los cambios hechos en el escritorio.`,
-    [
-      { value: 'replace', label: 'Reemplazar', className: 'button--destructive' },
-      { value: 'copy', label: 'Guardar como copia', className: 'button--filled' },
-    ],
-  );
+  return choiceDialog(conflictMessage(existing), [
+    { value: 'replace', label: 'Reemplazar', className: 'button--destructive' },
+    { value: 'copy', label: 'Guardar como copia', className: 'button--filled' },
+  ]);
 }
