@@ -1,7 +1,8 @@
 #!/bin/bash
 # Recorre el tablero y hace, una tras otra, las incidencias de Ready: cada una en una sesión nueva de
-# Claude Code con el modelo de su título. Si la CI pasa, fusiona; si algo necesita a una persona, la
-# deja con la etiqueta `necesita-persona` y sigue con la siguiente.
+# Claude Code con el modelo de su título. Si la CI pasa, fusiona. Lo que solo se puede probar a mano
+# queda pendiente con la etiqueta `prueba-manual`; si la incidencia no se puede hacer sin una persona
+# (una decisión, algo externo), queda con `necesita-persona` y el recorrido sigue con la siguiente.
 #
 # Uso (desde la raíz del repositorio, en Git Bash):
 #   bash scripts/recorrer-tablero.sh [máximo de incidencias, 5 por defecto]
@@ -13,6 +14,7 @@ MAX_TURNS=${MAX_TURNS:-150}
 # Solo el tablero «VolleyScore» (proyecto 2 de rotamosAdmin) y solo las incidencias de este repositorio.
 REPO=rotamosAdmin/marcadorVoleibol
 LABEL=necesita-persona
+LABEL_PRUEBA=prueba-manual
 DIR=.recorrido
 REG=$DIR/registro.tsv
 
@@ -24,6 +26,8 @@ mkdir -p "$DIR"
 [ -f "$REG" ] || printf 'fecha\tincidencia\tmodelo\tresultado\tpr\tcoste_usd\tdetalle\n' >"$REG"
 gh label create "$LABEL" -R "$REPO" --color D93F0B \
   --description "El recorrido automático la dejó para una persona" --force >/dev/null
+gh label create "$LABEL_PRUEBA" -R "$REPO" --color FBCA04 \
+  --description "Fusionada; queda alguna comprobación a mano" --force >/dev/null
 
 log() { echo "[$(date +%H:%M:%S)] $*"; }
 registrar() { printf '%s\t#%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%F %T')" "$@" >>"$REG"; }
@@ -43,21 +47,47 @@ volver_a_main() {
   done
 }
 
-# Primera incidencia de Ready que no esté apartada para una persona ni vista en esta pasada.
+# Espera si queda poca cuota de GraphQL en GitHub (5000 puntos por hora, compartidos con todo lo que
+# use la cuenta). Las consultas del tablero y `gh pr …` gastan de ahí; REST tiene su propia cuota. Se
+# pregunta a GraphQL mismo: el recuento de `rate_limit` por REST a veces dice que queda cuota cuando no.
+esperar_cuota() {
+  local queda reset espera
+  queda=$(gh api graphql -f query='{rateLimit{remaining}}' --jq .data.rateLimit.remaining 2>/dev/null)
+  if [ -z "$queda" ] || [ "$queda" -lt 300 ]; then
+    reset=$(gh api rate_limit --jq .resources.graphql.reset 2>/dev/null || echo 0)
+    espera=$(( reset - $(date +%s) + 15 ))
+    [ "$espera" -lt 60 ] && espera=60
+    log "Queda poca cuota de GitHub. Espero $((espera / 60)) min a que se renueve." >&2
+    sleep "$espera"
+  fi
+}
+
+# Primera incidencia de Ready que no esté apartada para una persona ni vista en esta pasada. Si GitHub
+# no responde (cuota agotada, red), lo vuelve a intentar durante una hora antes de rendirse.
 siguiente() {
-  local hechas=" $1 "
-  gh project item-list 2 --owner rotamosAdmin --limit 500 --format json \
-    --jq ".items[]|select(.status==\"Ready\" and .content.type==\"Issue\" and .content.repository==\"$REPO\" and ((.labels // [])|index(\"$LABEL\")|not))|.content.number" |
-    while read -r n; do
-      case "$hechas" in *" $n "*) continue ;; esac
-      echo "$n"; break
-    done
+  local hechas=" $1 " lista i
+  for i in $(seq 1 12); do
+    esperar_cuota
+    if lista=$(gh project item-list 2 --owner rotamosAdmin --limit 500 --format json \
+      --jq ".items[]|select(.status==\"Ready\" and .content.type==\"Issue\" and .content.repository==\"$REPO\" and ((.labels // [])|index(\"$LABEL\")|not))|.content.number" 2>/dev/null); then
+      for n in $lista; do
+        case "$hechas" in *" $n "*) continue ;; esac
+        echo "$n"; return
+      done
+      return
+    fi
+    log "No he podido leer el tablero; lo intento de nuevo en 5 minutos." >&2
+    sleep 300
+  done
+  log "El tablero sigue sin responder: paro el recorrido." >&2
+  exit 3
 }
 
 # Marca la incidencia para una persona; la sesión ya debería haber comentado el motivo.
 para_persona() {
-  gh issue edit "$1" -R "$REPO" --add-label "$LABEL" >/dev/null
-  [ -n "${2:-}" ] && gh issue comment "$1" -R "$REPO" --body "Recorrido automático: $2" >/dev/null
+  esperar_cuota
+  gh api -X POST "repos/$REPO/issues/$1/labels" -f "labels[]=$LABEL" >/dev/null
+  [ -n "${2:-}" ] && gh api "repos/$REPO/issues/$1/comments" -f body="Recorrido automático: $2" >/dev/null
   bash scripts/estado.sh "$1" Ready >/dev/null
 }
 
@@ -69,18 +99,25 @@ sin_limite() {
 REGLAS=$(cat <<'EOF'
 MODO RECORRIDO AUTOMÁTICO. Nadie te está mirando: no puedes preguntar ni esperar respuesta.
 Sigue CLAUDE.md para la incidencia, con estas diferencias:
-- Antes de escribir código, lee la incidencia, su grupo de tasks.md, las especificaciones y design.md.
-  Si algo pide una decisión que no está tomada, si hay un requisito previo («Antes: …») sin hacer, o si
-  alguna tarea solo se puede comprobar a mano (el .exe de Windows, un móvil, mirar el diseño, una
-  cuenta externa), no empieces: termina con PARA_PERSONA.
-- Si eso aparece a mitad, descarta tus cambios, borra la rama local y la remota si la subiste, y
-  termina con PARA_PERSONA.
-- Para terminar con PARA_PERSONA: comenta en la incidencia qué hace falta decidir o probar, en una o dos
+- El objetivo es dejar el desarrollo terminado. Implementa todo el grupo y verifica lo que se pueda
+  comprobar con órdenes (tipos, lint, pruebas, build, curl). No hace falta probar en el navegador.
+  Puedes subir sin pedir permiso.
+- Las tareas que solo se pueden comprobar a mano (el .exe de Windows, un móvil, mirar el diseño, medir
+  en Chrome, una cuenta externa) no te paran: hazlas hasta donde se pueda y déjalas sin marcar en
+  tasks.md. Enuméralas en el PR, en un apartado «Para probar a mano», y comenta lo mismo en la
+  incidencia. Termina igualmente con el PR.
+- Si la incidencia tiene un requisito previo («Antes: …») que se puede hacer en el repositorio (por
+  ejemplo, archivar un cambio de OpenSpec), hazlo primero, en la misma rama y el mismo PR. Si ese cambio
+  tiene tareas sin verificar, menciónalas en el PR.
+- Solo termina con PARA_PERSONA si no se puede seguir sin una persona: una decisión que la incidencia,
+  las especificaciones y design.md no toman; un requisito previo que no está en el repositorio; o algo
+  sin lo que el código no funciona (un secreto, una cuenta). Antes de escribir código, compruébalo.
+- Si eso aparece a mitad, descarta tus cambios, borra la rama local y la remota si la subiste.
+- Para terminar con PARA_PERSONA: comenta en la incidencia qué hace falta decidir o hacer, en una o dos
   frases; vuelve a `main` con el árbol limpio; y escribe como última línea: RESULTADO: PARA_PERSONA.
-- No hace falta probar en local en el navegador: basta con lo que se pueda comprobar con órdenes
-  (tipos, lint, pruebas, build). Puedes subir sin pedir permiso.
 - Cuando el PR esté abierto y la incidencia en Review, termina. No esperes a la CI ni fusiones: lo hace
-  el script. Última línea: RESULTADO: PR <número del PR>.
+  el script. Última línea: RESULTADO: PR <número del PR>, y si dejas algo para probar a mano, la
+  penúltima: PRUEBA_MANUAL.
 - No regeneres el .exe ni publiques versiones.
 EOF
 )
@@ -93,18 +130,37 @@ sesion() {
   claude "${args[@]}" "$3" >"$1" 2>&1
 }
 
-# Espera a que la CI del PR termine, como mucho una hora. 0 si todo está en verde. Consulta el estado
-# cada 30 s en vez de usar `--watch`, que devuelve error si se corta la red aunque nada haya fallado.
+# Espera a que la CI del PR termine, como mucho una hora. 0 si todo está en verde. Va por REST, que no
+# gasta la cuota de GraphQL, y pide dos lecturas seguidas sin nada pendiente, porque algún workflow
+# (OpenSpec, el empaquetado) aparece unos segundos más tarde.
 esperar_ci() {
-  local i estados
-  sleep 20
+  local i sha estados limpias=0
+  sleep 30
   for i in $(seq 1 120); do
-    estados=" $(gh pr checks "$1" -R "$REPO" --json bucket --jq '[.[].bucket]|join(" ")' 2>/dev/null) "
+    sha=$(gh api "repos/$REPO/pulls/$1" --jq .head.sha 2>/dev/null)
+    estados=" $(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" \
+      --jq '[.check_runs[]|if .status!="completed" then "pending" else .conclusion end]|join(" ")' 2>/dev/null) "
     case "$estados" in
-      "  " | *" pending "*) sleep 30 ;;  # aún sin comprobaciones, sin red o sin terminar
-      *" fail "* | *" cancel "*) return 1 ;;
-      *) return 0 ;;
+      "  " | *" pending "*) limpias=0 ;;  # aún sin comprobaciones, sin red o sin terminar
+      *" failure "* | *" cancelled "* | *" timed_out "* | *" action_required "* | *" startup_failure "*)
+        return 1 ;;
+      *) limpias=$((limpias + 1)); [ "$limpias" -ge 2 ] && return 0 ;;
     esac
+    sleep 30
+  done
+  return 1
+}
+
+# Fusiona por REST y borra la rama. Lo intenta tres veces, por si GitHub falla un momento.
+fusionar() {
+  local i rama
+  rama=$(gh api "repos/$REPO/pulls/$1" --jq .head.ref 2>/dev/null)
+  for i in 1 2 3; do
+    if gh api -X PUT "repos/$REPO/pulls/$1/merge" -f merge_method=merge >/dev/null 2>&1; then
+      gh api -X DELETE "repos/$REPO/git/refs/heads/$rama" >/dev/null 2>&1
+      return 0
+    fi
+    sleep 60
   done
   return 1
 }
@@ -118,7 +174,7 @@ while [ "$hechas" -lt "$MAX" ]; do
   vistas="$vistas $n"
   hechas=$((hechas + 1))
 
-  titulo=$(gh issue view "$n" -R "$REPO" --json title --jq .title)
+  titulo=$(gh api "repos/$REPO/issues/$n" --jq .title)
   case "$titulo" in
     *"[OPUS]"*) modelo=opus ;;
     *"[SONNET]"*) modelo=sonnet ;;
@@ -163,13 +219,14 @@ while [ "$hechas" -lt "$MAX" ]; do
   if ! esperar_ci "$pr"; then
     log "#$n: la CI ha fallado. Un intento para arreglarla."
     out2="$DIR/$n-ci-$(date +%Y%m%d-%H%M%S).json"
-    rama=$(gh pr view "$pr" -R "$REPO" --json headRefName --jq .headRefName)
+    rama=$(gh api "repos/$REPO/pulls/$pr" --jq .head.ref)
     sesion "$out2" "$modelo" "La CI del PR #$pr (incidencia #$n, rama $rama) ha fallado. Mira qué falla con \`gh pr checks $pr -R $REPO\` y \`gh run view --log-failed\`, arréglalo en esa rama y súbelo. Si no se puede arreglar sin una decisión, termina con PARA_PERSONA. Al terminar, última línea: RESULTADO: PR $pr."
     sin_limite "$out2" && { log "Se ha acabado el límite de uso. Paro el recorrido."; exit 2; }
     coste="$coste+$(campo "$out2" total_cost_usd)"
     if ! esperar_ci "$pr"; then
-      gh pr close "$pr" -R "$REPO" --delete-branch \
-        --comment "Recorrido automático: la CI sigue fallando tras un intento de arreglo. Se puede restaurar la rama desde este PR." >/dev/null
+      gh api "repos/$REPO/issues/$pr/comments" -f body="Recorrido automático: la CI sigue fallando tras un intento de arreglo. Se puede restaurar la rama desde este PR." >/dev/null
+      gh api -X PATCH "repos/$REPO/pulls/$pr" -f state=closed >/dev/null
+      gh api -X DELETE "repos/$REPO/git/refs/heads/$rama" >/dev/null 2>&1
       para_persona "$n" "la CI del PR #$pr falló dos veces; lo he cerrado y se puede restaurar la rama desde él."
       registrar "$n" "$modelo" "CI en rojo" "$pr" "$coste" "$out2"
       log "#$n: la CI sigue en rojo. PR cerrado; la dejo para ti."
@@ -178,15 +235,22 @@ while [ "$hechas" -lt "$MAX" ]; do
     fi
   fi
 
-  if gh pr merge "$pr" -R "$REPO" --merge --delete-branch >/dev/null 2>&1; then
+  if fusionar "$pr"; then
     git checkout -q main; volver_a_main
+    esperar_cuota
     bash scripts/estado.sh "$n" Done >/dev/null
+    resultado=fusionada
+    if printf '%s\n' "$texto" | grep -q 'PRUEBA_MANUAL'; then
+      gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=$LABEL_PRUEBA" >/dev/null
+      resultado="fusionada, prueba manual"
+    fi
     log "#$n: PR #$pr fusionado. Muevo a Ready lo que se haya desbloqueado."
     out3="$DIR/$n-desbloquear-$(date +%Y%m%d-%H%M%S).json"
+    esperar_cuota
     MAX_TURNS=40 sesion "$out3" sonnet "Se acaba de fusionar la #$n. Haz solo el paso 7 de CLAUDE.md: pasa a Ready con scripts/estado.sh las incidencias que esto desbloquee (las de Backlog cuyas dependencias estén ya todas cerradas). No toques código ni ramas. Última línea: RESULTADO: HECHO."
-    registrar "$n" "$modelo" "fusionada" "$pr" "$coste+$(campo "$out3" total_cost_usd)" "$out"
+    registrar "$n" "$modelo" "$resultado" "$pr" "$coste+$(campo "$out3" total_cost_usd)" "$out"
   else
-    para_persona "$n" "la CI pasó pero no he podido fusionar el PR #$pr (¿conflictos?)."
+    para_persona "$n" "la CI pasó pero no he podido fusionar el PR #$pr (¿conflictos o una comprobación obligatoria?)."
     registrar "$n" "$modelo" "sin fusionar" "$pr" "$coste" "$out"
     log "#$n: no he podido fusionar el PR #$pr. La dejo para ti."
     git checkout -q main; volver_a_main
