@@ -33,8 +33,22 @@
   padding: 0 var(--space-2);
 }
 
+/* El título de la pantalla es el set: un `h1` con el aspecto del texto de la cabecera. */
 .follow-set {
   display: grid;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.follow-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.follow > .follow-title {
+  padding: var(--space-4) var(--space-4) 0;
 }
 
 /* «Ganador: … · queda 1 set», bajo el set. */

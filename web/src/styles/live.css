@@ -344,7 +344,8 @@ main.live-main {
   font-size: var(--font-note);
   font-weight: 600;
   line-height: 1.2;
-  opacity: 0.55;
+  /* Sin opacidad: un tono tenue pero con el contraste mínimo sobre el color del equipo. */
+  color: var(--on-team-muted, currentColor);
 }
 
 .live-serve-pill .icon {
@@ -356,7 +357,6 @@ main.live-main {
   border-color: var(--on-team);
   background: var(--on-team);
   color: var(--on-team-inverse);
-  opacity: 1;
 }
 
 .live-serve:disabled .live-serve-pill {
@@ -525,7 +525,7 @@ main.live-main {
 }
 
 .theme-light .live-actions .button--destructive {
-  --tone-text: color-mix(in srgb, var(--status-live) 70%, #000000);
+  --tone-text: color-mix(in srgb, var(--status-live) 60%, #000000);
 }
 
 .live-actions :is(.live-redo, .button--destructive) {

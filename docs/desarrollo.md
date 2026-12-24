@@ -85,6 +85,10 @@ Y al terminar, `docker stop volleyscore-srh volleyscore-redis` y `docker network
 - En las capturas de página completa, quita antes el `position: sticky` de `.player` y `.preview-screen`: tapa parte del contenido.
 - Revisa que no se vean rutas ni nombres personales. Los diálogos de Windows muestran las carpetas del equipo: tápalas.
 
+## Accesibilidad de la web
+
+Para repetir la comprobación de contraste, nombres accesibles y encabezados: con `npm run dev` en marcha, `axe-core` (`npm i puppeteer-core@24 axe-core@4`, en una carpeta aparte) inyectado en Chrome con `axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'] } })`, en claro y en oscuro (`prefers-color-scheme` y `localStorage['volleyscore.live-theme']`), sobre la portada, `#/anotar`, un partido en directo, `#/patrocinadores`, `#/disputado` y `#/ver/<código>` (que existe y que no). No debe haber infracciones de `color-contrast`, `label-content-name-mismatch` ni `page-has-heading-one`.
+
 ## El programa de Windows
 
 Preparación, pruebas, ejecución, estructura, ejecutable y publicación de versiones: [`renderer/README.md`](../renderer/README.md).

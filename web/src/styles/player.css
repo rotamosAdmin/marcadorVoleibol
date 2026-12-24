@@ -44,7 +44,7 @@
   border: 0;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--accent) 15%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font: inherit;
   font-weight: 600;
   text-decoration: none;

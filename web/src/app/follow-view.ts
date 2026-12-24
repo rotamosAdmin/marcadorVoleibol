@@ -37,7 +37,9 @@ export function createFollowView(
   // En claro salvo que se haya elegido oscuro, como al anotar (D5).
   const themeToggle = createLiveThemeToggle(theme, signal);
   if (!code) {
-    root.append(message('El código no es válido. Tiene 6 letras y números, por ejemplo K7M4QX.'));
+    root.append(
+      message('Código no válido', 'El código no es válido. Tiene 6 letras y números, por ejemplo K7M4QX.'),
+    );
     return root;
   }
 
@@ -65,16 +67,21 @@ export function createFollowView(
       case 'missing':
         root.replaceChildren(
           message(
+            'Partido no encontrado',
             `No encontramos el partido ${code}. Revisa el código: puede que ya no esté disponible, porque los partidos se borran 30 días después de la última vez que se anotan o cuando quien los anota los elimina.`,
           ),
         );
         return;
       case 'loading':
-        root.replaceChildren(element('p', { className: 'follow-note', role: 'status' }, 'Cargando el partido…'));
+        root.replaceChildren(
+          element('h1', { className: 'follow-title' }, 'Seguir un partido'),
+          element('p', { className: 'follow-note', role: 'status' }, 'Cargando el partido…'),
+        );
         return;
       case 'waiting':
         root.replaceChildren(
           message(
+            'Partido sin cargar',
             state.connection === 'offline'
               ? 'No tienes conexión. El partido se cargará en cuanto vuelva la red.'
               : 'No se puede cargar el partido ahora. Se reintentará solo.',
@@ -113,7 +120,7 @@ export function createFollowView(
         ...(finished
           ? []
           : [
-              element('span', { className: 'follow-set' }, headline(summary), ...winnerNote(summary)),
+              element('h1', { className: 'follow-set' }, headline(summary), ...winnerNote(summary)),
               element('span', { className: 'follow-sets' }, 'Sets', setBoxes(summary.teams, summary.setsWon)),
             ]),
         themeToggle,
@@ -210,10 +217,11 @@ function closedSets(summary: LiveSummary): HTMLElement[] {
   ];
 }
 
-function message(text: string): HTMLElement {
+function message(title: string, text: string): HTMLElement {
   return element(
     'div',
     { className: 'live-message' },
+    element('h1', { className: 'follow-title' }, title),
     element('p', { role: 'alert' }, text),
     element('a', { className: 'button button--filled', href: HOME_HASH }, 'Volver al inicio'),
   );

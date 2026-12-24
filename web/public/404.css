@@ -9,7 +9,7 @@
   --bg-canvas: #f2f2f7;
   --bg-surface: #ffffff;
   --text-primary: #000000;
-  --text-secondary: rgba(60, 60, 67, 0.6);
+  --text-secondary: rgba(60, 60, 67, 0.75);
   --separator: rgba(60, 60, 67, 0.12);
   --accent: #2c6bc9;
   --accent-contrast: #ffffff;
@@ -37,7 +37,7 @@
     --text-primary: #ffffff;
     --text-secondary: rgba(235, 235, 245, 0.6);
     --separator: rgba(84, 84, 88, 0.35);
-    --accent: #4a8be0;
+    --accent: #3470d4;
     --shadow-card: none;
   }
 }
