@@ -136,7 +136,14 @@ def _use(desktop: DesktopWindow, package: Path, data: Path, copy: Path) -> None:
         desktop.window.evaluate_js(f"location.hash = {json.dumps(address)}; true")
 
     def saved(text: str) -> bool:
-        return any(text in path.read_text(encoding="utf-8") for path in data.rglob("*.json"))
+        for path in data.rglob("*.json"):
+            try:
+                if text in path.read_text(encoding="utf-8"):
+                    return True
+            except OSError:
+                # On Windows the app may be replacing the file at this very moment: ask again later.
+                continue
+        return False
 
     run(_IMPORT, base64.b64encode(package.read_bytes()).decode())
     projects = data / "projects"
