@@ -1,10 +1,10 @@
 """What `build.ps1` records when it packages the program: the date of the commit it was built from."""
 
 import json
-import sys
 from pathlib import Path
 
 from . import __version__
+from .install import bundled
 
 _FILE = "build-info.json"
 
@@ -19,9 +19,8 @@ def read_build_date(folder: Path) -> str | None:
 
 
 def build_date() -> str | None:
-    if not getattr(sys, "frozen", False):
-        return None
-    return read_build_date(Path(sys._MEIPASS))
+    folder = bundled(".")
+    return None if folder is None else read_build_date(folder)
 
 
 def app_info() -> dict:

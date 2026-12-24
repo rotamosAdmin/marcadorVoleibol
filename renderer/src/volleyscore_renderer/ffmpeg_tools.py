@@ -3,7 +3,6 @@
 import logging
 import os
 import subprocess
-import sys
 import tempfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -12,6 +11,7 @@ from threading import Event, Lock, Thread
 from typing import IO, Any
 
 from .errors import JobCancelled, RendererError, ToolTimeout
+from .install import program_folder
 
 _log = logging.getLogger(__name__)
 _CANCEL_POLL_SECONDS = 0.1
@@ -28,8 +28,8 @@ class FFmpegTools:
 
 def find_ffmpeg(program_dir: Path | None = None, search_path: str | None = None) -> FFmpegTools:
     """Looks next to the program and then in the PATH (D11), for both tools in the same folder."""
-    if program_dir is None and getattr(sys, "frozen", False):
-        program_dir = Path(sys.executable).parent
+    if program_dir is None:
+        program_dir = program_folder()
     if search_path is None:
         search_path = os.environ.get("PATH", "")
     for folder in _folders(program_dir, search_path):

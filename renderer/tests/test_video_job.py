@@ -12,7 +12,8 @@ from volleyscore_renderer import render_job
 from volleyscore_renderer.bridge import Bridge
 from volleyscore_renderer.errors import RendererError
 from volleyscore_renderer.storage import Storage
-from volleyscore_renderer.video_job import VideoJobs, output_name
+from volleyscore_renderer.video_job import VideoJobs
+from volleyscore_renderer.windows_files import output_name
 
 SIZE = "320x180"
 # Long enough to be cancelled while FFmpeg is working.

@@ -34,8 +34,8 @@ from .render_job import (
     space_warning,
 )
 from .size_limit import QUALITIES, Quality, SizeLimit, estimate_limit, parse_limit, smaller_short_sides
-from .storage import write_safely
 from .video_info import original_bytes
+from .windows_files import output_name, write_safely
 
 _log = logging.getLogger(__name__)
 _UNEXPECTED = "Se ha producido un error inesperado."
@@ -45,11 +45,8 @@ _VIDEO_CHANGED = "El vídeo ha cambiado desde que se puso en cola."
 _FOLDER_MISSING = "No se encuentra la carpeta de destino."
 _NO_SAVED_COPY = "No se ha podido recuperar la copia del proyecto."
 SAME_PROJECT = "Ya hay un vídeo de este proyecto en cola."
-_MAX_NAME = 100
 # The oldest ones are forgotten (C1).
 MAX_FINISHED = 20
-# Windows takes them as devices, even with an extension.
-_RESERVED = re.compile(r"(CON|PRN|AUX|NUL|(COM|LPT)[1-9¹²³]) *(\.|$)", re.IGNORECASE)
 DONE, FAILED, CANCELLED = "done", "failed", "cancelled"
 _ACTIVE = queue_file.ACTIVE
 _FINISHED = (DONE, FAILED, CANCELLED)
@@ -613,17 +610,3 @@ def _delete(path: Path) -> None:
         path.unlink(missing_ok=True)
     except OSError:
         _log.exception("Could not delete %s", path)
-
-
-def output_name(chosen: str | None, match: str) -> str:
-    """Without extension: the chosen name or, if it has nothing usable, that of the match (N3)."""
-    name = _file_name(chosen or "") or _file_name(match) or "partido"
-    return f"_{name}" if _RESERVED.match(name) else name
-
-
-def _file_name(text: str) -> str:
-    """Without what Windows does not accept in a file name."""
-    name = " ".join(re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", text).split()).rstrip(" .")
-    if name.lower().endswith(".mp4"):
-        name = name[: -len(".mp4")]
-    return name.strip(" .")[:_MAX_NAME].strip(" .")

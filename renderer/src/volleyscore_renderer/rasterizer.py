@@ -2,7 +2,6 @@
 
 import base64
 import re
-import sys
 import xml.etree.ElementTree as ET
 from functools import cache
 from math import ceil
@@ -11,6 +10,7 @@ from pathlib import Path
 import resvg_py
 
 from .errors import RendererError
+from .install import bundled
 
 _NAMESPACE = "http://www.w3.org/2000/svg"
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
@@ -115,9 +115,7 @@ def _resized(svg: str, width: int, height: int) -> str:
 
 @cache
 def _font_files() -> list[str]:
-    # PyInstaller unpacks the data files in `_MEIPASS`.
-    bundle = getattr(sys, "_MEIPASS", None)
-    root = Path(bundle) if bundle else Path(__file__).resolve().parents[3]
+    root = bundled(".") or Path(__file__).resolve().parents[3]
     files = [str(path) for path in sorted((root / "fonts").rglob("*.ttf"))]
     if not files:
         # resvg would leave out the texts without saying so.

@@ -8,14 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from volleyscore_renderer.storage import Storage, write_safely
+from volleyscore_renderer.storage import Storage
+from volleyscore_renderer.windows_files import write_safely
 
 ID = "3f2a-b_1"
 SRC = Path(__file__).resolve().parents[1] / "src"
 KILLED = """
 import os, sys, time
 from pathlib import Path
-from volleyscore_renderer.storage import write_safely
+from volleyscore_renderer.windows_files import write_safely
 
 def stop(descriptor):
     print("writing", flush=True)

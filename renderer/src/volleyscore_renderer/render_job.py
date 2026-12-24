@@ -28,9 +28,10 @@ from .size_limit import (
     resized,
 )
 from .video_info import VideoInfo, original_bytes
+from .windows_files import retry_on_permission
 
 _log = logging.getLogger(__name__)
-_RETRIES = 10
+_ATTEMPTS = 11
 _RETRY_SECONDS = 0.2
 # What `VideoJobs` deletes when it opens: if they are still there, the program ended without removing them.
 TEMPORARY_PREFIX = "volleyscore-"
@@ -335,7 +336,7 @@ def _publish(partial: Path, output: Path) -> Path:
             continue
         try:
             # On Windows it fails if it exists.
-            _retry(lambda path=path: partial.rename(path))
+            retry_on_permission(lambda path=path: partial.rename(path), _ATTEMPTS, _RETRY_SECONDS)
         except FileExistsError:
             # It has just been created.
             continue
@@ -346,17 +347,6 @@ def _publish(partial: Path, output: Path) -> Path:
 
 def _remove(path: Path) -> None:
     try:
-        _retry(lambda: path.unlink(missing_ok=True))
+        retry_on_permission(lambda: path.unlink(missing_ok=True), _ATTEMPTS, _RETRY_SECONDS)
     except OSError:
         _log.exception("Could not remove %s", path)
-
-
-def _retry(action: Callable[[], object]) -> None:
-    """Antivirus programs open new files for a moment."""
-    for _ in range(_RETRIES):
-        try:
-            action()
-            return
-        except PermissionError:
-            time.sleep(_RETRY_SECONDS)
-    action()

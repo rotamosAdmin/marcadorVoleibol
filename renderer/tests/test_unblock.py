@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from volleyscore_renderer import app, unblock
+from volleyscore_renderer import app, install, unblock
 
 MARK = b"[ZoneTransfer]\r\nZoneId=3\r\n"
 
@@ -75,10 +75,10 @@ def test_no_folder_means_nothing_to_do():
 
 
 def test_only_the_packaged_program_has_a_folder(monkeypatch):
-    assert unblock.program_folder() is None
+    assert install.program_folder() is None
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(Path("C:/Programas/VolleyScore/VolleyScore.exe")))
-    assert unblock.program_folder() == Path("C:/Programas/VolleyScore")
+    assert install.program_folder() == Path("C:/Programas/VolleyScore")
 
 
 def test_main_unblocks_before_opening_the_window(monkeypatch):
