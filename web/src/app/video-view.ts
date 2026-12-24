@@ -5,7 +5,9 @@ import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
 import { coverOverProblem, presentationWarnings, shownScreens } from '../domain/presentation';
-import { closingMs, tickerLimitWarning } from '../domain/sponsor-pieces';
+import { activeDesign } from '../domain/designs';
+import type { TextMeasurer } from '../domain/scoreboard-svg';
+import { closingMs, pieceSizeProblems, tickerLimitWarning } from '../domain/sponsor-pieces';
 import { readSizeLimit, sizeToText, SIZE_UNITS, type SizeUnit } from '../domain/size-limit';
 import { hasTimeProblem, timelineProblems } from '../domain/timeline';
 import { formatTime } from '../domain/video-time';
@@ -19,6 +21,7 @@ import {
 } from '../services/desktop';
 import type { ProjectStore } from '../services/project-store';
 import { createPackage } from '../services/save-copy';
+import { loadTextMeasurer } from '../services/text-measurer';
 import { describeProgress } from '../services/video-progress';
 import {
   describeQueued,
@@ -286,15 +289,29 @@ function createGenerator(
 
   const targetFolder = () => videos.get(project.id).folder ?? check?.folder ?? null;
 
+  /** Para medir las barras de patrocinio; `null` hasta que se cargan las tipografías. */
+  let measure: TextMeasurer | null = null;
+
+  /** Las piezas de patrocinio demasiado grandes para dibujarlas (D3 de `coherencia-del-contrato`). */
+  const pieceProblems = (): string[] => {
+    const current = store.state.project ?? project;
+    return measure
+      ? pieceSizeProblems(current, activeDesign(current), measure).map(
+          ({ message }) => `${message}. Corrígelo en «Patrocinadores».`,
+        )
+      : [];
+  };
+
   /** Lo que impide generar el vídeo. */
   const whatIsMissing = (): string[] => {
-    if (!videos.get(project.id).video) return [...problems, 'Falta elegir el vídeo del partido.'];
-    if (check && !check.found) return [...problems, 'Falta volver a elegir el vídeo del partido.'];
-    if (check?.errors.length) return [...problems, 'El vídeo elegido no se puede usar.'];
+    const all = [...problems, ...pieceProblems()];
+    if (!videos.get(project.id).video) return [...all, 'Falta elegir el vídeo del partido.'];
+    if (check && !check.found) return [...all, 'Falta volver a elegir el vídeo del partido.'];
+    if (check?.errors.length) return [...all, 'El vídeo elegido no se puede usar.'];
     const cover = check?.durationMs == null ? null : coverOverProblem(store.state.project ?? project, check.durationMs);
-    if (cover) return [...problems, cover];
-    if (limitProblem()) return [...problems, 'Falta corregir el peso máximo.'];
-    return problems;
+    if (cover) return [...all, cover];
+    if (limitProblem()) return [...all, 'Falta corregir el peso máximo.'];
+    return all;
   };
 
   const describeCheck = (): string => {
@@ -514,6 +531,13 @@ function createGenerator(
     attempt('No se ha podido abrir la carpeta.', async () => {
       if (finishedJob) await desktop.openVideoFolder(finishedJob.id);
     }),
+  );
+  loadTextMeasurer().then(
+    (loadedMeasure) => {
+      measure = loadedMeasure;
+      if (!signal.aborted) render();
+    },
+    (reason: unknown) => console.error('No se ha podido cargar el medidor de textos', reason),
   );
   void checkVideo();
   signal.addEventListener(

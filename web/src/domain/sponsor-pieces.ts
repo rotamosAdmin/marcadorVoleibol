@@ -12,9 +12,13 @@ import type {
   TickerPiece,
   TickerSpeed,
 } from './project';
+import type { TextMeasurer } from './scoreboard-svg';
 import type { Sponsor } from './sponsor';
+import { drawTickerStrip, sponsorPieceSize } from './sponsor-svg';
 
 export const MAX_SPONSOR_PIECES = 8;
+/** Lo más grande que puede ser una pieza a cada lado, en unidades de diseño; el renderer no dibuja más. */
+export const MAX_PIECE_SIDE = 100_000;
 export const CLOSING_TITLE_MAX = 80;
 const DEFAULT_CLOSING_TITLE = 'Gracias a nuestros patrocinadores';
 
@@ -144,6 +148,32 @@ export function sponsorPiecesProblem(
     }
   }
   return null;
+}
+
+/**
+ * Las piezas que no caben en lo que el renderer puede dibujar, con qué quitar: la barra y el logo fijo
+ * crecen con cada patrocinador y su lema. Impiden generar el vídeo. `pieceId` es la pieza.
+ */
+export function pieceSizeProblems(
+  project: Pick<Project, 'sponsors' | 'sponsorPieces'>,
+  design: Parameters<typeof drawTickerStrip>[2],
+  measure: TextMeasurer,
+): { readonly pieceId: string; readonly message: string }[] {
+  return (project.sponsorPieces ?? []).flatMap((piece) => {
+    const own = pieceSponsors(project, piece);
+    if (own.length === 0) return [];
+    if (piece.kind === 'ticker') {
+      const { width } = drawTickerStrip(piece, own, design, measure);
+      return width > MAX_PIECE_SIDE
+        ? [{ pieceId: piece.id, message: 'Demasiados patrocinadores en la barra: quita alguno o sus lemas' }]
+        : [];
+    }
+    if (piece.kind !== 'fixed') return [];
+    const { width, height } = sponsorPieceSize(piece, own);
+    return Math.max(width, height) > MAX_PIECE_SIDE
+      ? [{ pieceId: piece.id, message: 'Demasiados patrocinadores en el logo fijo: quita alguno' }]
+      : [];
+  });
 }
 
 /** Los que muestra una pieza, en el orden del proyecto. */

@@ -47,6 +47,7 @@ import {
   sponsorPiecesProblem,
 } from '../domain/sponsor-pieces';
 import {
+  MAX_NAME_LENGTH,
   MAX_PLAYER_NUMBER,
   MAX_SCREEN_MS,
   MIN_SCREEN_MS,
@@ -110,9 +111,12 @@ export function parseScoreboardFile(value: unknown, activeDesignId: string): Sco
 
 type LogoFile = NonNullable<TeamFile['logo']>;
 
+/** Los nombres no pasan de `MAX_NAME_LENGTH`. */
+const shortText = string((value) => value.length <= MAX_NAME_LENGTH);
+
 const player = object<Player>({
   number: integer(0, MAX_PLAYER_NUMBER),
-  name: text,
+  name: shortText,
   libero: flag,
   captain: optional(flag, false),
 });
@@ -235,9 +239,9 @@ const coverScreen = withoutMissing(
 
 const teamFile = (team: TeamId) =>
   object<TeamFile>({
-    name: text,
-    abbreviation: text,
-    shortName: text,
+    name: shortText,
+    abbreviation: shortText,
+    shortName: shortText,
     colors: object<TeamFile['colors']>({ primary: color, secondary: color, text: color }),
     logo: nullable(
       object<LogoFile>({

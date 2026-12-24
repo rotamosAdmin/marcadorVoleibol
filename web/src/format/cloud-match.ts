@@ -2,6 +2,7 @@
 // con el paquete. La usan la API, el cliente de la nube y la importación (`AUD-API-010`).
 import { defaultSetRules, withPlayAllSets } from '../domain/create-project';
 import type { CloudMatch } from '../domain/live-cloud';
+import { MAX_NAME_LENGTH } from '../domain/presentation';
 import { PAUSE_LIMITS, type LivePauses, type LiveTeam } from '../domain/live-match';
 import type { BestOf, MatchEvent, MatchRules, SetRules } from '../domain/project';
 import { MAX_TIMEOUTS, ruleCount } from '../domain/volleyball-rules';
@@ -121,9 +122,6 @@ export const event = variant<MatchEvent>('type', {
 
 // --- Partido en directo ---
 
-/** Más de lo que cabe en un marcador; evita guardar textos enormes en la nube. */
-const MAX_LIVE_NAME_LENGTH = 100;
-
 const cloudMatch = object<
   Omit<CloudMatch, 'rules' | 'pauses'> & {
     readonly rules: MatchRules | undefined;
@@ -134,7 +132,7 @@ const cloudMatch = object<
   updatedAt: timestamp,
   teams: perTeam(
     object<LiveTeam>({
-      name: string((value) => value.trim() !== '' && value.length <= MAX_LIVE_NAME_LENGTH),
+      name: string((value) => value.trim() !== '' && value.length <= MAX_NAME_LENGTH),
       color,
     }),
   ),

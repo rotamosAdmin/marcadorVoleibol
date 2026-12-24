@@ -229,6 +229,10 @@ Un patrocinador solo sale si hay una pieza que lo muestre. En **Patrocinadores**
 
 Bajo la vista previa aparece «Se solapa con el marcador». Arrastra la pieza en la vista previa a otro sitio, o cambia su **Posición**. Si no lo cambias, el vídeo se genera igual y la pieza se ve encima.
 
+## «Demasiados patrocinadores en la barra» (o «en el logo fijo»)
+
+La barra de desplazamiento, con todos sus patrocinadores y sus lemas, o el logo fijo, con todos sus logos, es más ancha de lo que el programa de Windows puede dibujar (100 000 unidades de lado). El aviso sale bajo la vista previa de **Patrocinadores** y, mientras siga, **Generar vídeo** no se activa: en **Vídeo** aparece entre lo que falta. Quita patrocinadores de esa pieza o, en la barra, desactiva **Mostrar los lemas**.
+
 ## No me deja añadir una pieza
 
 Como mucho hay 8 piezas y solo una **Pantalla final**. Quita alguna para poder añadir otra.
