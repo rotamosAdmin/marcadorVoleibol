@@ -5,6 +5,8 @@ import { formatTime } from './video-time';
 /** Por equipo. */
 export const MAX_PLAYERS = 14;
 export const MAX_PLAYER_NUMBER = 99;
+/** Nombres de equipos y de jugadoras y jugadores: lo mismo que en directo, y más de lo que cabe en un marcador. */
+export const MAX_NAME_LENGTH = 100;
 export const MIN_SCREEN_MS: Milliseconds = 3000;
 export const MAX_SCREEN_MS: Milliseconds = 30_000;
 

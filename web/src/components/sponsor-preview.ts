@@ -18,6 +18,7 @@ import {
   appearanceAt,
   closingMs,
   layeredPieces,
+  pieceSizeProblems,
   PIECE_LABELS,
   pieceSponsors,
   sponsorAppearances,
@@ -412,7 +413,11 @@ export function createSponsorPreview(store: ProjectStore, signal: AbortSignal, p
   function showWarnings(current: Project, recording: Milliseconds) {
     let notes: string[] = [];
     try {
-      notes = sponsorWarnings(current, recording, videoSize(), loaded!.measure).map(({ pieceId, message }) => {
+      const { measure } = loaded!;
+      notes = [
+        ...pieceSizeProblems(current, activeDesign(current), measure),
+        ...sponsorWarnings(current, recording, videoSize(), measure),
+      ].map(({ pieceId, message }) => {
         const piece = current.sponsorPieces?.find(({ id }) => id === pieceId);
         return `${piece ? `«${PIECE_LABELS[piece.kind]}»: ` : ''}${message}.`;
       });

@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { materializeCover } from './cover';
 import { createProject } from './create-project';
+import { activeDesign } from './designs';
 import type { MatchEvent, Project, SponsorPiece, SponsorPieceKind, TeamId } from './project';
 import {
   appearanceAt,
   closingMs,
   createSponsorPiece,
   layeredPieces,
+  MAX_PIECE_SIDE,
   MAX_SPONSOR_PIECES,
+  pieceSizeProblems,
   pieceSponsors,
   sponsorAppearances,
   sponsorPiecesProblem,
   tickerLimitWarning,
   tickerOffset,
 } from './sponsor-pieces';
+import type { Sponsor } from './sponsor';
 import { sampleSponsor } from './sponsor.testing';
 
 const time = (text: string) => {
@@ -329,5 +333,63 @@ describe('tickerLimitWarning', () => {
     expect(tickerLimitWarning(projectWith([{ ...ticker, sponsorIds: [] }]))).toBeNull();
     expect(tickerLimitWarning(projectWith([createSponsorPiece('fixed', ['a'])]))).toBeNull();
     expect(tickerLimitWarning(createProject({ name: 'Final' }))).toBeNull();
+  });
+});
+
+describe('pieceSizeProblems', () => {
+  /** Cada carácter mide medio cuerpo. */
+  const measure = (text: string) => text.length / 2;
+  const many = (count: number, slogan = '') =>
+    Array.from({ length: count }, (_, index) => sampleSponsor(`marca-${index}`, { slogan }));
+  const problems = (sponsors: readonly Sponsor[], piece: SponsorPiece) => {
+    const project = { ...createProject({ name: 'Final' }), sponsors, sponsorPieces: [piece] };
+    return pieceSizeProblems(project, activeDesign(project), measure);
+  };
+  const idsOf = (sponsors: readonly Sponsor[]) => sponsors.map(({ id }) => id);
+
+  it('la barra con decenas de lemas largos pasa del ancho máximo y lo dice', () => {
+    const sponsors = many(80, 'x'.repeat(80));
+    const ticker = createSponsorPiece('ticker', idsOf(sponsors), 'barra');
+    expect(problems(sponsors, ticker)).toEqual([
+      { pieceId: 'barra', message: 'Demasiados patrocinadores en la barra: quita alguno o sus lemas' },
+    ]);
+  });
+
+  it('la barra sin lemas cabe con los mismos patrocinadores', () => {
+    const sponsors = many(80, 'x'.repeat(80));
+    const ticker = { ...createSponsorPiece('ticker', idsOf(sponsors)), showSlogans: false };
+    expect(problems(sponsors, ticker)).toEqual([]);
+  });
+
+  it('una barra normal cabe', () => {
+    const sponsors = many(3, 'Con sabor');
+    expect(problems(sponsors, createSponsorPiece('ticker', idsOf(sponsors)))).toEqual([]);
+  });
+
+  it('el logo fijo con demasiados logos en fila pasa del ancho máximo', () => {
+    const sponsors = many(200);
+    const fixed = { ...createSponsorPiece('fixed', idsOf(sponsors), 'logo'), size: 400 };
+    expect(problems(sponsors, fixed)).toEqual([
+      { pieceId: 'logo', message: 'Demasiados patrocinadores en el logo fijo: quita alguno' },
+    ]);
+  });
+
+  it('el logo fijo en columna pasa del alto máximo', () => {
+    const sponsors = many(300);
+    const fixed = { ...createSponsorPiece('fixed', idsOf(sponsors), 'logo'), arrangement: 'column', size: 400 } as const;
+    expect(problems(sponsors, fixed)).toHaveLength(1);
+  });
+
+  it('el logo fijo con unos pocos cabe', () => {
+    const sponsors = many(5);
+    expect(problems(sponsors, createSponsorPiece('fixed', idsOf(sponsors)))).toEqual([]);
+  });
+
+  it('la medida que se mira es la que acepta el renderer', () => {
+    expect(MAX_PIECE_SIDE).toBe(100_000);
+  });
+
+  it('una pieza sin patrocinadores no avisa', () => {
+    expect(problems(many(3), createSponsorPiece('ticker', []))).toEqual([]);
   });
 });

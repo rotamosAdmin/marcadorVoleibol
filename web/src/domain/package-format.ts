@@ -18,7 +18,7 @@ import type { Sponsor } from './sponsor';
 export const SCHEMA_VERSION = 7;
 
 /** Desde qué versión existe cada cosa que puede usar un proyecto (P5). */
-const VERSION_OF = {
+export const VERSION_OF = {
   /** Todo lo anterior al amistoso. */
   base: 3,
   /** Amistoso y fin del partido (D6 de `partido-amistoso`). */

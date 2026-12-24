@@ -9,7 +9,7 @@ import {
   segmented,
 } from '../components/field';
 import { logoPalette } from '../domain/logo-palette';
-import { MAX_PLAYER_NUMBER, MAX_PLAYERS, playerProblems } from '../domain/presentation';
+import { MAX_NAME_LENGTH, MAX_PLAYER_NUMBER, MAX_PLAYERS, playerProblems } from '../domain/presentation';
 import type { Player, Team, TeamColors, TeamId } from '../domain/project';
 import {
   colorsLookAlike,
@@ -87,7 +87,7 @@ function teamForm(store: ProjectStore, id: TeamId, signal: AbortSignal): TeamFor
     });
 
   const requiredText = (key: 'name' | 'abbreviation', error: string) => {
-    const input = element('input', { value: team[key], autocomplete: 'off' });
+    const input = element('input', { value: team[key], autocomplete: 'off', maxLength: MAX_NAME_LENGTH });
     const message = errorMessage(`team-${id}-${key}-error`, input);
     input.addEventListener('input', () => {
       const value = input.value.trim();
@@ -325,6 +325,7 @@ function playerControls(
         const name = element('input', {
           value: row.name,
           autocomplete: 'off',
+          maxLength: MAX_NAME_LENGTH,
           ariaLabel: `Nombre, fila ${index + 1}`,
           placeholder: 'Nombre',
         });

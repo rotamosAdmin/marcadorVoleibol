@@ -547,11 +547,11 @@ Dos columnas, una por equipo (una bajo otra en una ventana estrecha), con los gr
 
 | Campo | Notas |
 |---|---|
-| **Nombre** y **Abreviatura** | Obligatorios. Sus campos miden lo mismo y empiezan y terminan en el mismo punto |
+| **Nombre** y **Abreviatura** | Obligatorios, de hasta 100 caracteres. Sus campos miden lo mismo y empiezan y terminan en el mismo punto |
 | **Nombre corto para marcador (opc.)** | Opcional, de 3 caracteres como máximo. Su campo, estrecho, va en la misma línea que la etiqueta. Un nombre corto guardado con más de 3 caracteres se conserva y se muestra entero en el marcador hasta que se edite; al editarlo ya no se puede alargar |
 | **Escudo** | PNG, JPEG, WebP o SVG, hasta 10 MB. Sin escudo se muestra el selector de archivos. Con escudo desaparece el selector y quedan la vista previa y, debajo, **Quitar escudo** (en rojo) y **Cambiar escudo** (con el icono de una foto), del mismo tamaño; **Tomar colores del escudo** va encima y solo aparece si se han cambiado los colores precargados. Quitar el escudo no cambia los colores |
 | **Colores** | Principal, secundario y texto. Con escudo, debajo, **Sugerencias**: hasta seis colores del escudo, de más a menos representativos, y a cuál se aplican (**Principal**, **Secundario** o **Texto**; principal si no se elige otro). Un toque, o las flechas, aplica el color; cada muestra se anuncia con su código |
-| **Alineación** | En su recuadro blanco desde el principio, aunque aún no haya nadie, con **Añadir a la alineación** dentro. Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |
+| **Alineación** | En su recuadro blanco desde el principio, aunque aún no haya nadie, con **Añadir a la alineación** dentro. Hasta 14 personas: dorsal (0–99, sin repetir en el equipo), nombre (opcional, hasta 100 caracteres), **Capitán/a** (una por equipo) y **Líbero**, como interruptores. Se ordena con ↑ ↓ y se borra con **Quitar** |
 
 Mientras la alineación no sea válida se explica el motivo y se conserva la última válida.
 
@@ -930,6 +930,7 @@ Arriba, las piezas sobre un fotograma del vídeo del proyecto (o sobre un fondo 
 | Barra de desplazamiento | En la vista previa se mueve con la misma fórmula que en el vídeo, a la misma velocidad respecto al ancho. Con «reducir movimiento» activado en el sistema, se queda quieta |
 | Arrastrar | **Logo fijo**, **Carrusel** y **Cortinilla** se mueven arrastrándolos, con ratón o con el dedo, o con las flechas (0,5 % en 0,5 %; 5 % con `Mayús`); `Esc` cancela un arrastre. **Pausas** va siempre en el centro, y la barra en un borde |
 | Avisos de solape | Bajo la vista previa, uno por cada pieza que, a la vez en el tiempo y en el sitio, tapa al marcador («Se solapa con el marcador») o a otra pieza («Se solapa con «Barra de desplazamiento»»; la que queda encima es la que avisa). Es solo un aviso: se puede generar el vídeo igualmente |
+| Aviso de pieza demasiado ancha | En la misma lista, con el nombre de la pieza: «Demasiados patrocinadores en la barra: quita alguno o sus lemas» (o «…en el logo fijo: quita alguno») si la barra o el logo fijo, con todos sus patrocinadores, pasan de las 100 000 unidades de lado que puede dibujar el renderer. Este aviso sí impide generar el vídeo: en **Vídeo** aparece entre lo que falta, con «Corrígelo en «Patrocinadores»» |
 
 Mientras la portada va encima del vídeo no se ve ninguna pieza, y la vista previa lo dice.
 
@@ -1002,7 +1003,7 @@ Si el peso máximo es mayor del que necesita la calidad Alta, se dice que sobra 
 
 #### Qué impide generar
 
-No haber elegido vídeo, que no esté o no se pueda leer, eventos sin tiempo, con tiempo negativo o desordenados, que todos los cambios sean posteriores al final del vídeo, que el marcador solo aparezca mientras la portada está encima, que la portada encima del vídeo pase del final de la grabación («La portada encima del vídeo termina en 25:08.000, después del final de la grabación (25:00.000): adelanta su inicio o acórtala.»), o un peso máximo que no es un número («El peso máximo tiene que ser un número…») o que no da ni para el audio («como mínimo, 1,8 MB»); en esos casos encima del botón dice «Falta corregir el peso máximo» y el campo se marca en rojo. **Ver esos eventos en la cronología** lleva a ellos ya filtrados.
+No haber elegido vídeo, una barra de desplazamiento o un logo fijo con tantos patrocinadores que no se puede dibujar (§[4.8](#48-patrocinadores)), que no esté o no se pueda leer, eventos sin tiempo, con tiempo negativo o desordenados, que todos los cambios sean posteriores al final del vídeo, que el marcador solo aparezca mientras la portada está encima, que la portada encima del vídeo pase del final de la grabación («La portada encima del vídeo termina en 25:08.000, después del final de la grabación (25:00.000): adelanta su inicio o acórtala.»), o un peso máximo que no es un número («El peso máximo tiene que ser un número…») o que no da ni para el audio («como mínimo, 1,8 MB»); en esos casos encima del botón dice «Falta corregir el peso máximo» y el campo se marca en rojo. **Ver esos eventos en la cronología** lleva a ellos ya filtrados.
 
 | Eventos sin tiempo o desordenados | Partido recién importado | Vídeo no encontrado |
 |---|---|---|

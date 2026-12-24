@@ -329,6 +329,10 @@ describe('readPackage', () => {
     ['teams.A.players', [{ number: 100, name: '', libero: false }]],
     ['teams.A.players', [{ number: 1.5, name: '', libero: false }]],
     ['teams.B.players', [{ number: 1, name: 'Ane' }]],
+    ['teams.A.name', 'a'.repeat(101)],
+    ['teams.A.abbreviation', 'a'.repeat(101)],
+    ['teams.B.shortName', 'a'.repeat(5000)],
+    ['teams.A.players', [{ number: 1, name: 'a'.repeat(101), libero: false }]],
     ['presentation', undefined],
     ['presentation.cover.durationMs', 2999],
     ['presentation.lineup.durationMs', 30_001],
@@ -336,6 +340,13 @@ describe('readPackage', () => {
   ])('project.json con %s = %j', async (path, value) => {
     const error = await errorOf(await packSetting('project.json', path, value));
     expect(error).toContain(`project.json → ${path.split('.')[0]}`);
+  });
+
+  it('nombres de 100 caracteres: se aceptan', async () => {
+    const long = 'a'.repeat(100);
+    const file = await packSetting('project.json', 'teams.A.name', long);
+    const result = await readPackage(file);
+    expect(result.ok && result.project.teams.A.name).toBe(long);
   });
 
   it.each<[string, unknown]>([
