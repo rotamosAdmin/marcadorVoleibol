@@ -19,6 +19,9 @@ import './styles/sponsors.css';
 import { startApp } from './app/app';
 import { choiceDialog } from './components/choice-dialog';
 import { confirmDialog } from './components/confirm-dialog';
+import { createUpdateNotice } from './components/update-notice';
+import { parseHash } from './routes/routes';
+import { registerAppUpdate, shouldRegisterServiceWorker } from './services/app-update';
 import { createCloseGuard } from './services/close-guard';
 import { connectDesktop } from './services/desktop';
 import { ProjectStore } from './services/project-store';
@@ -75,6 +78,34 @@ async function start(): Promise<void> {
   const root = document.querySelector<HTMLDivElement>('#app');
   const liveTheme = browserLiveTheme;
   if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, sponsors, live, liveTheme });
+
+  const supported = 'serviceWorker' in navigator;
+  if (shouldRegisterServiceWorker({ desktop: desktop !== null, production: import.meta.env.PROD, supported })) {
+    startOffline();
+  }
+}
+
+/** Abrir sin conexión y avisar de una versión nueva, sin interrumpir a quien anota (`web-sin-conexion`). */
+function startOffline(): void {
+  const notice = createUpdateNotice();
+  document.body.append(notice.element);
+  const follow = () => notice.follow(parseHash(location.hash));
+  follow();
+  window.addEventListener('hashchange', follow);
+  const url = new URL('sw.js', document.baseURI).href;
+  void registerAppUpdate(
+    navigator.serviceWorker,
+    url,
+    (update) => notice.offer(() => update.apply()),
+    () => location.reload(),
+  )
+    .then((update) => {
+      // Al volver a la pestaña, por si se ha publicado algo mientras tanto.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') update.check();
+      });
+    })
+    .catch(() => undefined);
 }
 
 void start();

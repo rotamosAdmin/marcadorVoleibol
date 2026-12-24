@@ -1287,3 +1287,35 @@ input.color-picker__hex {
   font-variant-numeric: tabular-nums;
   text-transform: uppercase;
 }
+
+/* ── Aviso de versión nueva ──────────────────────────────────────────────────────────────────── */
+
+/* Flota sobre la barra de estado, abajo y centrado. Ver D3 de `web-sin-conexion`. */
+.update-notice {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + var(--space-3) + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  transform: translateX(-50%);
+  border: var(--hairline) solid var(--separator);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.update-notice[hidden] {
+  display: none;
+}
+
+.update-notice .button {
+  border-radius: var(--radius-pill);
+}

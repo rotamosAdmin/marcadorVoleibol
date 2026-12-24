@@ -42,6 +42,12 @@ Si el partido se anotó desde un móvil con **Anotar un partido en directo** en 
 - El proyecto ya no depende de la nube: lo que corrijas en el programa no lo ve quien sigue el partido, y lo que se anote después en el móvil no llega al proyecto. Para traerlo, importa de nuevo: si ya habías importado lo mismo, se pregunta si **Reemplazar** (se pierde lo cambiado en el programa) o **Guardar como copia**.
 - Los partidos se borran de la nube 30 días después de su último cambio, o al pulsar **Eliminar** en **Partidos anteriores**. Para conservar uno, [guárdalo en un archivo](#guardar-un-partido-anotado-en-un-archivo).
 
+### Anotar sin cobertura
+
+En el pabellón puede no haber red. Abre la web con conexión antes del partido (por ejemplo, al crear el partido en casa o en la entrada): desde entonces ese navegador la abre aunque no haya cobertura. Si el móvil cierra la pestaña, vuelve a abrir `marcador.rotamos.es` y, en **Anotar un partido en directo**, pulsa **Continuar** en **Partidos anteriores**. Lo anotado se envía solo al volver la red.
+
+Si al abrir la web sale «Hay una versión nueva», pulsa **Actualizar** cuando te venga bien; mientras anotas no aparece.
+
 ### Anotar con todos los sets
 
 En un torneo en el que se juegan los tres sets (o los cinco) aunque un equipo ya haya ganado los necesarios, activa **Jugar todos los sets** al crear el partido en **Anotar un partido en directo** (bajo «Se juega», solo al mejor de 3 o de 5) o después, en los ajustes (la ruedecita). Al ganar el set que le da el partido a un equipo, la pregunta dice «… gana el set 25-20 y el partido.»; tras cerrarlo hay descanso, sigue el set siguiente y bajo el título ves «Ganador: … · queda 1 set». El partido termina al cerrar el último set. Quien lo sigue ve lo mismo. Una vez que un equipo tiene los sets necesarios, la opción ya no se puede quitar.
