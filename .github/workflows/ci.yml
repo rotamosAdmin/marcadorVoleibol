@@ -1,22 +1,53 @@
 name: CI
 
-# Un cambio que solo toca documentación, los scripts del tablero (`scripts/`, que ninguna prueba usa)
-# o `.gitignore` no compila ni prueba el programa. OpenSpec se valida aparte, en openspec.yml.
+# En un PR que solo toca documentación, los scripts del tablero (`scripts/`, que ninguna prueba usa)
+# o `.gitignore`, no compila ni prueba el programa. OpenSpec se valida aparte, en openspec.yml.
+# El flujo se ejecuta siempre, sin `paths-ignore`, para que `ok` (la comprobación obligatoria de
+# `main`) no se quede pendiente; es el trabajo `changes` el que decide si hace falta probar (D1 de
+# `ci-y-publicacion`). En `main` se prueba siempre: `release.yml` solo empaqueta un commit cuya CI
+# haya pasado.
 on:
   pull_request:
-    paths-ignore: [openspec/**, docs/**, "**/*.md", scripts/**, .gitignore]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # En `main` no se cancela: cada commit fusionado necesita su CI para poder publicarse.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Qué cambia
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.code.outputs.code }}
+    steps:
+      - id: code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename')
+          echo "$files"
+          code=$(echo "$files" | grep -vE '^(openspec/|docs/|scripts/)|\.md$|^\.gitignore$' | head -n1 || true)
+          if [ -n "$code" ]; then echo "code=true"; else echo "code=false"; fi >> "$GITHUB_OUTPUT"
+
   web:
     name: Web (tipos, lint, pruebas y build)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -51,7 +82,10 @@ jobs:
 
   renderer:
     name: Renderer (ruff y pruebas con FFmpeg)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: renderer
@@ -70,3 +104,20 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: ruff check
       - run: pytest -v
+
+  # La comprobación obligatoria de `main`: falla si alguno de los demás falló o se canceló, y pasa si
+  # pasaron o se omitieron porque el PR no toca el programa.
+  ok:
+    name: ok
+    needs: [changes, web, renderer]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Resultados: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success | skipped) ;; *) exit 1 ;; esac
+          done

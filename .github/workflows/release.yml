@@ -1,7 +1,8 @@
 name: Ejecutable de Windows
 
 # En un PR que toque el programa, comprueba que se puede empaquetar. Con una etiqueta `v*`, además
-# deja una GitHub Release en borrador, para revisarla antes de publicarla.
+# deja una GitHub Release en borrador, para revisarla antes de publicarla, pero solo si el commit de la
+# etiqueta está en `main` y su CI ha pasado (D2 de `ci-y-publicacion`).
 on:
   pull_request:
     paths: [web/**, renderer/**, fonts/**, fixtures/match.zip, .github/workflows/release.yml]
@@ -10,12 +11,33 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
     name: Empaquetar y probar
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
+      - name: Comprobar que el commit está en main y su CI ha pasado
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # `identical` o `behind`: el commit es `main` o uno de sus antecesores.
+          status=$(gh api "repos/$GH_REPO/compare/main...$GITHUB_SHA" --jq .status)
+          if [ "$status" != identical ] && [ "$status" != behind ]; then
+            echo "::error::El commit $GITHUB_SHA de la etiqueta $GITHUB_REF_NAME no está en main ($status)"
+            exit 1
+          fi
+          runs=$(gh run list --commit "$GITHUB_SHA" --workflow ci.yml --status success --json databaseId --jq length)
+          if [ "${runs:-0}" -lt 1 ]; then
+            echo "::error::La CI no ha pasado en el commit $GITHUB_SHA. Espera a que termine en verde en main y vuelve a crear la etiqueta"
+            exit 1
+          fi
+          echo "En main y con la CI en verde ($runs ejecuciones)"
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
@@ -50,6 +72,7 @@ jobs:
     needs: build
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
