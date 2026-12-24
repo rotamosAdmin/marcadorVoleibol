@@ -6,11 +6,11 @@ Tres grupos, tres incidencias y tres PR independientes.
 
 Incidencia: #368. Hallazgos: `AUD-QA-002`, `AUD-QA-007`, `AUD-QA-008`.
 
-- [ ] 1.1 `push` a `main` en `ci.yml` y `openspec.yml`, y trabajo final `ok` (D1)
+- [x] 1.1 `push` a `main` en `ci.yml` y `openspec.yml`, y trabajo final `ok` (D1)
 - [ ] 1.2 Comprobación de la etiqueta y de la CI de su commit al empezar `release.yml` (D2); probarlo con una etiqueta de prueba en una rama y borrarla después
-- [ ] 1.3 `timeout-minutes` en todos los trabajos (D3)
+- [x] 1.3 `timeout-minutes` en todos los trabajos (D3)
 - [ ] 1.4 Pedir a la persona propietaria la protección de `main` y la regla de etiquetas (D6) y comprobarlo con `gh api`
-- [ ] 1.5 `docs/desarrollo.md`: qué garantiza la suma `sha256` y cómo se publica una versión
+- [x] 1.5 `docs/desarrollo.md`: qué garantiza la suma `sha256` y cómo se publica una versión
 
 ## 2. Dependencias vigiladas y con hashes
 
