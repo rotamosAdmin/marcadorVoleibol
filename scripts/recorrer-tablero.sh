@@ -43,6 +43,10 @@ volver_a_main() {
   fi
   git checkout -q main && git_r pull -q --prune || { log "No he podido actualizar main."; exit 1; }
   for b in $(git branch --format='%(refname:short)' | grep -v '^main$'); do
+    if [ -n "$(git log --oneline "main..$b" 2>/dev/null)" ]; then
+      echo "$(date '+%F %T') $b $(git rev-parse --short "$b")" >>"$DIR/ramas-borradas.txt"
+      log "Borro la rama $b sin fusionar; se recupera con: git branch $b $(git rev-parse --short "$b")"
+    fi
     git branch -D "$b" >/dev/null 2>&1
   done
 }
@@ -101,26 +105,45 @@ MODO RECORRIDO AUTOMÁTICO. Nadie te está mirando: no puedes preguntar ni esper
 Sigue CLAUDE.md para la incidencia, con estas diferencias:
 - El objetivo es dejar el desarrollo terminado. Implementa todo el grupo y verifica lo que se pueda
   comprobar con órdenes (tipos, lint, pruebas, build, curl). No hace falta probar en el navegador.
-  Puedes subir sin pedir permiso.
+- No subas la rama ni abras el PR: lo hace el script. Deja el trabajo en commits en la rama
+  feature/N-descripcion, con el árbol limpio.
 - Las tareas que solo se pueden comprobar a mano (el .exe de Windows, un móvil, mirar el diseño, medir
   en Chrome, una cuenta externa) no te paran: hazlas hasta donde se pueda y déjalas sin marcar en
-  tasks.md. Enuméralas en el PR, en un apartado «Para probar a mano», y comenta lo mismo en la
-  incidencia. Termina igualmente con el PR.
+  tasks.md. Enuméralas en la descripción del PR, en un apartado «## Para probar a mano», y comenta
+  lo mismo en la incidencia. Termina igualmente.
 - Si la incidencia tiene un requisito previo («Antes: …») que se puede hacer en el repositorio (por
   ejemplo, archivar un cambio de OpenSpec), hazlo primero, en la misma rama y el mismo PR. Si ese cambio
   tiene tareas sin verificar, menciónalas en el PR.
 - Solo termina con PARA_PERSONA si no se puede seguir sin una persona: una decisión que la incidencia,
   las especificaciones y design.md no toman; un requisito previo que no está en el repositorio; o algo
   sin lo que el código no funciona (un secreto, una cuenta). Antes de escribir código, compruébalo.
-- Si eso aparece a mitad, descarta tus cambios, borra la rama local y la remota si la subiste.
+- Si eso aparece a mitad, descarta tus cambios y borra la rama.
 - Para terminar con PARA_PERSONA: comenta en la incidencia qué hace falta decidir o hacer, en una o dos
   frases; vuelve a `main` con el árbol limpio; y escribe como última línea: RESULTADO: PARA_PERSONA.
-- Cuando el PR esté abierto y la incidencia en Review, termina. No esperes a la CI ni fusiones: lo hace
-  el script. Última línea: RESULTADO: PR <número del PR>, y si dejas algo para probar a mano, la
-  penúltima: PRUEBA_MANUAL.
+- Al terminar, escribe la descripción del PR en .recorrido/pr-N.md (N, el número de la incidencia):
+  qué cambia, qué has comprobado y, si hace falta, «## Para probar a mano». El script sube la rama,
+  abre el PR con `Closes #N`, lo pasa a Review, espera a la CI y fusiona. Quédate en la rama y escribe
+  como última línea: RESULTADO: LISTO, y si dejas algo para probar a mano, la penúltima: PRUEBA_MANUAL.
 - No regeneres el .exe ni publiques versiones.
 EOF
 )
+
+# Sube la rama en la que dejó la sesión el trabajo y abre el PR con la descripción que escribió.
+# $1 = incidencia, $2 = título. Escribe el número del PR; nada si no hay nada que subir.
+subir_y_abrir_pr() {
+  local rama cuerpo f="$DIR/pr-$1.md"
+  rama=$(git branch --show-current)
+  [ -n "$rama" ] && [ "$rama" != main ] || return 1
+  if [ -n "$(git status --porcelain)" ]; then  # mejor guardar de más que perder trabajo
+    git add -A && git commit -qm "Recorrido: cambios que la sesión dejó sin guardar (#$1)" >/dev/null
+  fi
+  [ -n "$(git log --oneline "origin/main..$rama")" ] || return 1
+  git_r push -q -u origin "$rama" >/dev/null 2>&1 || return 1
+  cuerpo=$( [ -f "$f" ] && cat "$f" || echo "Implementa la incidencia." )
+  printf '%s' "$cuerpo" | grep -q "Closes #$1" || cuerpo="Closes #$1"$'\n\n'"$cuerpo"
+  cuerpo="$cuerpo"$'\n\n'"🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  gh api "repos/$REPO/pulls" -f title="$2" -f head="$rama" -f base=main -f body="$cuerpo" --jq .number 2>/dev/null
+}
 
 # Lanza una sesión. $1 = archivo de salida, $2 = modelo (vacío = el de por defecto), $3 = encargo.
 sesion() {
@@ -191,7 +214,7 @@ while [ "$hechas" -lt "$MAX" ]; do
   fi
   coste=$(campo "$out" total_cost_usd)
   texto=$(campo "$out" result)
-  ultima=$(printf '%s\n' "$texto" | grep -oE 'RESULTADO: (PR [0-9]+|PARA_PERSONA)' | tail -1)
+  ultima=$(printf '%s\n' "$texto" | grep -oE 'RESULTADO: (PR [0-9]+|PARA_PERSONA|LISTO)' | tail -1)
 
   case "$ultima" in
     "RESULTADO: PARA_PERSONA")
@@ -202,6 +225,18 @@ while [ "$hechas" -lt "$MAX" ]; do
       continue
       ;;
     "RESULTADO: PR "*) pr=${ultima#RESULTADO: PR } ;;
+    "RESULTADO: LISTO")
+      pr=$(subir_y_abrir_pr "$n" "$(printf '%s' "$titulo" | sed -E 's/^\[(OPUS|SONNET)\] *//')")
+      if [ -z "$pr" ]; then
+        log "#$n: la sesión terminó pero no he podido subir la rama ni abrir el PR. La dejo para ti."
+        para_persona "$n" "la sesión terminó, pero el script no pudo subir la rama ni abrir el PR. El commit está en \`$DIR/ramas-borradas.txt\`."
+        registrar "$n" "$modelo" "sin PR" "" "$coste" "$out"
+        volver_a_main
+        continue
+      fi
+      esperar_cuota
+      bash scripts/estado.sh "$n" Review >/dev/null
+      ;;
     *)
       log "#$n: la sesión no ha terminado bien ($(campo "$out" subtype)). La dejo para ti."
       git checkout -q . 2>/dev/null; git clean -fdq 2>/dev/null
@@ -220,9 +255,12 @@ while [ "$hechas" -lt "$MAX" ]; do
     log "#$n: la CI ha fallado. Un intento para arreglarla."
     out2="$DIR/$n-ci-$(date +%Y%m%d-%H%M%S).json"
     rama=$(gh api "repos/$REPO/pulls/$pr" --jq .head.ref)
-    sesion "$out2" "$modelo" "La CI del PR #$pr (incidencia #$n, rama $rama) ha fallado. Mira qué falla con \`gh pr checks $pr -R $REPO\` y \`gh run view --log-failed\`, arréglalo en esa rama y súbelo. Si no se puede arreglar sin una decisión, termina con PARA_PERSONA. Al terminar, última línea: RESULTADO: PR $pr."
+    git_r fetch -q origin "$rama" && git checkout -q "$rama" 2>/dev/null || git checkout -q -b "$rama" "origin/$rama"
+    git_r pull -q --ff-only origin "$rama" 2>/dev/null
+    sesion "$out2" "$modelo" "La CI del PR #$pr (incidencia #$n, rama $rama) ha fallado. Mira qué falla con \`gh pr checks $pr -R $REPO\` y \`gh run view --log-failed\` y arréglalo con commits en esa rama, que ya está sacada. No la subas: lo hace el script. Si no se puede arreglar sin una decisión, termina con PARA_PERSONA. Al terminar, quédate en la rama con el árbol limpio; última línea: RESULTADO: LISTO."
     sin_limite "$out2" && { log "Se ha acabado el límite de uso. Paro el recorrido."; exit 2; }
     coste="$coste+$(campo "$out2" total_cost_usd)"
+    [ "$(git branch --show-current)" = "$rama" ] && git_r push -q origin "$rama" >/dev/null 2>&1
     if ! esperar_ci "$pr"; then
       gh api "repos/$REPO/issues/$pr/comments" -f body="Recorrido automático: la CI sigue fallando tras un intento de arreglo. Se puede restaurar la rama desde este PR." >/dev/null
       gh api -X PATCH "repos/$REPO/pulls/$pr" -f state=closed >/dev/null
@@ -240,7 +278,7 @@ while [ "$hechas" -lt "$MAX" ]; do
     esperar_cuota
     bash scripts/estado.sh "$n" Done >/dev/null
     resultado=fusionada
-    if printf '%s\n' "$texto" | grep -q 'PRUEBA_MANUAL'; then
+    if printf '%s\n' "$texto" | grep -q 'PRUEBA_MANUAL' || grep -qs 'Para probar a mano' "$DIR/pr-$n.md"; then
       gh api -X POST "repos/$REPO/issues/$n/labels" -f "labels[]=$LABEL_PRUEBA" >/dev/null
       resultado="fusionada, prueba manual"
     fi
