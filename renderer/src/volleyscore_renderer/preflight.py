@@ -1,14 +1,19 @@
-"""Everything that has to be known before starting: what prevents it and what the user has to accept."""
+"""Everything that has to be known before starting: what prevents it and what the user has to accept. Also
+what the interface shows of a video and of a size limit while they are chosen."""
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 
 from .errors import RendererError
 from .ffmpeg_tools import FFmpegTools, find_ffmpeg
 from .project_package import ProjectPackage, read_package
-from .video_info import VideoInfo, probe_video
+from .size_limit import LimitEstimate, Option, estimate_limit, format_size, parse_limit
+from .video_info import VideoInfo, original_bytes, probe_video
 
+_log = logging.getLogger(__name__)
 _MAX_LISTED = 10
 
 
@@ -21,8 +26,14 @@ class Preflight:
     errors: tuple[str, ...]
     warnings: tuple[str, ...]
 
-    def can_start(self, *, warnings_accepted: bool = False) -> bool:
-        return not self.errors and (warnings_accepted or not self.warnings)
+    def ready(self) -> tuple[ProjectPackage, VideoInfo, FFmpegTools]:
+        """What is needed to generate, already checked; the warnings are for the user to accept. Raises
+        `RendererError` with the first error, or `ValueError` if a path was not chosen."""
+        if self.errors:
+            raise RendererError(self.errors[0])
+        if self.package is None or self.video is None or self.tools is None:
+            raise ValueError("Both the package and the video are needed")
+        return self.package, self.video, self.tools
 
 
 def check_inputs(
@@ -110,3 +121,96 @@ def format_time(ms: int) -> str:
     hours, minutes = divmod(minutes, 60)
     prefix = f"{hours}:" if hours else ""
     return f"{prefix}{minutes:02}:{seconds:02}.{ms:03}"
+
+
+# --- While the video and the size limit are chosen ---
+
+
+def check_video(path: Path) -> dict:
+    """What can be known about a video on its own."""
+    details = {"found": path.is_file(), "name": path.name, "folder": str(path.parent)}
+    if not details["found"]:
+        return details | {"width": None, "height": None, "durationMs": None, "errors": [], "warnings": []}
+    checks = check_inputs(None, path)
+    for error in checks.errors:
+        _log.warning("%s (video: %s)", error, path)
+    video = checks.video
+    return details | {
+        "width": video.width if video else None,
+        "height": video.height if video else None,
+        "durationMs": video.duration_ms if video else None,
+        "errors": list(checks.errors),
+        "warnings": list(checks.warnings),
+    }
+
+
+def check_limit(path: Path, max_bytes: int, mode: str, intro_ms: int = 0, closing_ms: int = 0) -> dict:
+    """What will happen with a size limit, to be shown while it is typed (D7): `errors` if the video cannot
+    be read; `limit` otherwise."""
+    parse_limit(max_bytes, mode)
+    for screens_ms in (intro_ms, closing_ms):
+        if isinstance(screens_ms, bool) or not isinstance(screens_ms, int) or screens_ms < 0:
+            raise ValueError("Invalid duration of the screens")
+    try:
+        video = _probe_cached(path)
+    except RendererError as error:
+        return {"errors": [str(error)], "limit": None}
+    estimate = estimate_limit(
+        video, max_bytes, intro_ms, closing_ms=closing_ms, original_bytes=original_bytes(video)
+    )
+    errors = [] if estimate.fits else [too_small(estimate)]
+    return {"errors": errors, "limit": limit_details(estimate)}
+
+
+def too_small(estimate: LimitEstimate) -> str:
+    return (
+        "El peso máximo es demasiado pequeño para este vídeo: como mínimo, "
+        f"{format_size(estimate.minimum_bytes, up=True)}."
+    )
+
+
+_probed: dict[tuple, VideoInfo] = {}
+_probed_lock = Lock()
+
+
+def _probe_cached(path: Path) -> VideoInfo:
+    """Reading a video takes a while and the limit changes as it is typed. Raises `RendererError`."""
+    try:
+        stat = path.stat()
+    except OSError as error:
+        raise RendererError("No se encuentra el archivo de vídeo.") from error
+    key = (str(path), stat.st_size, stat.st_mtime_ns)
+    with _probed_lock:
+        if key in _probed:
+            return _probed[key]
+    checks = check_inputs(None, path)
+    if checks.video is None:
+        raise RendererError(checks.errors[0] if checks.errors else "No se puede leer el vídeo.")
+    with _probed_lock:
+        # Only the last one: it is the one being chosen.
+        _probed.clear()
+        _probed[key] = checks.video
+    return checks.video
+
+
+def limit_details(estimate: LimitEstimate) -> dict:
+    """As the interface expects it."""
+    return {
+        **_option_details(estimate.current),
+        "fits": estimate.fits,
+        "minimumBytes": estimate.minimum_bytes,
+        "unneeded": estimate.unneeded,
+        "approximate": estimate.approximate,
+        "proposal": _option_details(estimate.proposal) if estimate.proposal else None,
+        "neededBytes": estimate.needed_bytes,
+    }
+
+
+def _option_details(option: Option) -> dict:
+    return {
+        "width": option.width,
+        "height": option.height,
+        "shortSide": option.short_side,
+        "level": option.level,
+        "estimatedBytes": option.estimated_bytes,
+    }

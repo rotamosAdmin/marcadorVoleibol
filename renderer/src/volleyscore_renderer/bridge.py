@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import Protocol
 
 from .build_info import app_info
+from .preflight import check_limit, check_video
 from .storage import Storage, write_safely
-from .video_job import VideoJobs, check_limit, check_video
+from .video_job import VideoJobs
 
 
 class Host(Protocol):

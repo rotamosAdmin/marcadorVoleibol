@@ -8,6 +8,7 @@ import pytest
 
 from conftest import FIXTURES
 from volleyscore_renderer import preflight
+from volleyscore_renderer.errors import RendererError
 from volleyscore_renderer.ffmpeg_tools import find_ffmpeg
 from volleyscore_renderer.preflight import check_inputs, format_time
 from volleyscore_renderer.video_info import VideoInfo
@@ -36,7 +37,7 @@ def probe(monkeypatch):
 def test_everything_right(make_video):
     result = check_inputs(MATCH, make_video("a.mp4", seconds=60))
     assert (result.errors, result.warnings) == ((), ())
-    assert result.can_start()
+    assert result.ready() == (result.package, result.video, result.tools)
     assert result.package and result.video and result.tools
 
 
@@ -46,8 +47,8 @@ def test_real_interlaced_video(make_video):
     assert result.errors == ()
     (warning,) = result.warnings
     assert "entrelazado" in warning
-    assert not result.can_start()
-    assert result.can_start(warnings_accepted=True)
+    # The warnings do not prevent it: the user accepts them.
+    assert result.ready()
 
 
 def test_real_video_shorter_than_the_match(make_video):
@@ -56,8 +57,8 @@ def test_real_video_shorter_than_the_match(make_video):
     assert result.warnings == (
         "1 cambio del marcador es posterior al final del vídeo (00:49.000) y no se verá: 00:50.000.",
     )
-    assert not result.can_start()
-    assert result.can_start(warnings_accepted=True)
+    # The warnings do not prevent it: the user accepts them.
+    assert result.ready()
 
 
 def test_several_changes_after_the_end(probe):
@@ -79,7 +80,8 @@ def test_all_the_changes_after_the_end(probe):
     result = check_inputs(MATCH, VIDEO)
     assert len(result.errors) == 1
     assert "Todos los cambios" in result.errors[0]
-    assert not result.can_start(warnings_accepted=True)
+    with pytest.raises(RendererError):
+        result.ready()
 
 
 def frame(number):
@@ -95,7 +97,8 @@ def test_all_the_changes_after_the_end_with_the_scoreboard_visible_from_the_star
 def test_scoreboard_without_changes(probe, make_package):
     probe()
     path = make_package(timeline={"states": [{"fromMs": 0, "frame": frame(1)}]})
-    assert check_inputs(path, VIDEO).can_start()
+    result = check_inputs(path, VIDEO)
+    assert result.warnings == () and result.ready()
 
 
 @pytest.mark.parametrize("change, expected", [
@@ -110,8 +113,8 @@ def test_delicate_features(probe, change, expected):
     result = check_inputs(MATCH, VIDEO)
     (warning,) = result.warnings
     assert expected in warning
-    assert not result.can_start()
-    assert result.can_start(warnings_accepted=True)
+    # The warnings do not prevent it: the user accepts them.
+    assert result.ready()
 
 
 def test_without_ffmpeg(tmp_path):
@@ -119,13 +122,15 @@ def test_without_ffmpeg(tmp_path):
     (error,) = result.errors
     assert "No se encuentra FFmpeg" in error
     assert result.package
-    assert not result.can_start(warnings_accepted=True)
+    with pytest.raises(RendererError):
+        result.ready()
 
 
 def test_all_the_errors_at_once(tmp_path):
     result = check_inputs(FIXTURES / "incomplete.zip", tmp_path / "missing.mp4")
     assert len(result.errors) == 2
-    assert not result.can_start(warnings_accepted=True)
+    with pytest.raises(RendererError):
+        result.ready()
 
 
 def test_format_time():
@@ -138,3 +143,13 @@ def test_one_file_not_chosen_yet(make_package, make_video):
     assert package.package and not package.video and not package.errors
     video = check_inputs(None, make_video("a.mp4"))
     assert video.video and not video.package and not video.errors
+    # Without one of them there is nothing to generate, though nothing is wrong.
+    for result in (package, video):
+        with pytest.raises(ValueError):
+            result.ready()
+
+
+def test_the_first_error_is_raised(tmp_path):
+    with pytest.raises(RendererError) as raised:
+        check_inputs(FIXTURES / "incomplete.zip", tmp_path / "missing.mp4").ready()
+    assert str(raised.value) == check_inputs(FIXTURES / "incomplete.zip", tmp_path / "missing.mp4").errors[0]

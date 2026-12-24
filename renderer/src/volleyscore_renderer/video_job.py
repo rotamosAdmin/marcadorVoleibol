@@ -4,23 +4,23 @@ First `prepare`, which says what the user has to know; then `enqueue`. The queue
 that what was waiting when the program closed can be resumed when it opens again (C6).
 """
 
-import json
 import logging
 import re
 import shutil
 import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from itertools import count
 from pathlib import Path
 from threading import Event, Lock, Thread
 from uuid import uuid4
 
-from . import keep_awake
+from . import keep_awake, queue_file
 from .errors import JobCancelled, RendererError
-from .preflight import check_inputs
-from .project_package import ProjectPackage, read_package
+from .preflight import check_inputs, limit_details, too_small
+from .project_package import read_package
+from .queue_file import RUNNING, WAITING, Order
 from .render_job import (
     CHECKING,
     GENERATING,
@@ -33,18 +33,9 @@ from .render_job import (
     space_shortage,
     space_warning,
 )
-from .size_limit import (
-    QUALITIES,
-    LimitEstimate,
-    Option,
-    Quality,
-    SizeLimit,
-    estimate_limit,
-    format_size,
-    smaller_short_sides,
-)
+from .size_limit import QUALITIES, Quality, SizeLimit, estimate_limit, parse_limit, smaller_short_sides
 from .storage import write_safely
-from .video_info import VideoInfo, original_bytes
+from .video_info import original_bytes
 
 _log = logging.getLogger(__name__)
 _UNEXPECTED = "Se ha producido un error inesperado."
@@ -53,51 +44,25 @@ _VIDEO_MISSING = "No se encuentra el vídeo del partido."
 _VIDEO_CHANGED = "El vídeo ha cambiado desde que se puso en cola."
 _FOLDER_MISSING = "No se encuentra la carpeta de destino."
 _NO_SAVED_COPY = "No se ha podido recuperar la copia del proyecto."
-_SAVED = "cola.json"
-_SAVED_VERSION = 1
 SAME_PROJECT = "Ya hay un vídeo de este proyecto en cola."
 _MAX_NAME = 100
 # The oldest ones are forgotten (C1).
 MAX_FINISHED = 20
 # Windows takes them as devices, even with an extension.
 _RESERVED = re.compile(r"(CON|PRN|AUX|NUL|(COM|LPT)[1-9¹²³]) *(\.|$)", re.IGNORECASE)
-MODES = ("fast", "slow")
-WAITING, RUNNING, DONE, FAILED, CANCELLED = "waiting", "running", "done", "failed", "cancelled"
-_ACTIVE = (WAITING, RUNNING)
+DONE, FAILED, CANCELLED = "done", "failed", "cancelled"
+_ACTIVE = queue_file.ACTIVE
 _FINISHED = (DONE, FAILED, CANCELLED)
 
 # `on_partial` receives the unfinished file as soon as it exists, to delete it after a power cut (C6).
 Render = Callable[..., RenderResult]
 
 
-@dataclass(frozen=True)
-class _Order:
-    """What was chosen when it was queued: enough to generate it after the program opens again (C6)."""
-
-    # `None` if its copy could not be read again.
-    project: ProjectPackage | None
-    project_name: str
-    video: Path
-    folder: Path
-    # Of the file, without extension.
-    name: str
-    quality: Quality
-    size_limit: SizeLimit | None
-    short_side: int | None
-
-    @staticmethod
-    def of(job: RenderJob) -> "_Order":
-        return _Order(
-            job.package, job.package.name, job.video.path, job.folder, job.name, job.quality, job.size_limit,
-            job.short_side,
-        )  # fmt: skip
-
-
 @dataclass(eq=False)
 class _Job:
     id: str
     project_id: str
-    order: _Order
+    order: Order
     # The copy of the project, in the queue folder (C2).
     package: Path
     # Size and modification time of the video when it was queued (C3).
@@ -139,25 +104,10 @@ class _Job:
             "error": self.error,
         }
 
-    def saved(self) -> dict:
+    def saved(self) -> queue_file.Entry:
         """What `cola.json` keeps of it: not the project, which is in its copy."""
-        order, limit = self.order, self.order.size_limit
-        return {
-            "id": self.id,
-            "state": self.state,
-            "projectId": self.project_id,
-            "projectName": order.project_name,
-            "video": str(order.video),
-            "videoSize": self.video_stamp[0],
-            "videoModified": self.video_stamp[1],
-            "folder": str(order.folder),
-            "name": order.name,
-            "quality": order.quality.name,
-            "maxBytes": limit.max_bytes if limit else None,
-            "mode": "slow" if limit and limit.slow else "fast",
-            "shortSide": order.short_side,
-            "partial": str(self.partial) if self.partial else None,
-        }
+        partial = str(self.partial) if self.partial else None
+        return queue_file.Entry(self.id, self.project_id, self.state, self.order, self.video_stamp, partial)
 
     def left(self) -> float:
         """The share of its result still to be written, if it is running."""
@@ -208,7 +158,7 @@ class VideoJobs:
         chosen = next((item for item in QUALITIES if item.name == quality), None)
         if chosen is None:
             raise ValueError("Unknown quality")
-        limit = _size_limit(max_bytes, mode)
+        limit = parse_limit(max_bytes, mode)
         if short_side is not None and limit is None:
             raise ValueError("A smaller size needs a size limit")
         if self._closed:
@@ -263,18 +213,19 @@ class VideoJobs:
             except OSError:
                 errors.append(_VIDEO_MISSING)
         if not errors:
+            package, video_info, tools = checks.ready()
             job = RenderJob(
-                package=checks.package,
-                video=checks.video,
-                tools=checks.tools,
+                package=package,
+                video=video_info,
+                tools=tools,
                 folder=folder,
-                name=output_name(name, checks.package.name),
+                name=output_name(name, package.name),
                 quality=chosen,
                 size_limit=limit,
                 short_side=short_side,
             )
             stamp = (stat.st_size, stat.st_mtime_ns)
-            prepared = _Job(job_id, project_id, _Order.of(job), copy, stamp, job)
+            prepared = _Job(job_id, project_id, Order.of(job), copy, stamp, job)
             warnings += self._queue_warnings(prepared)
         for error in errors:
             _log.warning("%s (video: %s, folder: %s)", error, video, folder)
@@ -283,7 +234,7 @@ class VideoJobs:
             _delete(copy)
         result = {"id": prepared.id if prepared else None, "errors": errors, "warnings": warnings}
         if limit:
-            result["limit"] = _limit_details(estimate) if estimate else None
+            result["limit"] = limit_details(estimate) if estimate else None
         return result
 
     def _queue_warnings(self, prepared: _Job) -> list[str]:
@@ -434,26 +385,18 @@ class VideoJobs:
     # --- Saved queue (C6) ---
 
     def _save(self) -> None:
-        """Of those running or waiting, in order. Never raises: the queue goes on without it."""
+        """Of those running or waiting, in order."""
         with self._save_lock:
             with self._lock:
-                content = {
-                    "version": _SAVED_VERSION,
-                    "paused": self._paused,
-                    "jobs": [job.saved() for job in self._jobs if job.state in _ACTIVE],
-                }
-            path = self._folder / _SAVED
-            try:
-                if content["jobs"] or path.exists():
-                    write_safely(path, json.dumps(content, ensure_ascii=False, indent=1).encode("utf-8"))
-            except OSError:
-                _log.exception("Could not save %s", path)
+                paused = self._paused
+                entries = [job.saved() for job in self._jobs if job.state in _ACTIVE]
+            queue_file.write(self._folder / queue_file.FILE_NAME, paused, entries)
 
     def _restore(self) -> None:
         """What was left the last time, paused; one that was running, after a power cut, goes first again
         and its unfinished file goes. Copies of projects that nothing uses also go."""
-        path = self._folder / _SAVED
-        saved = _read_saved(path)
+        path = self._folder / queue_file.FILE_NAME
+        saved = queue_file.read(path)
         for entry in saved:
             if job := self._restored(entry):
                 self._jobs.append(job)
@@ -475,38 +418,20 @@ class VideoJobs:
         if saved or path.exists():
             self._save()
 
-    def _restored(self, entry: dict) -> _Job | None:
-        """`None` if `entry` is not valid; failed if its copy of the project cannot be read."""
-        try:
-            job_id = entry["id"]
-            if not isinstance(job_id, str) or not re.fullmatch(r"[0-9a-f]{32}", job_id):
-                raise ValueError("Invalid identifier")
-            quality = next(item for item in QUALITIES if item.name == entry["quality"])
-            limit = _size_limit(entry["maxBytes"], entry["mode"])
-            stamp = (entry["videoSize"], entry["videoModified"])
-            if not all(isinstance(value, int) and not isinstance(value, bool) for value in stamp):
-                raise ValueError("Invalid video stamp")
-            short_side = entry["shortSide"]
-            if short_side is not None and (not isinstance(short_side, int) or limit is None):
-                raise ValueError("Invalid short side")
-            texts = [entry[key] for key in ("projectId", "projectName", "video", "folder", "name")]
-            if not all(isinstance(text, str) for text in texts) or entry["state"] not in _ACTIVE:
-                raise ValueError("Invalid entry")
-            project_id, project_name, video, folder, name = texts
-            partial = entry.get("partial")
-        except (KeyError, StopIteration, TypeError, ValueError):
-            _log.warning("Ignoring a saved video that is not valid: %r", entry)
+    def _restored(self, saved: dict) -> _Job | None:
+        """`None` if `saved` is not valid; failed if its copy of the project cannot be read."""
+        entry = queue_file.parse(saved)
+        if entry is None:
             return None
-        if isinstance(partial, str):
-            _delete_partial(Path(partial))
-        copy = self._folder / f"{job_id}.zip"
+        if entry.partial:
+            _delete_partial(Path(entry.partial))
+        copy = self._folder / f"{entry.id}.zip"
         try:
             project = read_package(copy)
         except RendererError:
             _log.exception("Could not read %s", copy)
             project = None
-        order = _Order(project, project_name, Path(video), Path(folder), name, quality, limit, short_side)
-        job = _Job(job_id, project_id, order, copy, stamp)
+        job = _Job(entry.id, entry.project_id, replace(entry.order, project=project), copy, entry.video_stamp)
         if project is None:
             job.state, job.error, job.ended = FAILED, _NO_SAVED_COPY, next(self._ended)
         return job
@@ -654,22 +579,6 @@ def _problem(job: _Job) -> str | None:
     return no_space(shortage) if shortage else None
 
 
-def _read_saved(path: Path) -> list:
-    """The saved jobs, in order; none if the file is not there, is damaged or is of another version."""
-    try:
-        content = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return []
-    except (OSError, UnicodeError, ValueError):
-        _log.exception("Could not read %s; the queue starts empty", path)
-        return []
-    if not isinstance(content, dict) or content.get("version") != _SAVED_VERSION:
-        _log.warning("%s is of another version; the queue starts empty", path)
-        return []
-    jobs = content.get("jobs")
-    return [entry for entry in jobs if isinstance(entry, dict)] if isinstance(jobs, list) else []
-
-
 def _delete_partial(path: Path) -> None:
     """Only an unfinished result, as `render` names it: the path comes from a file anyone could edit."""
     if path.is_absolute() and path.suffix.lower() == ".mp4" and ".partial" in path.stem:
@@ -704,105 +613,6 @@ def _delete(path: Path) -> None:
         path.unlink(missing_ok=True)
     except OSError:
         _log.exception("Could not delete %s", path)
-
-
-def check_video(path: Path) -> dict:
-    """What can be known about a video on its own."""
-    details = {"found": path.is_file(), "name": path.name, "folder": str(path.parent)}
-    if not details["found"]:
-        return details | {"width": None, "height": None, "durationMs": None, "errors": [], "warnings": []}
-    checks = check_inputs(None, path)
-    for error in checks.errors:
-        _log.warning("%s (video: %s)", error, path)
-    video = checks.video
-    return details | {
-        "width": video.width if video else None,
-        "height": video.height if video else None,
-        "durationMs": video.duration_ms if video else None,
-        "errors": list(checks.errors),
-        "warnings": list(checks.warnings),
-    }
-
-
-def check_limit(path: Path, max_bytes: int, mode: str, intro_ms: int = 0, closing_ms: int = 0) -> dict:
-    """What will happen with a size limit, to be shown while it is typed (D7): `errors` if the video cannot
-    be read; `limit` otherwise."""
-    _size_limit(max_bytes, mode)
-    for screens_ms in (intro_ms, closing_ms):
-        if isinstance(screens_ms, bool) or not isinstance(screens_ms, int) or screens_ms < 0:
-            raise ValueError("Invalid duration of the screens")
-    try:
-        video = _probe_cached(path)
-    except RendererError as error:
-        return {"errors": [str(error)], "limit": None}
-    estimate = estimate_limit(
-        video, max_bytes, intro_ms, closing_ms=closing_ms, original_bytes=original_bytes(video)
-    )
-    errors = [] if estimate.fits else [too_small(estimate)]
-    return {"errors": errors, "limit": _limit_details(estimate)}
-
-
-def too_small(estimate: LimitEstimate) -> str:
-    return (
-        "El peso máximo es demasiado pequeño para este vídeo: como mínimo, "
-        f"{format_size(estimate.minimum_bytes, up=True)}."
-    )
-
-
-def _size_limit(max_bytes: int | None, mode: str) -> SizeLimit | None:
-    if mode not in MODES:
-        raise ValueError("Unknown mode")
-    if max_bytes is None:
-        return None
-    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
-        raise ValueError("Invalid size limit")
-    return SizeLimit(max_bytes, slow=mode == "slow")
-
-
-_probed: dict[tuple, VideoInfo] = {}
-_probed_lock = Lock()
-
-
-def _probe_cached(path: Path) -> VideoInfo:
-    """Reading a video takes a while and the limit changes as it is typed. Raises `RendererError`."""
-    try:
-        stat = path.stat()
-    except OSError as error:
-        raise RendererError("No se encuentra el archivo de vídeo.") from error
-    key = (str(path), stat.st_size, stat.st_mtime_ns)
-    with _probed_lock:
-        if key in _probed:
-            return _probed[key]
-    checks = check_inputs(None, path)
-    if checks.video is None:
-        raise RendererError(checks.errors[0] if checks.errors else "No se puede leer el vídeo.")
-    with _probed_lock:
-        # Only the last one: it is the one being chosen.
-        _probed.clear()
-        _probed[key] = checks.video
-    return checks.video
-
-
-def _limit_details(estimate: LimitEstimate) -> dict:
-    return {
-        **_option_details(estimate.current),
-        "fits": estimate.fits,
-        "minimumBytes": estimate.minimum_bytes,
-        "unneeded": estimate.unneeded,
-        "approximate": estimate.approximate,
-        "proposal": _option_details(estimate.proposal) if estimate.proposal else None,
-        "neededBytes": estimate.needed_bytes,
-    }
-
-
-def _option_details(option: Option) -> dict:
-    return {
-        "width": option.width,
-        "height": option.height,
-        "shortSide": option.short_side,
-        "level": option.level,
-        "estimatedBytes": option.estimated_bytes,
-    }
 
 
 def output_name(chosen: str | None, match: str) -> str:

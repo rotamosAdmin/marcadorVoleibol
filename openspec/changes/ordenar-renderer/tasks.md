@@ -16,11 +16,11 @@ Incidencia: #365. Hallazgos: `AUD-REN-001`.
 
 Incidencia: #366. Hallazgos: `AUD-REN-004`, `AUD-REN-010`, `AUD-REN-012`. Depende del grupo 1.
 
-- [ ] 2.1 `queue_file.py` con la lectura y escritura de `cola.json` (D2), con sus pruebas directas
-- [ ] 2.2 `check_video`, `check_limit` y su caché a `preflight.py`
-- [ ] 2.3 `Preflight.ready()` en lugar del invariante; quitar `can_start` y ajustar sus pruebas
-- [ ] 2.4 `radon mi`: `video_job.py` deja de estar en C
-- [ ] 2.5 `ruff check` y `pytest` en `renderer/`
+- [x] 2.1 `queue_file.py` con la lectura y escritura de `cola.json` (D2), con sus pruebas directas
+- [x] 2.2 `check_video`, `check_limit` y su caché a `preflight.py`
+- [x] 2.3 `Preflight.ready()` en lugar del invariante; quitar `can_start` y ajustar sus pruebas
+- [x] 2.4 `radon mi`: `video_job.py` deja de estar en C
+- [x] 2.5 `ruff check` y `pytest` en `renderer/`
 
 ## 3. Carpeta del programa y ficheros de Windows
 

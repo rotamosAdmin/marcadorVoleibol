@@ -150,12 +150,13 @@ def result(request, tools, tmp_path_factory):
 
     checks = check_inputs(FIXTURES / case.file, original, lambda: tools)
     assert checks.errors == checks.warnings == ()
-    assert tuple(screen.duration_ms for screen in checks.package.intro.screens) == case.intro
-    job = RenderJob(checks.package, checks.video, checks.tools, folder, "Final", quality=FAST)
+    package, video, tools = checks.ready()
+    assert tuple(screen.duration_ms for screen in package.intro.screens) == case.intro
+    job = RenderJob(package, video, tools, folder, "Final", quality=FAST)
     done = render(job)
     return SimpleNamespace(
         case=case,
-        package=checks.package,
+        package=package,
         original=original,
         before=before,
         mp4=done.file,
