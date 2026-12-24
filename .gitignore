@@ -41,3 +41,6 @@ Desktop.ini
 
 # Funciones de Vercel empaquetadas (npm run build:api)
 api/_lib/
+
+# Registro del recorrido automático del tablero
+.recorrido/

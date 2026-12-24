@@ -16,6 +16,14 @@ Ante "implementa la #N":
 
 No lanzar subagentes: consumen tokens y cada conversación ya usa el modelo adecuado.
 
+## Recorrido automático
+
+`scripts/recorrer-tablero.sh` hace las incidencias de Ready del tablero VolleyScore, cada una en una sesión `claude -p` con el modelo de su título. En esas sesiones (las que empiezan con «MODO RECORRIDO AUTOMÁTICO»), y solo en ellas:
+
+- No se prueba en local en el navegador ni se pide permiso para subir.
+- Fusiona el script, sin aprobación, si todas las comprobaciones están en verde.
+- Lo que pida una decisión o una prueba a mano (el .exe, el móvil, el diseño) no se hace: se comenta en la incidencia, que queda con la etiqueta `necesita-persona`.
+
 ## Documentación
 
 Todo cambio que altere una pantalla, un diálogo, un aviso o un comportamiento visible actualiza **en el mismo PR**, aunque no venga de una incidencia:
