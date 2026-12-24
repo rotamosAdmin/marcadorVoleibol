@@ -50,8 +50,11 @@ Con Python 3.12, Node.js, PowerShell 7 y conexión, desde `renderer/`:
 ## Publicar una versión
 
 1. Cambiar `__version__` en `src/volleyscore_renderer/__init__.py` y fusionar en `main`.
-2. Crear y subir la etiqueta `v` seguida de esa versión (`git tag v1.0.0`, `git push origin v1.0.0`).
-3. El flujo «Ejecutable de Windows» empaqueta, prueba y deja una release en borrador. Descargar su ZIP, probarlo y publicarla desde GitHub.
+2. Esperar a que CI termine en verde en ese commit de `main`.
+3. Crear y subir la etiqueta `v` seguida de esa versión (`git tag v1.0.0`, `git push origin v1.0.0`).
+4. El flujo «Ejecutable de Windows» comprueba que el commit está en `main` y que CI ha pasado en él, empaqueta, prueba y deja una release en borrador. Descargar su ZIP, probarlo y publicarla desde GitHub.
+
+Qué garantiza la suma `.sha256` y por qué hay que esperar a CI: [`docs/desarrollo.md`](../docs/desarrollo.md#publicar-una-versión).
 
 Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos sus ficheros al descomprimirlos, y con esa marca `Python.Runtime.dll` no se carga. El programa la quita solo al arrancar (`unblock.py`) y `smoke-test.ps1` marca los ficheros antes de probarlo para que CI falle si deja de hacerlo. Si hiciera falta a mano: clic derecho en el ZIP → Propiedades → Desbloquear, antes de descomprimir (o `Get-ChildItem -Recurse <carpeta> | Unblock-File`).
 

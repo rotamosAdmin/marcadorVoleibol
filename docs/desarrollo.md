@@ -119,7 +119,36 @@ Cómo probarlo: Actions → «Aviso de uso de Upstash» → Run workflow. Con el
 
 Los requisitos y las decisiones de diseño están en `openspec/`, y las tareas, en las incidencias y el tablero de GitHub Projects. Cada incidencia se hace en una rama `feature/N-descripcion` y entra en `main` con un PR que la cierra, con las comprobaciones en verde.
 
-Las comprobaciones dependen de lo que cambie el PR: CI (web y renderer) se omite si solo toca `openspec/`, `docs/`, `scripts/`, `.gitignore` o archivos `.md`; OpenSpec solo se valida si toca `openspec/`; y el ejecutable solo se empaqueta si toca el programa.
+Las comprobaciones dependen de lo que cambie el PR: CI (web y renderer) se omite si solo toca `openspec/`, `docs/`, `scripts/`, `.gitignore` o archivos `.md`; OpenSpec solo se valida si toca `openspec/`; y el ejecutable solo se empaqueta si toca el programa. CI se ejecuta siempre, aunque se salte las pruebas, y termina con el trabajo `ok`, que falla si algo falló y pasa si todo pasó o se omitió: es la comprobación obligatoria para fusionar en `main`.
+
+Al fusionar, CI y OpenSpec se repiten en `main`, con todas las pruebas, para ver un `main` roto en cuanto ocurre. En `main` no se cancela una ejecución por llegar otra: cada commit fusionado necesita su CI en verde para poder publicarse. Todos los trabajos tienen un tiempo máximo (`timeout-minutes`): 15 minutos la web, 25 el renderer, 20 el empaquetado y 10 OpenSpec.
+
+### Configuración de GitHub
+
+La activa la persona propietaria del repositorio, en Settings:
+
+- **Rama `main`** (Branches → Add rule, o Rules → Rulesets): exigir un PR para fusionar y la comprobación `ok` en verde.
+- **Etiquetas `v*`** (Rules → Rulesets → New tag ruleset): que solo ella pueda crearlas, actualizarlas y borrarlas.
+
+Para comprobarlo:
+
+```bash
+gh api repos/rotamosAdmin/marcadorVoleibol/branches/main/protection --jq .required_status_checks.contexts
+gh api repos/rotamosAdmin/marcadorVoleibol/rulesets --jq '.[] | [.name, .target, .enforcement] | @tsv'
+```
+
+El primero da `["ok"]` si la protección es de rama clásica; si se hizo con un ruleset, aparece en el segundo con destino `branch`, y la regla de etiquetas, con destino `tag`.
+
+### Publicar una versión
+
+Los pasos están en [`renderer/README.md`](../renderer/README.md#publicar-una-versión). El flujo «Ejecutable de Windows», con una etiqueta `v*`, empieza comprobando que el commit de la etiqueta está en `main` y que CI ha pasado en él; si no, falla sin empaquetar ni crear la release. Por eso hay que esperar a que CI termine en verde en `main` antes de crear la etiqueta. Si se creó antes de tiempo, basta con volver a ejecutar el flujo fallido desde Actions (Re-run jobs) cuando CI esté en verde.
+
+Junto al ZIP se publica `VolleyScore-…-windows-x64.zip.sha256`, con su suma SHA-256. Garantiza que el ZIP descargado es el mismo que subió el flujo, sin cortes ni cambios por el camino, siempre que la suma se lea de la release (y no de la misma copia que se quiere comprobar). No garantiza quién lo hizo: el ejecutable no está firmado, y la suma está en el mismo sitio que el ZIP. Tampoco que dos compilaciones del mismo commit den el mismo ZIP: no son reproducibles (fechas, orden de los ficheros), así que la suma cambia en cada compilación. Para comprobarla en Windows:
+
+```powershell
+(Get-FileHash VolleyScore-1.4.0-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content VolleyScore-1.4.0-windows-x64.zip.sha256
+```
 
 ### Recorrido automático del tablero
 

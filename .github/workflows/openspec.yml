@@ -3,18 +3,23 @@ name: OpenSpec
 on:
   pull_request:
     paths: [openspec/**, .github/workflows/openspec.yml]
+  push:
+    branches: [main]
+    paths: [openspec/**, .github/workflows/openspec.yml]
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # En `main` no se cancela: cada commit fusionado necesita su CI para poder publicarse.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   openspec:
     name: OpenSpec
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
