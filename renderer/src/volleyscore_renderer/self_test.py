@@ -14,10 +14,10 @@ import time
 from pathlib import Path
 from threading import Event, Timer
 
-from .composition import HIGH
 from .desktop import DesktopWindow
 from .preflight import check_inputs
 from .render_job import SELF_TEST_PREFIX, RenderJob, render
+from .size_limit import HIGH
 from .video_job import VideoJobs
 
 OPTION = "--self-test"

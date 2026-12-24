@@ -11,12 +11,11 @@ from pathlib import Path
 
 from .image_list import image_list, list_args
 from .placement import even_position, place_scoreboard, video_unit
-from .project_package import OverlayState, SponsorFrames, SponsorPiece, SponsorTicker
+from .project_package import SponsorFrames, SponsorPiece, SponsorTicker
 from .rasterizer import mixed, rasterize, rasterize_strip, transparent
+from .sponsor_timing import FULL, Mix, frames_changes
 from .video_info import VideoInfo
 
-# Between nothing and an image, or between two images.
-_FADE_STEPS = 4
 # Of the filter graph, where the instants are exact (see overlay.KEEP_TIMESTAMPS).
 _TICKS_PER_MS = 90
 _TICKS_PER_SECOND = 90_000
@@ -123,64 +122,18 @@ def prepare_sponsors(
 
 # --- Still pieces ---
 
-# What is seen: so many steps of the way from the first image to the second. `None` is nothing.
-_Mix = tuple[str | None, str | None, int]
-_FULL = _FADE_STEPS + 1
-
-
-def _mix(first: str | None, second: str | None, step: int) -> _Mix:
-    """The same one for a step and for its opposite on the way back, so that the image is reused."""
-    if first is not None and (second is None or second < first):
-        return (second, first, _FULL - step)
-    return (first, second, step)
-
-
-def frames_changes(states: Sequence[OverlayState], fade_ms: int) -> list[tuple[int, _Mix | None]]:
-    """What is seen from each millisecond, with the fades. They start when the piece appears or changes, and
-    end just when it disappears."""
-    changes: dict[int, _Mix | None] = {0: None}
-    shown: str | None = None
-    for index, state in enumerate(states):
-        start, frame = state.from_ms, state.frame
-        if frame is None:
-            changes[start] = shown = None
-            continue
-        following = states[index + 1] if index + 1 < len(states) else None
-        fades_in = frame != shown
-        fades_out = following is not None and following.frame is None
-        fade = fade_ms
-        if following is not None:
-            # If it is shown for too short a time, it fades faster.
-            duration = following.from_ms - start
-            fade = min(fade, duration // 2 if fades_in and fades_out else duration)
-        if fade < _FADE_STEPS:
-            fade = 0
-        full: _Mix = (None, frame, _FULL)
-        if fades_in and fade:
-            for step in range(_FADE_STEPS):
-                changes[start + fade * step // _FADE_STEPS] = _mix(shown, frame, step + 1)
-            changes[start + fade] = full
-        else:
-            changes[start] = full
-        if fades_out and fade:
-            for step in range(_FADE_STEPS):
-                at = following.from_ms - fade + fade * step // _FADE_STEPS
-                changes[at] = _mix(frame, None, step + 1)
-        shown = frame
-    return list(changes.items())
-
 
 def _prepare_frames(piece: SponsorFrames, number: int, video: VideoInfo, folder: Path) -> FramesImages:
     place = place_scoreboard(piece, video.width, video.height)
     size = (place.width, place.height)
     # Nothing is also an image of that size: if it changed, FFmpeg would start the filters again.
     drawn = {None: transparent(*size)} | {name: rasterize(svg, *size) for name, svg in piece.frames.items()}
-    names: dict[_Mix | None, str] = {}
+    names: dict[Mix | None, str] = {}
 
-    def image_name(mix: _Mix | None) -> str:
+    def image_name(mix: Mix | None) -> str:
         if mix not in names:
-            first, second, step = mix or (None, None, _FULL)
-            png = drawn[second] if step == _FULL else mixed(drawn[first], drawn[second], step / _FULL, *size)
+            first, second, step = mix or (None, None, FULL)
+            png = drawn[second] if step == FULL else mixed(drawn[first], drawn[second], step / FULL, *size)
             name = f"sponsor-{number}-{len(names):04}.png"
             (folder / name).write_bytes(png)
             names[mix] = name

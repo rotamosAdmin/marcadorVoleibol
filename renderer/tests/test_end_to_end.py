@@ -17,10 +17,10 @@ from PIL import Image, ImageChops, ImageStat
 
 from conftest import FIXTURES
 from test_render_job import audio_packets, digest, instants, streams
-from volleyscore_renderer.composition import FAST
 from volleyscore_renderer.preflight import check_inputs
 from volleyscore_renderer.rasterizer import rasterize, rasterize_screen
 from volleyscore_renderer.render_job import RenderJob, render
+from volleyscore_renderer.size_limit import FAST
 
 WIDTH, HEIGHT = 640, 360
 RATE = "30000/1001"

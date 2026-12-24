@@ -6,11 +6,11 @@ Tres grupos, tres incidencias y tres PR. El 2 depende del 1 y el 3 del 2. Sin ca
 
 Incidencia: #365. Hallazgos: `AUD-REN-001`.
 
-- [ ] 1.1 `size_limit.py` con el cálculo del peso, que recibe el tamaño del original (D1); `video_job.py` y `composition.py` importan de ahí
-- [ ] 1.2 `sponsor_timing.py` con `frames_changes`
-- [ ] 1.3 Pruebas de los dos sin FFmpeg ni `resvg`, y una que compruebe que no los importan
-- [ ] 1.4 `renderer/README.md`: qué módulos forman la capa que habla con FFmpeg
-- [ ] 1.5 `ruff check` y `pytest` en `renderer/`
+- [x] 1.1 `size_limit.py` con el cálculo del peso, que recibe el tamaño del original (D1); `video_job.py` y `composition.py` importan de ahí
+- [x] 1.2 `sponsor_timing.py` con `frames_changes`
+- [x] 1.3 Pruebas de los dos sin FFmpeg ni `resvg`, y una que compruebe que no los importan
+- [x] 1.4 `renderer/README.md`: qué módulos forman la capa que habla con FFmpeg
+- [x] 1.5 `ruff check` y `pytest` en `renderer/`
 
 ## 2. `video_job.py` por partes
 

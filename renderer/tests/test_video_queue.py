@@ -14,9 +14,9 @@ import pytest
 
 from volleyscore_renderer import keep_awake, render_job
 from volleyscore_renderer.bridge import Bridge
-from volleyscore_renderer.composition import SizeLimit
 from volleyscore_renderer.errors import JobCancelled, RendererError
 from volleyscore_renderer.render_job import GENERATING, Progress, RenderResult, space_shortage
+from volleyscore_renderer.size_limit import SizeLimit
 from volleyscore_renderer.storage import Storage
 from volleyscore_renderer.video_job import MAX_FINISHED, SAME_PROJECT, VideoJobs
 
