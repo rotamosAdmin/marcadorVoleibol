@@ -51,6 +51,13 @@ Los componentes comunes (botones, campos, píldoras, listas agrupadas, interrupt
 
 Cambiar el aspecto no puede obligar a cambiar pruebas. Las pruebas de Vitest se ejecutan en Node; la que necesite DOM (hoy `disputed-view.test.ts`) lo pide con `// @vitest-environment jsdom` en su primera línea. Las que recorran el DOM deben localizar los elementos por su rol y nombre accesible, por atributos `aria-*` o, si no hay otro modo, por `data-testid`. Nunca por clase: las clases son de presentación y pueden cambiar en cualquier momento. Por lo mismo, cada control conserva su semántica aunque cambie de aspecto (`role="switch"`, `<fieldset>` con `<legend>`, `aria-current`).
 
+### Cobertura
+
+- **Estudio (`web/`)**: `npm run coverage` ejecuta las pruebas y muestra un resumen (líneas, sentencias, funciones y ramas) de **todos** los ficheros de `src/`, también los que ninguna prueba carga; quedan fuera las pruebas, los `*.testing.ts` y los `*.contract.ts`. `src/domain/` tiene un umbral del 95 % de líneas: si baja, el comando falla. No hay umbral global: la cifra del total es informativa. El detalle por fichero está en `web/coverage/coverage-summary.json`.
+- **Renderer (`renderer/`)**: `pytest --cov` (con `pytest-cov`; en `pyproject.toml`, `[tool.coverage]`) muestra la cobertura de `volleyscore_renderer`. Para verla fichero a fichero: `pytest --cov --cov-report=term-missing`.
+- **En la CI** el trabajo de la web ejecuta `npm run coverage` en lugar de `npm test`, y los dos trabajos escriben su cobertura en el resumen del flujo (pestaña *Summary* de la ejecución).
+- **Pruebas estables**: una prueba no puede depender del reloj ni de esperas fijas. Para medir tiempos no se usa una aserción de milisegundos; para comprobar que algo «no ha empezado» se mira el estado del objeto o se espera a un evento, no a un `sleep`. `vite.config.ts` fija `testTimeout: 15_000` para los equipos cargados.
+
 ### Pruebas contra Redis
 
 El almacén y los límites del marcador en directo tienen pruebas de contrato (`live-store.contract.ts` y `rate-limits.contract.ts` en `src/server/`): lo que la API espera de ellos, igual en memoria que en Upstash. `npm test` las ejecuta siempre contra la memoria y, si están `TEST_KV_REST_API_URL` y `TEST_KV_REST_API_TOKEN`, también contra Redis; sin ellas, esas se omiten. En la CI se ejecutan contra un Redis con [`serverless-redis-http`](https://github.com/hiett/serverless-redis-http), que da la misma API HTTP que Upstash.
