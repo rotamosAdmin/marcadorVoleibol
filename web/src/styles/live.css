@@ -957,6 +957,11 @@ main.live-main {
   margin-top: 0.75rem;
 }
 
+/* «Histórico», debajo de «Partidos anteriores». */
+.live-matches details:not([hidden]) + details {
+  margin-top: 0.75rem;
+}
+
 /* El nombre, y a su altura, en el extremo derecho, guardar el partido. */
 .live-matches__header {
   display: flex;

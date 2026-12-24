@@ -26,6 +26,7 @@ import {
   correctServe,
   endMatch,
   formatCountdown,
+  isGone,
   redoLast,
   renameTeam,
   scorePoint,
@@ -61,7 +62,9 @@ const TEAMS = ['A', 'B'] as const;
 
 /**
  * Pantalla de anotar (L1). Con `editKey` (el enlace de edición), si este dispositivo no anota el
- * partido, ofrece tomar el control (L4). `signal` se cancela al salir de la pantalla.
+ * partido, ofrece tomar el control (L4). `signal` se cancela al salir de la pantalla. Un partido del
+ * «Histórico» se abre con la copia del dispositivo, sin enviar ni pedir nada a la nube y sin anotar
+ * (D3 de `historico-en-el-movil`).
  */
 export function createLiveView(
   live: LiveMatchRepository,
@@ -69,6 +72,7 @@ export function createLiveView(
   matchId: string,
   editKey: string | null,
   signal: AbortSignal,
+  cloud: LiveCloudClient = new LiveCloudClient(),
 ): HTMLElement {
   const root = element('div', { className: 'live' });
   // En claro salvo que se haya elegido oscuro (D5), también en los avisos y al tomar el control.
@@ -76,21 +80,21 @@ export function createLiveView(
   // El logotipo de la imagen y del PDF, ahora que hay conexión: al terminar puede no haberla.
   void preloadShareAssets();
   root.append(element('p', { className: 'live-message' }, 'Cargando el partido…'));
-  const cloud = new LiveCloudClient();
   const device = deviceId();
 
   const score = (match: LiveMatch, notice = '') => {
     const keeper = new LiveMatchKeeper(live, match);
-    const sync = new LiveSync(keeper, cloud, device);
+    // Del «Histórico»: la nube ya no lo tiene, no hay nada que enviar.
+    const sync = isGone(match) ? null : new LiveSync(keeper, cloud, device);
     root.replaceChildren(...mount(keeper, sync, themeToggle, signal, notice));
-    sync.start(signal);
+    sync?.start(signal);
   };
 
   live.get(matchId).then(
     (match) => {
       if (signal.aborted) return;
       const scoringHere = match && !match.cloud.lost && match.cloud.editKey === editKey;
-      if (match && (editKey === null || scoringHere)) {
+      if (match && (editKey === null || scoringHere || isGone(match))) {
         score(match);
       } else if (editKey !== null) {
         root.replaceChildren(
@@ -126,13 +130,18 @@ function notFound(): HTMLElement {
 
 function mount(
   keeper: LiveMatchKeeper,
-  sync: LiveSync,
+  /** `null` en un partido del «Histórico»: no se envía nada. */
+  sync: LiveSync | null,
   themeToggle: HTMLButtonElement,
   signal: AbortSignal,
   handOver: string,
 ): HTMLElement[] {
   /** Nombres y colores pueden cambiar mientras se anota. */
   const teams = () => keeper.match.teams;
+  /** Del «Histórico»: se ve, pero no se anota ni se comparte su enlace. */
+  const gone = sync === null;
+  /** Desde aquí no se anota: lo anota otro dispositivo o es del «Histórico». */
+  const frozen = () => gone || keeper.match.cloud.lost !== null;
 
   // Cabecera (D7): volver, el resultado en sets y compartir; debajo, el tema, el set en curso y los
   // ajustes. En horizontal es una franja de una línea con solo iconos: el texto queda para los
@@ -159,7 +168,10 @@ function mount(
     shareIcon(),
     element('span', { className: 'live-label' }, 'Compartir'),
   );
-  share.addEventListener('click', () => createShareDialog(keeper, sync));
+  share.hidden = gone;
+  share.addEventListener('click', () => {
+    if (sync) createShareDialog(keeper, sync);
+  });
   const settings = element(
     'button',
     { type: 'button', className: 'button button--plain live-top-button live-settings-button', ariaLabel: 'Ajustes del partido' },
@@ -288,9 +300,10 @@ function mount(
         teams: teams(),
         // El registro del dispositivo: sin conexión también.
         source: async () => matchShare(keeper.match),
-        code: keeper.match.cloud.code,
+        code: gone ? null : keeper.match.cloud.code,
         signal,
         draw,
+        history: !gone,
       });
     summary.replaceChildren(matchEnd(teams(), results, state.setsWon, liveStatsHash(keeper.match.id), share, draw));
   };
@@ -298,15 +311,15 @@ function mount(
   const bar = element('div', { className: 'live-bar' });
 
   const change = (apply: (match: LiveMatch) => LiveMatch) => {
-    // Con el control en otro dispositivo, aquí ya no se anota.
-    if (keeper.match.cloud.lost) return;
+    // Con el control en otro dispositivo, o del «Histórico», aquí ya no se anota.
+    if (frozen()) return;
     keeper.apply(apply);
     notice.textContent = '';
     render();
     tick();
     // El guardado es asíncrono: si falla, se avisa cuando termina.
     void keeper.saved.then(showWarning);
-    void sync.flush();
+    void sync?.flush();
   };
 
   /** El indicador apagado pasa el saque a ese equipo; entre sets, además empieza el set. */
@@ -320,25 +333,25 @@ function mount(
   const showWarning = () => {
     warning.textContent = keeper.saveFailed
       ? 'No se ha podido guardar en este dispositivo. Sigue anotando: se reintentará con el siguiente cambio.'
-      : sync.status === 'rejected'
+      : sync?.status === 'rejected'
         ? 'Enlace no válido, o partido caducado'
-        : sync.status === 'too-large'
+        : sync?.status === 'too-large'
           ? 'El partido es demasiado grande para enviarlo'
           : '';
   };
 
   const showSync = () => {
     // Al reintentar sin red se mantiene el aviso, para que no parpadee.
-    if (sync.status === 'sending') return;
+    if (!sync || sync.status === 'sending') return;
     status.textContent = syncLabel(sync.status);
   };
-  const stopListening = sync.onChange(() => {
+  const stopListening = sync?.onChange(() => {
     showSync();
     showWarning();
     // Al perder el control cambian los botones.
     if (keeper.match.cloud.lost) render();
   });
-  signal.addEventListener('abort', stopListening);
+  if (stopListening) signal.addEventListener('abort', stopListening);
 
   const requestTimeout = async (team: TeamId) => {
     if (timeoutNeedsConfirmation(keeper.match, team)) {
@@ -355,7 +368,7 @@ function mount(
   const render = () => {
     const view = viewLiveMatch(keeper.match);
     const { state, phase } = view;
-    const lost = keeper.match.cloud.lost !== null;
+    const lost = frozen();
     // Entre sets ya se muestra el siguiente, a 0-0: lo empieza el primer punto o el indicador de saque.
     const set = phase === 'between_sets' ? null : state.set;
     const serving = servingTeam(keeper.match);
@@ -387,7 +400,7 @@ function mount(
     }
     placeZones();
     showSummary(view);
-    bar.replaceChildren(...(lost ? lostControls() : controls(view)));
+    bar.replaceChildren(...(gone ? goneControls(view) : lost ? lostControls() : controls(view)));
     showSync();
     askToClose(view);
   };
@@ -402,7 +415,7 @@ function mount(
       return;
     }
     const last = keeper.match.events.at(-1)!.id;
-    if (keeper.match.cloud.lost || askedAt === last) return;
+    if (frozen() || askedAt === last) return;
     askedAt = last;
     const winner = state.setWinner ?? 'A';
     const score = state.set!.score;
@@ -480,7 +493,7 @@ function mount(
 
   const tick = () => {
     const now = Date.now();
-    const lost = keeper.match.cloud.lost !== null;
+    const lost = frozen();
     const playing = !lost && viewLiveMatch(keeper.match).phase === 'playing';
     const timeout = timeoutCountdown(keeper.match);
     for (const team of TEAMS) {
@@ -537,6 +550,14 @@ function mount(
         ),
       ),
     ];
+  };
+
+  /** Del «Histórico»: sin anotar; terminado, «Estadísticas» va en la ventana de fin de partido. */
+  const goneControls = ({ phase }: LiveView): HTMLElement[] => {
+    const back = element('a', { className: 'button button--filled live-close', href: HOME_HASH }, 'Volver');
+    if (phase === 'finished') return [actions(back)];
+    const stats = element('a', { className: 'button button--tinted', href: liveStatsHash(keeper.match.id) }, 'Estadísticas');
+    return [actions(stats, back)];
   };
 
   const actions = (...buttons: HTMLElement[]) => element('div', { className: 'live-actions' }, ...buttons);

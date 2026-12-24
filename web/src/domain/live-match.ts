@@ -76,6 +76,11 @@ export interface CloudLink {
   readonly code: string | null;
   /** Otro dispositivo ha tomado el control: desde aquí ya no se anota. `null` si se anota aquí. */
   readonly lost: LostControl | null;
+  /**
+   * Cuándo respondió la nube que ya no tiene el partido (caducado o borrado): pasa al «Histórico» y
+   * no se vuelve a preguntar por él ni se le envía nada. Opcional: los guardados antes no lo traen.
+   */
+  readonly gone?: Timestamp;
 }
 
 interface LostControl {
@@ -516,6 +521,17 @@ export function hasUnsentChanges({ revision, sent }: LiveMatch): boolean {
 export function withReadCode(match: LiveMatch, code: string): LiveMatch {
   if (match.cloud.code === code) return match;
   return { ...match, cloud: { ...match.cloud, code } };
+}
+
+/** La nube ya no tiene el partido: se marca para el «Histórico» (D1 de `historico-en-el-movil`). */
+export function markGone(match: LiveMatch, now = new Date()): LiveMatch {
+  if (match.cloud.gone) return match;
+  return { ...match, cloud: { ...match.cloud, gone: now.toISOString() } };
+}
+
+/** El partido está en el «Histórico»: solo en este dispositivo. */
+export function isGone(match: Pick<LiveMatch, 'cloud'>): boolean {
+  return match.cloud.gone !== undefined;
 }
 
 /**

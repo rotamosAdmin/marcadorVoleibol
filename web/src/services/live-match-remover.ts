@@ -1,6 +1,7 @@
 // «Eliminar» en «Partidos anteriores» (D7): borra el partido de la nube y luego del dispositivo. Sin
-// conexión no borra nada; si este dispositivo ya no lo anota, solo lo borra de aquí.
-import type { LiveMatch } from '../domain/live-match';
+// conexión no borra nada; si este dispositivo ya no lo anota, solo lo borra de aquí. Uno del
+// «Histórico» ya no está en la nube: se borra solo de aquí, sin red (D4 de `historico-en-el-movil`).
+import { isGone, type LiveMatch } from '../domain/live-match';
 import { matchTitle } from '../domain/match-share';
 import type { LiveMatchRepository } from '../storage/repositories';
 import type { LiveCloudClient } from './live-cloud-client';
@@ -39,6 +40,10 @@ export async function removeLiveMatch(
     }
   };
 
+  if (isGone(match)) {
+    const question = `¿Eliminar «${title}» de este dispositivo? Ya no está en la nube.`;
+    return (await confirm(question)) ? removeHere() : { kind: 'cancelled' };
+  }
   if (match.cloud.lost) return (await confirm(onlyHere)) ? removeHere() : { kind: 'cancelled' };
   if (!online()) return offline;
   if (!(await confirm(`¿Eliminar «${title}»? Dejará de verse con su enlace y se borrará de este dispositivo.`))) {

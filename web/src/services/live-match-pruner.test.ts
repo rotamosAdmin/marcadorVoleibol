@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLiveMatch, withReadCode, type LiveMatch } from '../domain/live-match';
+import { createLiveMatch, markGone, withReadCode, type LiveMatch } from '../domain/live-match';
 import type { LiveMatchRepository } from '../storage/repositories';
 import type { CheckResult } from './live-cloud-client';
 import { availableMatches, CHECKS_AT_ONCE } from './live-match-pruner';
@@ -43,39 +43,62 @@ function cloud(answer: (id: string) => CheckResult['kind']) {
 }
 
 describe('partidos anteriores', () => {
-  it('quita del dispositivo los que la nube ya no tiene, comprobándolos con su enlace de edición', async () => {
+  it('pasa al histórico, sin borrarlos, los que la nube ya no tiene, comprobándolos con su enlace de edición', async () => {
     const kept = match();
     const gone = match();
     const live = repository([kept, gone]);
     const remote = cloud((id) => (id === gone.id ? 'gone' : 'exists'));
-    const result = await availableMatches(live, remote);
-    expect(result.map((item) => item.id)).toEqual([kept.id]);
-    expect(live.ids()).toEqual([kept.id]);
+    const result = await availableMatches(live, remote, () => new Date('2026-12-24T10:00:00.000Z'));
+    expect(result.active.map((item) => item.id)).toEqual([kept.id]);
+    expect(result.history.map((item) => item.id)).toEqual([gone.id]);
+    expect(live.ids()).toEqual([kept.id, gone.id]);
+    expect((await live.get(gone.id))!.cloud.gone).toBe('2026-12-24T10:00:00.000Z');
+    expect((await live.get(kept.id))!.cloud.gone).toBeUndefined();
     expect(remote.state.calls).toContainEqual({ id: kept.id, key: kept.cloud.editKey });
   });
 
-  it('doce partidos caducados se quitan de 4 en 4', async () => {
+  it('doce partidos caducados pasan al histórico de 4 en 4', async () => {
     const live = repository(Array.from({ length: 12 }, () => match()));
     const remote = cloud(() => 'gone');
-    expect(await availableMatches(live, remote)).toEqual([]);
-    expect(live.ids()).toEqual([]);
+    const result = await availableMatches(live, remote);
+    expect(result.active).toEqual([]);
+    expect(result.history).toHaveLength(12);
+    expect(live.ids()).toHaveLength(12);
     expect(remote.state.calls).toHaveLength(12);
     expect(remote.state.maxBusy).toBe(CHECKS_AT_ONCE);
     expect(CHECKS_AT_ONCE).toBe(4);
   });
 
-  it('sin conexión o sin respuesta de la nube no quita ninguno', async () => {
-    const live = repository(Array.from({ length: 6 }, () => match()));
+  it('sin conexión, con un 429 o sin respuesta de la nube no cambia ninguno', async () => {
+    const stored = Array.from({ length: 6 }, () => match());
+    const live = repository(stored);
     const result = await availableMatches(live, cloud(() => 'unknown'));
-    expect(result).toHaveLength(6);
-    expect(live.ids()).toHaveLength(6);
+    expect(result.active).toHaveLength(6);
+    expect(result.history).toEqual([]);
+    expect(await live.list()).toEqual(stored);
+  });
+
+  it('no vuelve a preguntar por los que ya están en el histórico', async () => {
+    const old = markGone(match(), new Date('2026-12-01T10:00:00.000Z'));
+    const live = repository([old]);
+    const remote = cloud(() => 'exists');
+    const result = await availableMatches(live, remote);
+    expect(result.history).toEqual([old]);
+    expect(remote.state.calls).toEqual([]);
+  });
+
+  it('ordena el histórico del cambio más reciente al más antiguo', async () => {
+    const older = { ...match(), updatedAt: '2026-11-01T10:00:00.000Z' };
+    const newer = { ...match(), updatedAt: '2026-11-20T10:00:00.000Z' };
+    const result = await availableMatches(repository([older, newer]), cloud(() => 'gone'));
+    expect(result.history.map((item) => item.id)).toEqual([newer.id, older.id]);
   });
 
   it('da los que aún no tienen código, sin preguntar a la nube', async () => {
     const pending = match(false);
     const remote = cloud(() => 'gone');
     const result = await availableMatches(repository([pending]), remote);
-    expect(result.map((item) => item.id)).toEqual([pending.id]);
+    expect(result.active.map((item) => item.id)).toEqual([pending.id]);
     expect(remote.state.calls).toEqual([]);
   });
 });
