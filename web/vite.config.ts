@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -39,6 +40,36 @@ const absoluteNotFoundPaths: Plugin = {
   },
 };
 
+/**
+ * Publica `sw/service-worker.js` como `sw.js`, con la lista de `assets/` (y los iconos) de esta compilación y una versión
+ * que cambia con ella: así el navegador ve un `sw.js` distinto en cada publicación (D2 de `web-sin-conexion`).
+ */
+const PRECACHED_PUBLIC = ['apple-touch-icon.png', 'favicon.png'];
+
+const serviceWorker: Plugin = {
+  name: 'volleyscore-service-worker',
+  apply: 'build',
+  enforce: 'post',
+  generateBundle: {
+    order: 'post',
+    handler(_, bundle) {
+      // Los iconos de `public/` también: la cabecera muestra uno.
+      const files = [...Object.keys(bundle).filter((name) => name.startsWith('assets/')), ...PRECACHED_PUBLIC].sort();
+      const page = bundle['index.html'];
+      const hash = createHash('sha256');
+      hash.update(page?.type === 'asset' ? page.source : '');
+      for (const name of files) hash.update(`\n${name}`);
+      const build = { version: hash.digest('hex').slice(0, 12), files };
+      const code = readFileSync(new URL('./sw/service-worker.js', import.meta.url), 'utf-8');
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: `self.__VOLLEYSCORE_BUILD__ = ${JSON.stringify(build)};\n${code}`,
+      });
+    },
+  },
+};
+
 /** La versión es la de `__version__` en Python: la misma que el `.exe` y la etiqueta. */
 function appVersion(): string {
   const code = readFileSync(
@@ -54,7 +85,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   // La aplicación de Windows la sirve bajo una ruta que cambia en cada arranque.
   base: './',
-  plugins: [devApi, absoluteNotFoundPaths],
+  plugins: [devApi, absoluteNotFoundPaths, serviceWorker],
   build: {
     rollupOptions: {
       // `404.html` es la página que Vercel sirve para una dirección que no existe.

@@ -278,6 +278,8 @@ También sale si la nube rechaza el partido por un límite de uso, y se reintent
 
 <img src="capturas/web-13-anotar-sin-conexion.png" width="280" alt="Aviso de sin conexión">
 
+La web también **se abre sin conexión** una vez visitada con red en ese navegador: si el móvil cierra la pestaña o se recarga en el pabellón sin cobertura, se abren la portada, «Anotar un partido en directo» y la pantalla de anotar, el partido sigue en **Partidos anteriores** con **Continuar** y lo anotado se envía al volver la red. Con red, la página se pide primero a internet; si no contesta en 3 segundos, se abre la copia guardada. Seguir un partido y lo que pide la nube (importar, el código, eliminar) siguen necesitando conexión. Solo en la web: el programa de Windows no lo usa.
+
 Otros avisos de esta pantalla:
 
 - «No se ha podido guardar en este dispositivo…»: se reintenta con el siguiente cambio.
@@ -351,6 +353,12 @@ Una dirección de la web publicada que no existe (`https://marcador.rotamos.es/p
 | <img src="capturas/web-35-pagina-no-encontrada.png" width="250" alt="Página no encontrada, en claro"> | <img src="capturas/web-36-pagina-no-encontrada-oscuro.png" width="250" alt="Página no encontrada, en oscuro"> |
 
 **Ir a la portada** abre la portada enseguida; si no se pulsa, a los 5 segundos se abre sola (también sin JavaScript). La respuesta sigue siendo un 404 y no la indexan los buscadores. Las rutas de `/api/` no cambian: siguen respondiendo en JSON.
+
+#### Versión nueva
+
+Cuando se publica una versión nueva de la web, la siguiente vez que se abre (o al volver a la pestaña) aparece abajo «Hay una versión nueva» con **Actualizar**, que la carga. Mientras no se pulsa, se sigue usando la anterior; no se recarga sola. En la pantalla de anotar no aparece: espera a que se salga de ella, para no interrumpir un partido.
+
+<img src="capturas/web-37-aviso-version-nueva.png" width="280" alt="Aviso de versión nueva en la portada">
 
 ### 3.8 Biblioteca de patrocinadores
 
@@ -1135,7 +1143,7 @@ MP4 con las pantallas previas activadas y la grabación con el marcador superpue
 | Marcador | Siempre se calcula a partir de la lista de eventos: al corregir uno, se actualiza todo lo posterior |
 | Almacenamiento web | En el navegador del dispositivo y en la nube; los partidos se borran de la nube 30 días después del último cambio |
 | Almacenamiento Windows | `%LOCALAPPDATA%\VolleyScore`: proyectos, preferencias y registro técnico |
-| Conexión | La web anota sin conexión; el programa solo la necesita para importar por código |
+| Conexión | La web anota y se abre sin conexión una vez visitada; el programa solo la necesita para importar por código |
 | Idioma | Español |
 | Letra | La del sistema en dispositivos de Apple; en los demás, Inter |
 | Tema | La cabecera, la barra de estado, las portadas y los diálogos siguen el tema claro u oscuro del sistema, salvo en la web, donde la portada y el formulario de partido nuevo llevan el elegido en el dispositivo, claro mientras no se elija otro, igual que anotar y seguir, con el azul como color de lo que se puede pulsar. El resto de pantallas, también, salvo anotar y seguir, que son claras mientras no se elija oscuro, y el escenario, que es siempre oscuro. Las tarjetas y listas no tienen borde; las opciones de activar son interruptores y las de elegir una entre pocas, controles segmentados |

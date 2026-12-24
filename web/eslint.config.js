@@ -56,6 +56,11 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
+    // El `service worker` (`web-sin-conexion`): un script clásico, sin módulos.
+    files: ['sw/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: globals.serviceworker },
+  },
+  {
     // `domain/` es lógica pura: sin interfaz, sin almacenamiento y sin navegador.
     files: ['src/domain/**/*.ts'],
     // Solo los globales del lenguaje (D5): ni `localStorage`, ni `fetch`, ni nada del navegador.

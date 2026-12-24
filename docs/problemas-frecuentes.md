@@ -176,6 +176,14 @@ Puede ser una red que no responde: la wifi está conectada pero no deja pasar na
 
 Si no es eso, la nube no acepta el partido por ahora, normalmente por un límite de uso: muchos envíos seguidos desde la misma conexión, o se han creado hoy demasiados partidos nuevos en toda la web. Sigue anotando: se guarda en el dispositivo y se envía solo en cuanto la nube lo acepta (a más tardar, en una hora; si es el tope de partidos nuevos, en un día).
 
+## La web no se abre sin cobertura
+
+Se abre sin conexión solo si antes se abrió con red en ese mismo navegador (y en el mismo móvil): ábrela con conexión antes del partido. Una ventana privada o de incógnito lo olvida al cerrarse, y también se olvida al borrar los datos del navegador para la web; esto último borra además los partidos guardados en el dispositivo. Seguir un partido siempre necesita conexión.
+
+## Sale «Hay una versión nueva»
+
+Se ha publicado una versión nueva de la web. Pulsa **Actualizar** para cargarla; si no, sigues con la anterior hasta que lo hagas. No sale en la pantalla de anotar: si estás anotando, aparece al salir de ella. Los partidos guardados no cambian.
+
 ## Al anotar sale «El partido es demasiado grande para enviarlo»
 
 El partido ocupa más de lo que admite la nube. Es muy raro: un partido de cinco sets largos ocupa menos de la mitad. Sigue anotando: todo se guarda en el dispositivo, pero quien lo sigue ya no ve los cambios. Al terminar, usa **Descargar** en **Partidos anteriores** para tener el archivo.
