@@ -6,11 +6,11 @@ Dos grupos, dos incidencias y dos PR independientes.
 
 Incidencia: #359. Hallazgos: `AUD-SEC-WEB-001`, `AUD-PRF-004`.
 
-- [ ] 1.1 `headers` en `vercel.json` con la política y las cabeceras de D1 y la caché de D2
+- [x] 1.1 `headers` en `vercel.json` con la política y las cabeceras de D1 y la caché de D2
 - [ ] 1.2 En la versión de prueba del PR, recorrer portada, anotar, seguir, partidos disputados y patrocinadores sin violaciones en la consola; corregir lo que salga
 - [ ] 1.3 `curl -sI` de la versión de prueba: cabeceras presentes en `/` y caché larga en `/assets/*`
-- [ ] 1.4 `docs/despliegue.md`: las cabeceras y cómo comprobarlas
-- [ ] 1.5 `npm run build` en `web/`
+- [x] 1.4 `docs/despliegue.md`: las cabeceras y cómo comprobarlas
+- [x] 1.5 `npm run build` en `web/`
 
 ## 2. Fuentes ligeras
 
