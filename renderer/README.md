@@ -63,9 +63,10 @@ Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos
   - `storage.py`: proyectos y preferencias en el disco.
   - `single_instance.py` y `webview2.py`: una sola ventana y aviso si falta WebView2.
   - `unblock.py`: quita la marca de descarga de Windows a los ficheros del programa al arrancar.
-  - `video_job.py`: generación del vídeo del proyecto en segundo plano.
+  - `video_job.py`: la cola de vídeos y el hilo que los genera, uno tras otro.
+  - `queue_file.py`: `cola.json`, lo que queda en la cola al cerrar; lo lee, lo escribe y comprueba cada entrada.
   - `self_test.py`: `--self-test ZIP VIDEO CARPETA`, para probar el ejecutable sin pulsar nada.
-  - `preflight.py`: errores y advertencias antes de empezar; es la entrada a los demás.
+  - `preflight.py`: errores y advertencias antes de empezar; es la entrada a los demás. `Preflight.ready()` da el proyecto, el vídeo y FFmpeg ya comprobados o lanza el primer error. También lo que se muestra del vídeo y del peso máximo mientras se eligen.
   - `project_package.py` y `safe_svg.py`: lectura segura del ZIP.
   - `ffmpeg_tools.py` y `video_info.py`: localización de FFmpeg y análisis del vídeo.
   - `placement.py` y `rasterizer.py`: posición y dibujo del marcador.

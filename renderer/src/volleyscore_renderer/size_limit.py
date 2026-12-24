@@ -59,6 +59,21 @@ class SizeLimit:
     slow: bool = False
 
 
+# As the interface calls them: one pass or two.
+MODES = ("fast", "slow")
+
+
+def parse_limit(max_bytes: int | None, mode: str) -> SizeLimit | None:
+    """The limit chosen in the interface, or `None` if there is none. Raises `ValueError` if not valid."""
+    if mode not in MODES:
+        raise ValueError("Unknown mode")
+    if max_bytes is None:
+        return None
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
+        raise ValueError("Invalid size limit")
+    return SizeLimit(max_bytes, slow=mode == "slow")
+
+
 def estimate_mp4_bytes(
     video: VideoInfo, quality: Quality, intro_ms: int = 0, closing_ms: int = 0, *, original_bytes: int
 ) -> int:

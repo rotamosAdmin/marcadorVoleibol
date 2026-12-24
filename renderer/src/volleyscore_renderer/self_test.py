@@ -180,8 +180,8 @@ def _result(jobs: VideoJobs) -> Path | None:
 
 
 def _from_exported(copy: Path, video: Path, folder: Path) -> Path:
-    checks = check_inputs(copy, video)
-    return render(RenderJob(checks.package, checks.video, checks.tools, folder, "exportado", HIGH)).file
+    package, video_info, tools = check_inputs(copy, video).ready()
+    return render(RenderJob(package, video_info, tools, folder, "exportado", HIGH)).file
 
 
 def _digest(path: Path) -> str:
