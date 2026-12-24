@@ -16,7 +16,7 @@ Desde `renderer/`, en PowerShell:
 ```powershell
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt
+python -m pip install --require-hashes -r requirements-dev.txt
 ruff check
 pytest
 ```
@@ -93,5 +93,5 @@ Las reglas que no dependen de la herramienta quedan fuera de esa capa y se prueb
 ### Carpeta del programa y ficheros de Windows
 
 `install.py` es el único módulo que sabe si el programa va empaquetado con PyInstaller (`sys.frozen`, `sys._MEIPASS`): da la carpeta del ejecutable (`program_folder()`) y los datos incluidos en él (`bundled(nombre)`). `windows_files.py` reúne lo que Windows exige a los ficheros: el reintento cuando un antivirus tiene el fichero abierto (`retry_on_permission`), la escritura segura (`write_safely`) y los nombres reservados (`is_reserved_name`, `output_name`).
-- `requirements*.txt`: versiones exactas.
+- `requirements*.in` y `requirements*.txt`: las directas, y todas con versión exacta y huellas (ver «Subir una dependencia de Python» en `docs/desarrollo.md`).
 - `bundle/`: licencias y aviso que acompañan al programa y notas de la release.

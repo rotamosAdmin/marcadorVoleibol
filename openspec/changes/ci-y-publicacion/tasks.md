@@ -16,11 +16,11 @@ Incidencia: #368. Hallazgos: `AUD-QA-002`, `AUD-QA-007`, `AUD-QA-008`.
 
 Incidencia: #369. Hallazgos: `AUD-QA-006`, `AUD-SEC-REN-004`.
 
-- [ ] 2.1 `.github/dependabot.yml` (D4)
-- [ ] 2.2 Acciones fijadas por SHA en los tres workflows
-- [ ] 2.3 Trabajo `audit` que avisa sin bloquear
-- [ ] 2.4 `requirements*.in` y `requirements*.txt` con hashes; `--require-hashes` en `build.ps1` y en la CI
-- [ ] 2.5 `docs/desarrollo.md`: cómo subir una dependencia de Python
+- [x] 2.1 `.github/dependabot.yml` (D4)
+- [x] 2.2 Acciones fijadas por SHA en los tres workflows
+- [x] 2.3 Trabajo `audit` que avisa sin bloquear
+- [x] 2.4 `requirements*.in` y `requirements*.txt` con hashes; `--require-hashes` en `build.ps1` y en la CI
+- [x] 2.5 `docs/desarrollo.md`: cómo subir una dependencia de Python
 - [ ] 2.6 La CI pasa entera y `build.ps1` compila en local
 
 ## 3. Autoprueba del `.exe` por `data-testid`

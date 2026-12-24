@@ -121,7 +121,7 @@ Los requisitos y las decisiones de diseño están en `openspec/`, y las tareas, 
 
 Las comprobaciones dependen de lo que cambie el PR: CI (web y renderer) se omite si solo toca `openspec/`, `docs/`, `scripts/`, `.gitignore` o archivos `.md`; OpenSpec solo se valida si toca `openspec/`; y el ejecutable solo se empaqueta si toca el programa. CI se ejecuta siempre, aunque se salte las pruebas, y termina con el trabajo `ok`, que falla si algo falló y pasa si todo pasó o se omitió: es la comprobación obligatoria para fusionar en `main`.
 
-Al fusionar, CI y OpenSpec se repiten en `main`, con todas las pruebas, para ver un `main` roto en cuanto ocurre. En `main` no se cancela una ejecución por llegar otra: cada commit fusionado necesita su CI en verde para poder publicarse. Todos los trabajos tienen un tiempo máximo (`timeout-minutes`): 15 minutos la web, 25 el renderer, 20 el empaquetado y 10 OpenSpec.
+Al fusionar, CI y OpenSpec se repiten en `main`, con todas las pruebas, para ver un `main` roto en cuanto ocurre. En `main` no se cancela una ejecución por llegar otra: cada commit fusionado necesita su CI en verde para poder publicarse. Las acciones de los flujos están fijadas por SHA y las dependencias se vigilan (ver «Dependencias vigiladas»). Todos los trabajos tienen un tiempo máximo (`timeout-minutes`): 15 minutos la web, 25 el renderer, 20 el empaquetado y 10 OpenSpec.
 
 ### Configuración de GitHub
 
@@ -138,6 +138,28 @@ gh api repos/rotamosAdmin/marcadorVoleibol/rulesets --jq '.[] | [.name, .target,
 ```
 
 El primero da `["ok"]` si la protección es de rama clásica; si se hizo con un ruleset, aparece en el segundo con destino `branch`, y la regla de etiquetas, con destino `tag`.
+
+### Dependencias vigiladas
+
+- **Dependabot** (`.github/dependabot.yml`) revisa cada semana las acciones de GitHub, `web/` (npm) y `renderer/` (pip), y abre un PR por ecosistema con las actualizaciones menores y de parche juntas. Esos PR no son incidencias del tablero: se revisan, se comprueba que CI pasa y se fusionan o se cierran.
+- **Acciones fijadas por SHA**: en los flujos, cada `uses:` lleva el commit completo y la versión en un comentario (`actions/checkout@3d3c… # v7`). Dependabot actualiza las dos cosas. Para fijar una nueva a mano: `gh api repos/<dueño>/<acción>/commits/<etiqueta> --jq .sha`.
+- **Auditoría**: el trabajo `audit` de CI ejecuta `npm audit --omit=dev` y `pip-audit -r renderer/requirements.txt`. Avisa (anotación amarilla en el resumen del flujo) pero no bloquea ni cuenta para `ok`.
+
+### Subir una dependencia de Python
+
+`renderer/requirements.in`, `requirements-dev.in` y `requirements-build.in` tienen solo las dependencias directas; los `requirements*.txt` se generan de ellos con todas las indirectas y la huella SHA-256 de cada fichero. Cada instalación (`build.ps1`, CI) usa `pip install --require-hashes`: si un paquete descargado no coincide con su huella, la instalación falla.
+
+Para subir una versión (o cuando Dependabot proponga una), cambia la versión en el `.in` y regenera, desde `renderer/` y con Python 3.12 en Windows (los `.txt` dependen de la plataforma: `colorama`, `pywin32-ctypes`…). El orden importa, porque los otros dos usan `requirements.txt` como restricción:
+
+```powershell
+py -3.12 -m venv $env:TEMP\pip-tools; & $env:TEMP\pip-tools\Scripts\pip install pip-tools
+foreach ($n in "", "-dev", "-build") {
+    & $env:TEMP\pip-tools\Scripts\pip-compile --generate-hashes --strip-extras --allow-unsafe --no-header `
+        --annotation-style=line --output-file "requirements$n.txt" "requirements$n.in"
+}
+```
+
+Después, `ruff check`, `pytest` y `./build.ps1` deben pasar. Si Dependabot abre un PR que cambia solo un `.in` (o un `.txt` sin huellas coherentes), regenera los tres `.txt` con la orden anterior en la misma rama.
 
 ### Publicar una versión
 

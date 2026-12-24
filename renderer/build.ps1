@@ -30,7 +30,8 @@ $info = Join-Path $build "build-info.json"
 Set-Content $info (@{ date = $date } | ConvertTo-Json -Compress) -Encoding utf8NoBOM
 py -3.12 -m venv $venv
 $python = Join-Path $venv "Scripts/python.exe"
-& $python -m pip install --quiet --disable-pip-version-check -r "$renderer/requirements-build.txt"
+# Con `--require-hashes`: si un paquete descargado no coincide con su huella, la compilación falla.
+& $python -m pip install --quiet --disable-pip-version-check --require-hashes -r "$renderer/requirements-build.txt"
 
 & $python -m PyInstaller --noconfirm --onedir --windowed --log-level WARN `
     --name "VolleyScore" `
@@ -53,7 +54,9 @@ Copy-Item "$ffmpeg/README.txt" "$licenses/FFmpeg-compilacion.txt"
 $base = & $python -c "import sys; print(sys.base_prefix)"
 Copy-Item "$base/LICENSE.txt" "$licenses/Python.txt"
 # Las de requirements.txt, que van dentro del ejecutable. Las que no traen su texto están en bundle/licencias.
-$packages = Get-Content "$renderer/requirements.txt" | Select-String '^(\w+)==' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+# Sus nombres están normalizados con guiones (`resvg-py`); en el disco y en bundle/licencias, con guion bajo.
+$packages = Get-Content "$renderer/requirements.txt" | Select-String '^([A-Za-z0-9_.-]+)==' |
+    ForEach-Object { $_.Matches[0].Groups[1].Value -replace '[-.]', '_' }
 foreach ($package in $packages) {
     $info = (Get-ChildItem -Directory "$venv/Lib/site-packages/$package-*.dist-info").FullName
     $text = Get-ChildItem "$info/licenses/LICENSE*" -ErrorAction SilentlyContinue | Select-Object -First 1
