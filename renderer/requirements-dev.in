@@ -1,0 +1,7 @@
+# Desarrollo y pruebas, además de las de ejecución. `requirements-dev.txt` se genera desde aquí.
+-c requirements.txt
+-r requirements.in
+
+pillow==13.0.0
+pytest==9.2.0
+ruff==0.17.6

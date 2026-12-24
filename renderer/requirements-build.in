@@ -1,0 +1,5 @@
+# Generación del ejecutable, además de las de ejecución. `requirements-build.txt` se genera desde aquí.
+-c requirements.txt
+-r requirements.in
+
+pyinstaller==6.22.3

@@ -1,0 +1,27 @@
+# Vigila las dependencias cada semana. Las actualizaciones menores y de parche van en un solo PR por
+# ecosistema. Los PR de Dependabot no son incidencias del tablero (D4 de `ci-y-publicacion`).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /renderer
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        update-types: [minor, patch]
