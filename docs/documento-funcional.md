@@ -84,9 +84,15 @@ Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ve
 | **Anotar un partido en directo** | Botón azul relleno, el que más destaca. Abre el formulario de un partido nuevo |
 | **Seguir un partido** | Botón azul claro. Despliega pegado a él, en el mismo color, el campo **Código del partido** (etiqueta en gris oscuro y fondo blanco) y el botón **Seguir**. No distingue mayúsculas |
 | **Patrocinadores** | Botón azul claro bajo los otros dos. Abre la [biblioteca de patrocinadores](#38-biblioteca-de-patrocinadores). Solo se ve si la biblioteca tiene algún patrocinador: con la biblioteca vacía no aparece (en las capturas, vacía), y se llega a ella desde **Patrocinadores** de un proyecto, con **Añadir el primero**. Reaparece al añadir el primero y vuelve a ocultarse al quitar el último |
-| Pie | Versión de la aplicación |
+| Pie | Versión de la aplicación y, a su lado, **Instalar** (ver más abajo) |
 
 La portada se ve en claro hasta que se elige oscuro con el botón de la cabecera: una **luna** (en claro) o un **sol** (en oscuro), arriba a la derecha, en la fila del logotipo y **Marcador**. Es la elección de todo el dispositivo (ver el inicio de esta sección); no sigue el tema del sistema. Todo su texto, también lo que despliega **Seguir un partido** (etiqueta, campo, lo escrito en él y **Seguir**), usa la misma tipografía que **Anotar un partido en directo**. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
+
+**Instalar** aparece en el pie, junto a la versión, solo cuando el navegador ofrece instalar la web como aplicación (Chrome y Edge, en Android y en el ordenador). Al pulsarlo el sistema pide confirmar y «Marcador», con el icono de Rotamos, queda en la pantalla de inicio; se abre en la portada a pantalla completa, sin la barra del navegador. No aparece si ya se abrió desde la aplicación instalada, en cuanto se instala, si el navegador no lo ofrece (Safari de iPhone: ahí se instala con **Compartir** → **Añadir a pantalla de inicio**) ni en el programa de Windows.
+
+<img src="capturas/web-38-instalar.png" width="280" alt="Portada con Instalar junto a la versión">
+
+Al crear un partido, la web pide además al navegador que conserve sus datos aunque le falte espacio. No sale ningún aviso ni se impide nada si lo rechaza: el partido se crea igual.
 
 En una pantalla ancha los dos botones se colocan en paralelo:
 

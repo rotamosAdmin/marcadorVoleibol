@@ -180,6 +180,14 @@ Si no es eso, la nube no acepta el partido por ahora, normalmente por un límite
 
 Se abre sin conexión solo si antes se abrió con red en ese mismo navegador (y en el mismo móvil): ábrela con conexión antes del partido. Una ventana privada o de incógnito lo olvida al cerrarse, y también se olvida al borrar los datos del navegador para la web; esto último borra además los partidos guardados en el dispositivo. Seguir un partido siempre necesita conexión.
 
+## En el iPhone no veo los partidos al abrir la aplicación instalada
+
+En el iPhone, «Marcador» instalada en la pantalla de inicio guarda sus datos aparte de Safari: los partidos anotados en Safari no aparecen en ella, ni al revés. Anota siempre en el mismo sitio: instálala antes de empezar el partido. Un partido ya anotado en Safari sigue en Safari, en **Partidos anteriores**; se puede guardar con **Descargar** y no depender de él. En Android y en el ordenador no pasa: comparten los datos con el navegador.
+
+## No me sale «Instalar»
+
+Solo sale cuando el navegador ofrece instalar la web (Chrome o Edge, en Android y en el ordenador) y aún no está instalada. En el iPhone no hay botón: **Compartir** → **Añadir a pantalla de inicio**. En una ventana privada o de incógnito tampoco se ofrece.
+
 ## Sale «Hay una versión nueva»
 
 Se ha publicado una versión nueva de la web. Pulsa **Actualizar** para cargarla; si no, sigues con la anterior hasta que lo hagas. No sale en la pantalla de anotar: si estás anotando, aparece al salir de ella. Los partidos guardados no cambian.

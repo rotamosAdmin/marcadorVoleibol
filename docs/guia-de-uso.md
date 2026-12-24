@@ -48,6 +48,13 @@ En el pabellón puede no haber red. Abre la web con conexión antes del partido 
 
 Si al abrir la web sale «Hay una versión nueva», pulsa **Actualizar** cuando te venga bien; mientras anotas no aparece.
 
+### Instalar la web como aplicación
+
+Instalada, la web se abre desde la pantalla de inicio sin la barra del navegador, y el navegador conserva mejor sus datos (los partidos anotados y el histórico).
+
+- **Android (Chrome) y ordenador (Chrome o Edge)**: abre [marcador.rotamos.es](https://marcador.rotamos.es) y pulsa **Instalar**, en el pie de la portada, junto a la versión. Confirma y aparece «Marcador» con el icono de Rotamos. Si no ves **Instalar**, es que el navegador no lo ofrece o ya está instalada.
+- **iPhone (Safari)**: no hay botón. Pulsa **Compartir** y **Añadir a pantalla de inicio**. Hazlo antes de anotar: la aplicación instalada tiene su propio almacenamiento y no ve los partidos anotados en Safari.
+
 ### Anotar con todos los sets
 
 En un torneo en el que se juegan los tres sets (o los cinco) aunque un equipo ya haya ganado los necesarios, activa **Jugar todos los sets** al crear el partido en **Anotar un partido en directo** (bajo «Se juega», solo al mejor de 3 o de 5) o después, en los ajustes (la ruedecita). Al ganar el set que le da el partido a un equipo, la pregunta dice «… gana el set 25-20 y el partido.»; tras cerrarlo hay descanso, sigue el set siguiente y bajo el título ves «Ganador: … · queda 1 set». El partido termina al cerrar el último set. Quien lo sigue ve lo mismo. Una vez que un equipo tiene los sets necesarios, la opción ya no se puede quitar.

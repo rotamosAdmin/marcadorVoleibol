@@ -2,12 +2,14 @@ import { disclosureGroup } from '../components/disclosure';
 import { element } from '../util/element';
 import { field } from '../components/field';
 import { createLibraryLink } from '../components/library-link';
+import { createInstallButton } from '../components/install-button';
 import { createVersionLine } from '../components/version-line';
+import type { InstallPrompt } from '../services/install-prompt';
 import type { SponsorStore } from '../services/sponsor-store';
 import { followHash, LIVE_NEW_HASH } from '../routes/routes';
 
 /** Portada de la web: anotar en directo o seguir un partido. */
-export function createHomeView(sponsors: SponsorStore): HTMLElement {
+export function createHomeView(sponsors: SponsorStore, install: InstallPrompt | null): HTMLElement {
   const code = element('input', { name: 'code', autocomplete: 'off', autocapitalize: 'characters' });
   const follow = element(
     'form',
@@ -33,6 +35,6 @@ export function createHomeView(sponsors: SponsorStore): HTMLElement {
       ...disclosure('Seguir un partido', [follow]).nodes,
       createLibraryLink(sponsors),
     ),
-    createVersionLine(null),
+    element('div', { className: 'home-footer' }, createVersionLine(null), ...(install ? [createInstallButton(install)] : [])),
   );
 }

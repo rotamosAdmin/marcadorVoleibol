@@ -376,6 +376,23 @@ main[data-section='design'] {
   justify-content: center;
 }
 
+.home-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+}
+
+.home-footer .install[hidden] {
+  display: none;
+}
+
+.home-footer .version {
+  margin: 0;
+}
+
 .version {
   margin: var(--space-6) 0 0;
   color: var(--text-secondary);
