@@ -26,7 +26,7 @@ Incidencia: #372. Hallazgos: `AUD-QA-001` (primera parte). Depende del grupo 1.
 
 Incidencia: #373. Hallazgos: `AUD-QA-001` (segunda parte). Depende del grupo 1.
 
-- [ ] 3.1 Pruebas de `queue-panel`: poner en cola, mover, quitar y cancelar con un escritorio falso
-- [ ] 3.2 Pruebas de `format-rules-form` e `initial-state-form`: lo que se guarda y los errores
-- [ ] 3.3 Lógica que salga de las vistas, como funciones puras en `domain/` con sus pruebas
-- [ ] 3.4 `npm run coverage`: los tres por encima del 60 %
+- [x] 3.1 Pruebas de `queue-panel`: poner en cola, mover, quitar y cancelar con un escritorio falso
+- [x] 3.2 Pruebas de `format-rules-form` e `initial-state-form`: lo que se guarda y los errores
+- [x] 3.3 Lógica que salga de las vistas, como funciones puras en `domain/` con sus pruebas
+- [x] 3.4 `npm run coverage`: los tres por encima del 60 %
