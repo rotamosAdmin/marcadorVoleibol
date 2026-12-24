@@ -10,7 +10,7 @@ import { winnerLine } from '../domain/winner-line';
 import type { Score } from '../domain/project';
 import { exportFileName } from '../format/export-project';
 import { LiveCloudClient } from '../services/live-cloud-client';
-import { availableMatches } from '../services/live-match-pruner';
+import { availableMatches, splitMatches } from '../services/live-match-pruner';
 import { removeLiveMatch } from '../services/live-match-remover';
 import { createPackage, saveCopy } from '../services/save-copy';
 import { canShareFile } from '../services/share-files';
@@ -24,9 +24,10 @@ const ZIP_TYPE = 'application/zip';
 
 /**
  * Los partidos que se anotan en este dispositivo, plegados, para continuarlos, guardarlos o
- * eliminarlos (L1). Sin ninguno no ocupa nada. Solo existe en el navegador. Los que ya no están en la nube no se
- * muestran: no se podrían seguir ni anotar. Los terminados muestran su resultado, que abre el
- * historial, y comparten su enlace (D8).
+ * eliminarlos (L1). Sin ninguno no ocupa nada. Solo existe en el navegador. Los terminados muestran
+ * su resultado, que abre el historial, y comparten su enlace (D8). Los que ya no están en la nube van
+ * aparte, en «Histórico» (`historico-en-el-movil`, D2): con su fecha y su resultado, que abre su final
+ * con la copia del dispositivo; se descargan y se eliminan, pero no se continúan ni comparten su enlace.
  */
 export function createLiveMatchList(
   live: LiveMatchRepository,
@@ -41,6 +42,13 @@ export function createLiveMatchList(
     element('summary', { className: 'button button--tinted' }, 'Partidos anteriores'),
     items,
   );
+  const historyItems = element('ul', { className: 'project-list ios-list' });
+  const history = element(
+    'details',
+    { hidden: true },
+    element('summary', { className: 'button button--tinted' }, 'Histórico'),
+    historyItems,
+  );
   const status = element('p', { className: 'error', role: 'alert' });
   const note = element('p', { className: 'muted', role: 'status' });
 
@@ -48,12 +56,14 @@ export function createLiveMatchList(
 
   const refresh = async (checkCloud = false) => {
     try {
-      const matches = checkCloud ? await availableMatches(live, cloud) : await live.list();
+      const { active, history: gone } = checkCloud ? await availableMatches(live, cloud) : splitMatches(await live.list());
       if (signal.aborted) return;
       // Sin las tipografías no se puede crear el archivo: así luego funciona sin conexión.
-      if (matches.length > 0) loadTextMeasurer().catch(() => undefined);
-      items.replaceChildren(...matches.map(matchItem));
-      previous.hidden = matches.length === 0;
+      if (active.length + gone.length > 0) loadTextMeasurer().catch(() => undefined);
+      items.replaceChildren(...active.map(matchItem));
+      previous.hidden = active.length === 0;
+      historyItems.replaceChildren(...gone.map(historyItem));
+      history.hidden = gone.length === 0;
     } catch (error) {
       console.error('No se han podido leer los partidos en directo', error);
       status.textContent = 'No se han podido leer los partidos que anotas en este dispositivo.';
@@ -172,9 +182,40 @@ export function createLiveMatchList(
     );
   };
 
+  /** Uno del «Histórico»: la fecha en que se creó y cómo quedó; el resultado abre su final (D3). */
+  const historyItem = (match: LiveMatch): HTMLElement => {
+    const { phase, state } = viewLiveMatch(match);
+    const finished = phase === 'finished';
+    const title = matchTitle(match.teams);
+    const progress = isDraw(finished, state.matchWinner)
+      ? [`Empate ${state.setsWon.A}–${state.setsWon.B}`]
+      : finished
+        ? ['terminado']
+        : [`sin terminar, set ${state.set?.setNumber ?? 1}`];
+    const open = element(
+      'a',
+      { className: 'button button--tinted live-matches__result', href: liveHash(match.id) },
+      setBoxes(match.teams, state.setsWon),
+    );
+    return element(
+      'li',
+      { className: 'project-item' },
+      element('div', { className: 'live-matches__header' }, element('h3', {}, title), downloadButton(match, title)),
+      element('p', { className: 'muted' }, [shortDate(match.createdAt), ...progress].join(' · ')),
+      element('div', { className: 'actions live-matches__actions' }, open, removeButton(match)),
+    );
+  };
+
   void refresh(true);
 
-  return element('div', { className: 'live-matches' }, status, note, previous);
+  return element('div', { className: 'live-matches' }, status, note, previous, history);
+}
+
+const DATE_FORMAT = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** «12 dic 2026». */
+export function shortDate(timestamp: string): string {
+  return DATE_FORMAT.format(new Date(timestamp));
 }
 
 /** Botón solo con icono; su nombre lo anuncia el lector de pantalla. */

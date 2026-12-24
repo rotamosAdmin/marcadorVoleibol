@@ -2,7 +2,7 @@ import { element } from '../util/element';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import { matchStatsScreen } from '../components/match-stats-screen';
 import { normalizeReadCode } from '../domain/live-cloud';
-import type { LiveTeam, ScoredMatch } from '../domain/live-match';
+import { isGone, type LiveTeam, type ScoredMatch } from '../domain/live-match';
 import { matchShare, matchTitle } from '../domain/match-share';
 import type { PerTeam } from '../domain/project';
 import { LiveCloudClient } from '../services/live-cloud-client';
@@ -30,7 +30,8 @@ export function createLiveStatsView(
     (match) => {
       if (signal.aborted) return;
       root.replaceChildren(
-        match ? screen(match, match.cloud.code, liveHash(matchId), signal) : message('Este partido no está guardado en este dispositivo.'),
+        // Del «Histórico», su enlace ya no funciona: no se ofrece (D3 de `historico-en-el-movil`).
+        match ? screen(match, isGone(match) ? null : match.cloud.code, liveHash(matchId), signal, !isGone(match)) : message('Este partido no está guardado en este dispositivo.'),
       );
     },
     (error) => {
@@ -88,11 +89,11 @@ export function createFollowStatsView(
   return root;
 }
 
-function screen(match: StatsSource, code: string | null, backHref: string, signal: AbortSignal): HTMLElement {
+function screen(match: StatsSource, code: string | null, backHref: string, signal: AbortSignal, history = true): HTMLElement {
   const share = matchShare(match);
   document.title = matchTitle(match.teams);
   void preloadShareAssets();
-  const onShare = () => openShareMenu({ teams: match.teams, source: async () => share, code, signal, draw: share.draw });
+  const onShare = () => openShareMenu({ teams: match.teams, source: async () => share, code, signal, draw: share.draw, history });
   return matchStatsScreen(share, backHref, onShare);
 }
 

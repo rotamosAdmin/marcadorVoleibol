@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLiveMatch, loseControl, withReadCode, type LiveMatch } from '../domain/live-match';
+import { createLiveMatch, loseControl, markGone, withReadCode, type LiveMatch } from '../domain/live-match';
 import type { DeleteResult, SummaryResult } from './live-cloud-client';
 import { removeLiveMatch } from './live-match-remover';
 
@@ -114,5 +114,22 @@ describe('eliminar un partido anterior', () => {
     const { outcome, calls } = run(item, { deleted: 'forbidden' });
     expect(await outcome).toEqual({ kind: 'removed' });
     expect(calls.localDeletes).toEqual([item.id]);
+  });
+});
+
+describe('eliminar un partido del histórico', () => {
+  it('lo borra solo del dispositivo, sin conexión y tras confirmar', async () => {
+    const item = markGone(match());
+    const { outcome, calls } = run(item, { online: false });
+    expect(await outcome).toEqual({ kind: 'removed' });
+    expect(calls.questions).toEqual(['¿Eliminar «Peñón – Ugao» de este dispositivo? Ya no está en la nube.']);
+    expect(calls.cloudDeletes).toEqual([]);
+    expect(calls.localDeletes).toEqual([item.id]);
+  });
+
+  it('cancelar lo deja en el histórico', async () => {
+    const { outcome, calls } = run(markGone(match()), { answers: [false], online: false });
+    expect(await outcome).toEqual({ kind: 'cancelled' });
+    expect(calls.localDeletes).toEqual([]);
   });
 });

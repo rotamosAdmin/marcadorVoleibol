@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createLiveMatch, scorePoint, viewLiveMatch, type LiveMatch } from '../domain/live-match';
+import { createLiveMatch, isGone, markGone, scorePoint, viewLiveMatch, withReadCode, type LiveMatch } from '../domain/live-match';
 import { IndexedDbLiveMatchRepository } from './live-match-repository';
 
 beforeEach(() => {
@@ -89,5 +89,20 @@ describe('partidos guardados antes del envío a la nube', () => {
     expect(opened.cloud).toMatchObject({ code: null, lost: null });
     expect(opened.cloud.editKey).toMatch(/^[\w-]{22}$/);
     expect((await repository.list())[0]!.cloud.code).toBeNull();
+  });
+});
+
+describe('partidos del histórico', () => {
+  it('un partido guardado sin la marca de caducado se lee igual, y la marca se conserva', async () => {
+    const repository = new IndexedDbLiveMatchRepository('historico');
+    const saved = withReadCode(match(), 'K7M4QX');
+    await repository.save(saved);
+    const opened = (await repository.get(saved.id))!;
+    expect(opened).toEqual(saved);
+    expect(isGone(opened)).toBe(false);
+    const gone = markGone(opened, new Date('2026-12-24T10:00:00.000Z'));
+    await repository.save(gone);
+    expect((await repository.get(saved.id))!.cloud).toEqual({ ...saved.cloud, gone: '2026-12-24T10:00:00.000Z' });
+    expect((await repository.get(saved.id))!.updatedAt).toBe(saved.updatedAt);
   });
 });

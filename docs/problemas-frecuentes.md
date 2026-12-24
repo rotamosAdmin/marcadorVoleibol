@@ -196,9 +196,13 @@ Se ha publicado una versión nueva de la web. Pulsa **Actualizar** para cargarla
 
 El partido ocupa más de lo que admite la nube. Es muy raro: un partido de cinco sets largos ocupa menos de la mitad. Sigue anotando: todo se guarda en el dispositivo, pero quien lo sigue ya no ve los cambios. Al terminar, usa **Descargar** en **Partidos anteriores** para tener el archivo.
 
+## Ha desaparecido el histórico
+
+El **Histórico** de **Anotar un partido en directo** se guarda solo en el navegador del móvil donde se anotó. Se pierde si se borran los datos del navegador (o los de la web), y en una ventana privada (incógnito) dura lo que la ventana: al cerrarla desaparecen los partidos y el histórico. No se puede recuperar ni ver desde otro dispositivo. Anota en una ventana normal y, mejor, con la web [instalada como aplicación](guia-de-uso.md#instalar-la-web-como-aplicación), que el navegador conserva mejor. Para guardar un partido para siempre, usa **Descargar**.
+
 ## Un enlace para seguir un partido ha dejado de funcionar
 
-Sale «Este partido ya no está disponible»: el partido ya no está en la nube. Pasa 30 días después de su último cambio, o en cuanto quien lo anotó lo elimina de **Partidos anteriores**. Si lo necesitas, pide a quien lo anotó el archivo (**Descargar** o la imagen y el PDF, si aún lo tiene en su dispositivo).
+Sale «Este partido ya no está disponible»: el partido ya no está en la nube. Pasa 30 días después de su último cambio, o en cuanto quien lo anotó lo elimina de **Partidos anteriores**. Si lo necesitas, pide a quien lo anotó el archivo: si aún lo tiene en su móvil, está en su **Histórico**, con **Descargar** y, en su final, la imagen y el PDF.
 
 ## Seguir no muestra bien un partido con todos los sets
 

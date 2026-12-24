@@ -41,6 +41,7 @@ Si el partido se anotó desde un móvil con **Anotar un partido en directo** en 
 - Si el partido aún se está anotando, se avisa y se importa lo anotado hasta ese momento.
 - El proyecto ya no depende de la nube: lo que corrijas en el programa no lo ve quien sigue el partido, y lo que se anote después en el móvil no llega al proyecto. Para traerlo, importa de nuevo: si ya habías importado lo mismo, se pregunta si **Reemplazar** (se pierde lo cambiado en el programa) o **Guardar como copia**.
 - Los partidos se borran de la nube 30 días después de su último cambio, o al pulsar **Eliminar** en **Partidos anteriores**. Para conservar uno, [guárdalo en un archivo](#guardar-un-partido-anotado-en-un-archivo).
+- En el móvil donde se anotaron, los que se borran de la nube pasan al **Histórico**, debajo de **Partidos anteriores**: con su fecha y su resultado, que abre el final del partido y sus **Estadísticas**, aunque no haya conexión. Se pueden **Descargar** y **Eliminar** (solo del móvil), pero no seguir anotando ni compartir su enlace. Anota en una ventana normal, no privada (incógnito): el histórico vive en el navegador y se pierde al cerrar la ventana privada o al borrar los datos del navegador. Si quieres conservar un partido para siempre, descárgalo.
 
 ### Anotar sin cobertura
 
