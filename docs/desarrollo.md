@@ -101,6 +101,20 @@ Para cambiar de versión:
 
 Los binarios no se guardan en Git.
 
+## Aviso de uso de Upstash
+
+El plan Free de Upstash tiene 500 000 comandos al mes y 250 MB de datos. Si se agotan, el marcador en directo deja de funcionar (503) hasta el mes siguiente. El flujo `.github/workflows/uso-upstash.yml` (`scripts/aviso-uso-upstash.sh`) consulta cada día las estadísticas de la base con la API de gestión de Upstash (`GET /v2/redis/stats/{id}`: `total_monthly_requests` y `current_storage`) y, si los comandos del mes o el espacio pasan del 60 %, abre una incidencia de aviso con las cifras (o comenta en la que ya esté abierta). GitHub avisa por correo. No gasta comandos de Redis ni hace peticiones a la web publicada.
+
+Secretos del repositorio (Settings → Secrets and variables → Actions). No son los `KV_REST_API_*`:
+
+- `UPSTASH_EMAIL`: el correo de la cuenta de Upstash.
+- `UPSTASH_API_KEY`: una clave de la API de gestión (consola de Upstash → Account → Management API → Create API Key).
+- `UPSTASH_DB_ID`: el id de la base (consola → la base → Details → Database ID).
+
+Si falta alguno, el flujo falla con un mensaje que lo dice.
+
+Cómo probarlo: Actions → «Aviso de uso de Upstash» → Run workflow. Con el umbral por defecto (60) solo imprime las cifras en el registro. Con un umbral bajo (por ejemplo, 1) abre la incidencia de aviso; ejecutarlo otra vez comenta en esa misma. Se cierra a mano cuando ya no haga falta. Para probarlo en local, sin incidencia: `SOLO_MOSTRAR=1 UPSTASH_EMAIL=… UPSTASH_API_KEY=… UPSTASH_DB_ID=… bash scripts/aviso-uso-upstash.sh` (necesita `curl` y `jq`).
+
 ## Cómo se trabaja
 
 Los requisitos y las decisiones de diseño están en `openspec/`, y las tareas, en las incidencias y el tablero de GitHub Projects. Cada incidencia se hace en una rama `feature/N-descripcion` y entra en `main` con un PR que la cierra, con las comprobaciones en verde.
