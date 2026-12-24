@@ -38,8 +38,8 @@ try {
         throw "El programa no ha terminado en 10 minutos"
     }
 
-    $log = Join-Path $work "VolleyScore/registro.txt"
-    $text = (Test-Path $log) ? (Get-Content -Raw $log) : "(sin registro)"
+    $programLog = Join-Path $work "VolleyScore/registro.txt"
+    $text = (Test-Path $programLog) ? (Get-Content -Raw $programLog) : "(sin registro)"
     if ($process.ExitCode -ne 0) { throw "El programa ha fallado ($($process.ExitCode)):`n$text" }
     $results = @(Get-ChildItem $folder -File | Where-Object Name -NotIn "Partido Peñón.zip", "Peñón.mp4")
     if ($results.Count -ne 1 -or $results[0].Name -ne "Final.mp4") {
