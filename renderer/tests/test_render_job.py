@@ -18,18 +18,12 @@ import pytest
 
 from overlay_samples import make_intro, make_project
 from volleyscore_renderer import ffmpeg_tools, render_job
-from volleyscore_renderer.composition import (
-    BALANCED,
-    FAST,
-    HIGH,
-    QUALITIES,
-    audio_notices,
-    estimate_mp4_bytes,
-)
+from volleyscore_renderer.composition import audio_notices
 from volleyscore_renderer.errors import JobCancelled, RendererError
 from volleyscore_renderer.render_job import GENERATING, RenderJob, render, space_warning
 from volleyscore_renderer.result_check import check_result, original_end_ms
-from volleyscore_renderer.video_info import probe_video
+from volleyscore_renderer.size_limit import BALANCED, FAST, HIGH, QUALITIES, estimate_mp4_bytes
+from volleyscore_renderer.video_info import original_bytes, probe_video
 
 SIZE = "320x180"
 
@@ -450,7 +444,8 @@ def test_estimated_size(make_video, make_job, quality):
     options = ("-vf", "noise=alls=4:allf=t", "-preset", "veryfast", "-crf", "20")
     job = make_job(make_video("a.mp4", *options, seconds=4, size="1280x720"), quality=quality)
     mp4 = render(job).file
-    assert 0.3 < mp4.stat().st_size / estimate_mp4_bytes(job.video, quality) < 1.5
+    estimate = estimate_mp4_bytes(job.video, quality, original_bytes=original_bytes(job.video))
+    assert 0.3 < mp4.stat().st_size / estimate < 1.5
 
 
 # --- Failures and check of the result ---
@@ -665,8 +660,9 @@ def test_check_counts_the_intro(results, tools):
 def test_space_with_intro(make_video, make_job, monkeypatch):
     job = make_job(make_video("a.mp4", "-c:a", "aac", size=SIZE, inputs=tone()))
     with_intro = replace(job, package=make_project([0], intro=make_intro(8000, 10_000)))
-    alone = estimate_mp4_bytes(job.video, job.quality)
-    assert estimate_mp4_bytes(job.video, job.quality, 18_000) > alone
+    size = original_bytes(job.video)
+    alone = estimate_mp4_bytes(job.video, job.quality, original_bytes=size)
+    assert estimate_mp4_bytes(job.video, job.quality, 18_000, original_bytes=size) > alone
     monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=alone + 1))
     assert space_warning(job) is None
     assert "Puede faltar espacio" in space_warning(with_intro)
@@ -678,4 +674,5 @@ def test_estimated_size_with_intro(make_video, make_job, quality):
     original = make_video("a.mp4", *options, "-c:a", "aac", seconds=4, size="1280x720", inputs=tone(4))
     job = make_job(original, quality=quality, package=make_project([0], intro=make_intro(3000)))
     mp4 = render(job).file
-    assert 0.3 < mp4.stat().st_size / estimate_mp4_bytes(job.video, quality, 3000) < 1.5
+    estimate = estimate_mp4_bytes(job.video, quality, 3000, original_bytes=original_bytes(job.video))
+    assert 0.3 < mp4.stat().st_size / estimate < 1.5

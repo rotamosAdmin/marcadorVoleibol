@@ -14,21 +14,8 @@ from types import SimpleNamespace
 import pytest
 
 from overlay_samples import make_intro, make_project
-from volleyscore_renderer import composition, render_job
-from volleyscore_renderer.composition import (
-    BALANCED,
-    GOOD,
-    POOR,
-    SOME,
-    SizeLimit,
-    encoding_for,
-    estimate_limit,
-    estimate_mp4_bytes,
-    format_size,
-    mp4_args,
-    resized,
-    smaller_short_sides,
-)
+from volleyscore_renderer import render_job
+from volleyscore_renderer.composition import encoding_for, mp4_args
 from volleyscore_renderer.errors import JobCancelled
 from volleyscore_renderer.placement import place_scoreboard
 from volleyscore_renderer.render_job import (
@@ -38,6 +25,22 @@ from volleyscore_renderer.render_job import (
     render,
     size_notice,
     space_warning,
+)
+from volleyscore_renderer.size_limit import (
+    BALANCED,
+    GOOD,
+    HIGH,
+    POOR,
+    SOME,
+    SizeLimit,
+    analysis_bytes,
+    available_video_bps,
+    estimate_limit,
+    estimate_mp4_bytes,
+    format_size,
+    high_video_bps,
+    resized,
+    smaller_short_sides,
 )
 from volleyscore_renderer.video_info import VideoInfo, probe_video
 
@@ -56,17 +59,19 @@ def info(width=1920, height=1080, rate=50, duration_ms=HALF_HOUR, **changes) -> 
     return VideoInfo(**values | changes)
 
 
-@pytest.fixture(autouse=True)
-def camera_file(monkeypatch):
-    """Like a set of a camera: 8 GB, whatever the video."""
-    monkeypatch.setattr(composition, "original_bytes", lambda video: 8 * GB)
+# Like a set of a camera, whatever the video.
+CAMERA = 8 * GB
+
+
+def camera_limit(video, max_bytes, *args, **changes):
+    return estimate_limit(video, max_bytes, *args, original_bytes=CAMERA, **changes)
 
 
 # --- How much it will show ---
 
 
 def test_without_loss():
-    estimate = estimate_limit(info(), 6 * GB)
+    estimate = camera_limit(info(), 6 * GB)
     assert estimate.current.level == GOOD
     assert estimate.current.bits_per_pixel == pytest.approx(0.26, abs=0.01)
     assert estimate.fits and not estimate.unneeded and estimate.proposal is None
@@ -74,7 +79,7 @@ def test_without_loss():
 
 
 def test_it_shows_a_little():
-    estimate = estimate_limit(info(), int(1.5 * GB))
+    estimate = camera_limit(info(), int(1.5 * GB))
     assert estimate.current.level == SOME
     assert estimate.current.bits_per_pixel == pytest.approx(0.063, abs=0.005)
     assert estimate.proposal is None and estimate.needed_bytes is None
@@ -82,11 +87,11 @@ def test_it_shows_a_little():
 
 def test_two_gb_in_full_hd_looks_good():
     # Like a phone that was compressed with good results: 0.081.
-    assert estimate_limit(info(), 2 * GB).current.level == GOOD
+    assert camera_limit(info(), 2 * GB).current.level == GOOD
 
 
 def test_much_worse_proposes_full_hd():
-    estimate = estimate_limit(info(3840, 2160), 2 * GB)
+    estimate = camera_limit(info(3840, 2160), 2 * GB)
     assert estimate.current.level == POOR
     assert estimate.current.bits_per_pixel == pytest.approx(0.021, abs=0.002)
     proposal = estimate.proposal
@@ -97,19 +102,19 @@ def test_much_worse_proposes_full_hd():
 
 
 def test_the_largest_size_without_loss_is_proposed():
-    estimate = estimate_limit(info(3840, 2160), int(3.6 * GB))
+    estimate = camera_limit(info(3840, 2160), int(3.6 * GB))
     assert estimate.current.level == POOR
     assert (estimate.proposal.short_side, estimate.proposal.level) == (1440, GOOD)
 
 
 def test_if_none_is_without_loss_the_largest_that_shows_a_little():
-    estimate = estimate_limit(info(3840, 2160), 700 * MB)
+    estimate = camera_limit(info(3840, 2160), 700 * MB)
     # Full HD would still be much worse.
     assert (estimate.proposal.short_side, estimate.proposal.level) == (720, SOME)
 
 
 def test_accepted_size_is_the_current_one():
-    estimate = estimate_limit(info(3840, 2160), 2 * GB, short_side=1080)
+    estimate = camera_limit(info(3840, 2160), 2 * GB, short_side=1080)
     assert (estimate.current.width, estimate.current.height) == (1920, 1080)
     assert estimate.current.level == GOOD and estimate.proposal is None
 
@@ -117,38 +122,38 @@ def test_accepted_size_is_the_current_one():
 @pytest.mark.parametrize("width, height", [(1280, 720), (720, 1280), (960, 540)])
 def test_no_smaller_size(width, height):
     video = info(width, height)
-    estimate = estimate_limit(video, 200 * MB)
+    estimate = camera_limit(video, 200 * MB)
     assert estimate.current.level == POOR and estimate.proposal is None
     # What it would take, at that size, to show only a little.
-    assert estimate_limit(video, estimate.needed_bytes).current.level == SOME
-    assert estimate_limit(video, estimate.needed_bytes - 10 * MB).current.level == POOR
+    assert camera_limit(video, estimate.needed_bytes).current.level == SOME
+    assert camera_limit(video, estimate.needed_bytes - 10 * MB).current.level == POOR
 
 
 def test_nothing_smaller_is_enough():
-    estimate = estimate_limit(info(3840, 2160), 300 * MB)
+    estimate = camera_limit(info(3840, 2160), 300 * MB)
     assert estimate.current.level == POOR and estimate.proposal is None
-    assert estimate_limit(info(3840, 2160), estimate.needed_bytes).current.level == SOME
+    assert camera_limit(info(3840, 2160), estimate.needed_bytes).current.level == SOME
 
 
 def test_more_than_the_original():
     video = info()
-    high = estimate_mp4_bytes(video, composition.HIGH)
-    estimate = estimate_limit(video, 3 * high)
+    high = estimate_mp4_bytes(video, HIGH, original_bytes=CAMERA)
+    estimate = camera_limit(video, 3 * high)
     assert estimate.unneeded and estimate.current.level == GOOD
     # It is not inflated.
     assert estimate.current.estimated_bytes == pytest.approx(high, rel=0.01)
 
 
 def test_too_small():
-    estimate = estimate_limit(info(), 50 * MB)
+    estimate = camera_limit(info(), 50 * MB)
     assert not estimate.fits
     # 30 minutes of audio alone take 55 MB.
     assert 56 * MB < estimate.minimum_bytes < 100 * MB
-    assert estimate_limit(info(), estimate.minimum_bytes).fits
+    assert camera_limit(info(), estimate.minimum_bytes).fits
 
 
 def test_the_intro_is_counted():
-    alone, with_intro = estimate_limit(info(), 2 * GB), estimate_limit(info(), 2 * GB, intro_ms=60_000)
+    alone, with_intro = camera_limit(info(), 2 * GB), camera_limit(info(), 2 * GB, intro_ms=60_000)
     assert with_intro.current.bits_per_pixel < alone.current.bits_per_pixel
     assert with_intro.minimum_bytes > alone.minimum_bytes
 
@@ -157,31 +162,31 @@ def test_the_intro_is_counted():
 
 
 def test_copied_audio_weighs_what_it_weighs():
-    small = estimate_limit(info(audio_bitrates=(64_000,)), 2 * GB)
-    large = estimate_limit(info(audio_bitrates=(320_000,)), 2 * GB)
+    small = camera_limit(info(audio_bitrates=(64_000,)), 2 * GB)
+    large = camera_limit(info(audio_bitrates=(320_000,)), 2 * GB)
     assert small.current.bits_per_pixel > large.current.bits_per_pixel
     assert not small.approximate
 
 
 def test_converted_audio_is_256_kbps():
-    converted = estimate_limit(info(audio_codecs=("pcm_s16le",), audio_bitrates=(1_536_000,)), 2 * GB)
+    converted = camera_limit(info(audio_codecs=("pcm_s16le",), audio_bitrates=(1_536_000,)), 2 * GB)
     assert converted.current.bits_per_pixel == pytest.approx(
-        estimate_limit(info(), 2 * GB).current.bits_per_pixel
+        camera_limit(info(), 2 * GB).current.bits_per_pixel
     )
     # With an intro, it is always converted.
-    with_intro = estimate_limit(info(audio_bitrates=(64_000,)), 2 * GB, intro_ms=1)
+    with_intro = camera_limit(info(audio_bitrates=(64_000,)), 2 * GB, intro_ms=1)
     assert with_intro.current.bits_per_pixel == pytest.approx(
-        estimate_limit(info(), 2 * GB, intro_ms=1).current.bits_per_pixel
+        camera_limit(info(), 2 * GB, intro_ms=1).current.bits_per_pixel
     )
 
 
 def test_unknown_audio_rate():
-    estimate = estimate_limit(info(audio_bitrates=(None,)), 2 * GB)
+    estimate = camera_limit(info(audio_bitrates=(None,)), 2 * GB)
     assert estimate.approximate
     assert estimate.current.bits_per_pixel == pytest.approx(
-        estimate_limit(info(), 2 * GB).current.bits_per_pixel
+        camera_limit(info(), 2 * GB).current.bits_per_pixel
     )
-    assert not estimate_limit(info(audio_codecs=(), audio_bitrates=()), 2 * GB).approximate
+    assert not camera_limit(info(audio_codecs=(), audio_bitrates=()), 2 * GB).approximate
 
 
 def test_audio_rate_is_read(make_video, tools):
@@ -234,15 +239,15 @@ def test_without_limit_nothing_changes(tmp_path):
         sponsors=(),
         sponsor_args=(),
     )
-    encoding = encoding_for(BALANCED, None, video)
+    encoding = encoding_for(BALANCED, None, video, original_bytes=CAMERA)
     before = mp4_args(video, overlay, BALANCED, tmp_path / "a.mp4")
     assert mp4_args(video, overlay, encoding, tmp_path / "a.mp4") == before
     assert "-maxrate" not in before and "scale=" not in " ".join(before)
 
 
 def test_fast_mode_command():
-    encoding = encoding_for(BALANCED, SizeLimit(2 * GB), info())
-    available = composition.available_video_bps(info(), 2 * GB)
+    encoding = encoding_for(BALANCED, SizeLimit(2 * GB), info(), original_bytes=CAMERA)
+    available = available_video_bps(info(), 2 * GB)
     assert encoding.args() == [
         "-preset", "faster", "-crf", "18", "-maxrate", str(available), "-bufsize", str(2 * available),
     ]  # fmt: skip
@@ -250,9 +255,9 @@ def test_fast_mode_command():
 
 def test_slow_mode_is_not_inflated():
     video = info()
-    high = composition._high_video_bps(video, 0)
-    assert encoding_for(BALANCED, SizeLimit(100 * GB, slow=True), video).rate == high
-    assert encoding_for(BALANCED, SizeLimit(2 * GB, slow=True), video).rate < high
+    high = high_video_bps(video, 0, CAMERA)
+    assert encoding_for(BALANCED, SizeLimit(100 * GB, slow=True), video, original_bytes=CAMERA).rate == high
+    assert encoding_for(BALANCED, SizeLimit(2 * GB, slow=True), video, original_bytes=CAMERA).rate < high
 
 
 # --- Generating ---
@@ -276,12 +281,7 @@ def temporary(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def real_size(monkeypatch):
-    monkeypatch.setattr(composition, "original_bytes", lambda video: video.path.stat().st_size)
-
-
-@pytest.fixture
-def make_job(tools, folder, real_size):
+def make_job(tools, folder):
     def make(path, **changes):
         values = {
             "package": make_project([0, 500, 1000]), "video": probe_video(path, tools), "tools": tools,
@@ -414,7 +414,7 @@ def test_space_for_the_analysis(make_video, make_job, monkeypatch, tmp_path):
     long = replace(
         job, video=replace(job.video, width=3840, height=2160, frame_rate=Fraction(50), duration_ms=HALF_HOUR)
     )
-    analysis = composition.analysis_bytes(long.output_video)
+    analysis = analysis_bytes(long.output_video)
     # A few bytes per block of 16x16 pixels and frame: some GB for a set in 4K.
     assert 10 * GB < analysis < 13 * GB
     monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=int(GB + analysis / 2)))

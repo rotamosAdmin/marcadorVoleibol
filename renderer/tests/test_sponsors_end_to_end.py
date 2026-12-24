@@ -14,11 +14,11 @@ from PIL import Image
 from conftest import FIXTURES
 from test_end_to_end import BACKGROUND, HEIGHT, TOLERANCE, WIDTH, difference, luminance
 from test_render_job import audio_packets, digest, instants, streams
-from volleyscore_renderer.composition import FAST
 from volleyscore_renderer.preflight import check_inputs
 from volleyscore_renderer.project_package import SponsorTicker
 from volleyscore_renderer.rasterizer import rasterize, rasterize_screen
 from volleyscore_renderer.render_job import RenderJob, render
+from volleyscore_renderer.size_limit import FAST
 
 SECONDS = 130
 CLOSING_SECONDS = 3

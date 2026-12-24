@@ -18,16 +18,6 @@ from threading import Event, Lock, Thread
 from uuid import uuid4
 
 from . import keep_awake
-from .composition import (
-    QUALITIES,
-    LimitEstimate,
-    Option,
-    Quality,
-    SizeLimit,
-    estimate_limit,
-    format_size,
-    smaller_short_sides,
-)
 from .errors import JobCancelled, RendererError
 from .preflight import check_inputs
 from .project_package import ProjectPackage, read_package
@@ -43,8 +33,18 @@ from .render_job import (
     space_shortage,
     space_warning,
 )
+from .size_limit import (
+    QUALITIES,
+    LimitEstimate,
+    Option,
+    Quality,
+    SizeLimit,
+    estimate_limit,
+    format_size,
+    smaller_short_sides,
+)
 from .storage import write_safely
-from .video_info import VideoInfo
+from .video_info import VideoInfo, original_bytes
 
 _log = logging.getLogger(__name__)
 _UNEXPECTED = "Se ha producido un error inesperado."
@@ -253,6 +253,7 @@ class VideoJobs:
                 checks.package.intro.duration_ms,
                 short_side,
                 checks.package.closing_ms,
+                original_bytes=original_bytes(checks.video),
             )
             if not estimate.fits:
                 errors.append(too_small(estimate))
@@ -734,7 +735,9 @@ def check_limit(path: Path, max_bytes: int, mode: str, intro_ms: int = 0, closin
         video = _probe_cached(path)
     except RendererError as error:
         return {"errors": [str(error)], "limit": None}
-    estimate = estimate_limit(video, max_bytes, intro_ms, closing_ms=closing_ms)
+    estimate = estimate_limit(
+        video, max_bytes, intro_ms, closing_ms=closing_ms, original_bytes=original_bytes(video)
+    )
     errors = [] if estimate.fits else [too_small(estimate)]
     return {"errors": errors, "limit": _limit_details(estimate)}
 

@@ -11,26 +11,23 @@ from itertools import count
 from pathlib import Path
 from threading import Event
 
-from .composition import (
-    BALANCED,
-    Quality,
-    SizeLimit,
-    analysis_bytes,
-    audio_notices,
-    audio_stream_count,
-    encoding_for,
-    estimate_mp4_bytes,
-    format_size,
-    mp4_args,
-    resized,
-)
+from .composition import audio_notices, audio_stream_count, encoding_for, mp4_args
 from .errors import JobCancelled, RendererError
 from .ffmpeg_tools import FFmpegTools, run_ffmpeg
 from .intro import ClosingImage, IntroImages, prepare_closing, prepare_intro
 from .overlay import Overlay, prepare_overlay
 from .project_package import ProjectPackage
 from .result_check import check_result, original_end_ms
-from .video_info import VideoInfo
+from .size_limit import (
+    BALANCED,
+    Quality,
+    SizeLimit,
+    analysis_bytes,
+    estimate_mp4_bytes,
+    format_size,
+    resized,
+)
+from .video_info import VideoInfo, original_bytes
 
 _log = logging.getLogger(__name__)
 _RETRIES = 10
@@ -103,7 +100,13 @@ def output_bytes(job: RenderJob) -> int:
     return (
         limit.max_bytes
         if limit
-        else estimate_mp4_bytes(job.video, job.quality, job.package.intro.duration_ms, job.package.closing_ms)
+        else estimate_mp4_bytes(
+            job.video,
+            job.quality,
+            job.package.intro.duration_ms,
+            job.package.closing_ms,
+            original_bytes=original_bytes(job.video),
+        )
     )
 
 
@@ -286,7 +289,9 @@ def _make(
     intro_ms = intro.duration_ms if intro else 0
     closing_ms = closing.duration_ms if closing else 0
     end_ms = intro_ms + original_end_ms(video, tools) + closing_ms
-    encoding = encoding_for(job.quality, job.size_limit, output, intro_ms, closing_ms)
+    encoding = encoding_for(
+        job.quality, job.size_limit, output, intro_ms, closing_ms, original_bytes=original_bytes(video)
+    )
     size = (output.width, output.height) if job.short_side else None
     duration_ms = intro_ms + video.duration_ms + closing_ms
     if encoding.passes == 2:

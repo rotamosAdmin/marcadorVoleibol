@@ -25,22 +25,22 @@ from test_overlay import (  # noqa: F401
     state_at,
 )
 from test_render_job import make_job, streams, tone  # noqa: F401
-from volleyscore_renderer.composition import (
+from volleyscore_renderer.composition import mp4_args
+from volleyscore_renderer.intro import prepare_closing, prepare_intro
+from volleyscore_renderer.overlay import KEEP_TIMESTAMPS, composition_filter, prepare_overlay
+from volleyscore_renderer.project_package import Closing, OverlayState, SponsorFrames, SponsorTicker
+from volleyscore_renderer.rasterizer import mixed, rasterize
+from volleyscore_renderer.render_job import render
+from volleyscore_renderer.size_limit import (
     BALANCED,
     SizeLimit,
     audio_bps_of,
     available_video_bps,
     estimate_limit,
     estimate_mp4_bytes,
-    mp4_args,
 )
-from volleyscore_renderer.intro import prepare_closing, prepare_intro
-from volleyscore_renderer.overlay import KEEP_TIMESTAMPS, composition_filter, prepare_overlay
-from volleyscore_renderer.project_package import Closing, OverlayState, SponsorFrames, SponsorTicker
-from volleyscore_renderer.rasterizer import mixed, rasterize
-from volleyscore_renderer.render_job import render
-from volleyscore_renderer.sponsors import TickerRun, frames_changes, prepare_sponsors, ticker_runs
-from volleyscore_renderer.video_info import probe_video
+from volleyscore_renderer.sponsors import TickerRun, prepare_sponsors, ticker_runs
+from volleyscore_renderer.video_info import original_bytes, probe_video
 
 SECONDS = 12
 FADE = 500
@@ -138,47 +138,6 @@ def check_band(row, elapsed_ms, speed=MEDIUM):
         [(x + 0.5 + moved + error) % STRIP < MARK for x in range(WIDTH)] for error in (-1, -0.5, 0, 0.5, 1)
     ]
     assert seen in options, elapsed_ms
-
-
-# --- What is seen at each moment ---
-
-
-def test_fades_in_and_out():
-    changes = frames_changes((OverlayState(1000, "a"), OverlayState(5000, None)), 500)
-    assert changes == [
-        (0, None),
-        (1000, (None, "a", 1)), (1125, (None, "a", 2)), (1250, (None, "a", 3)), (1375, (None, "a", 4)),
-        (1500, (None, "a", 5)),
-        # The same images, the other way round.
-        (4500, (None, "a", 4)), (4625, (None, "a", 3)), (4750, (None, "a", 2)), (4875, (None, "a", 1)),
-        (5000, None),
-    ]  # fmt: skip
-
-
-def test_fades_from_one_to_another_and_back():
-    changes = frames_changes((OverlayState(0, "a"), OverlayState(5000, "b"), OverlayState(9000, "a")), 400)
-    assert changes[4:] == [
-        (400, (None, "a", 5)),
-        (5000, ("a", "b", 1)), (5100, ("a", "b", 2)), (5200, ("a", "b", 3)), (5300, ("a", "b", 4)),
-        (5400, (None, "b", 5)),
-        (9000, ("a", "b", 4)), (9100, ("a", "b", 3)), (9200, ("a", "b", 2)), (9300, ("a", "b", 1)),
-        (9400, (None, "a", 5)),
-    ]  # fmt: skip
-
-
-def test_without_fade_or_with_no_time_for_it():
-    states = (OverlayState(1000, "a"), OverlayState(5000, None))
-    assert frames_changes(states, 0) == [(0, None), (1000, (None, "a", 5)), (5000, None)]
-    # Cut short by the cover: faster, and always in order.
-    states = (
-        OverlayState(1000, "a"),
-        OverlayState(1200, None),
-        OverlayState(1300, "a"),
-        OverlayState(1303, None),
-    )
-    changes = frames_changes(states, 500)
-    assert [at for at, _ in changes] == [0, 1000, 1025, 1050, 1075, 1100, 1125, 1150, 1175, 1200, 1300, 1303]
-    assert changes[-2:] == [(1300, (None, "a", 5)), (1303, None)]
 
 
 def test_regular_intervals_take_one_run():
@@ -467,6 +426,8 @@ def test_the_closing_screen_is_counted(make_video, tools):
     audio, _ = audio_bps_of(video)
     # Twice as long; and the audio is still copied.
     assert (closing + audio) * 2 == pytest.approx(alone + audio, abs=2)
-    estimate = estimate_limit(video, 10**6, closing_ms=2000)
-    assert estimate.minimum_bytes > estimate_limit(video, 10**6).minimum_bytes
-    assert estimate_mp4_bytes(video, BALANCED, 0, 2000) > estimate_mp4_bytes(video, BALANCED)
+    size = original_bytes(video)
+    estimate = estimate_limit(video, 10**6, closing_ms=2000, original_bytes=size)
+    assert estimate.minimum_bytes > estimate_limit(video, 10**6, original_bytes=size).minimum_bytes
+    with_closing = estimate_mp4_bytes(video, BALANCED, 0, 2000, original_bytes=size)
+    assert with_closing > estimate_mp4_bytes(video, BALANCED, original_bytes=size)

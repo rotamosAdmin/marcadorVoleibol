@@ -70,12 +70,20 @@ Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos
   - `ffmpeg_tools.py` y `video_info.py`: localización de FFmpeg y análisis del vídeo.
   - `placement.py` y `rasterizer.py`: posición y dibujo del marcador.
   - `overlay.py`: imágenes y lista temporal para FFmpeg y filtro de composición.
-  - `composition.py`: MP4 final, calidades y audio.
+  - `composition.py`: MP4 final, compresión y audio.
+  - `size_limit.py`: calidades, peso estimado y, con peso máximo, cuánto se notará y qué tamaño menor proponer. Recibe el peso del original como número: no lee el disco.
   - `intro.py`: pantallas antes y después de la grabación, en la misma codificación.
   - `sponsors.py`: piezas de patrocinio: imágenes con sus fundidos y barra de desplazamiento.
+  - `sponsor_timing.py`: cuándo se ve cada imagen de una pieza fija, con sus fundidos.
   - `image_list.py`: listas de imágenes con su duración para FFmpeg.
   - `render_job.py`: proceso completo, con progreso, cancelación y archivo parcial.
   - `result_check.py`: comprobación del archivo generado.
 - `tests/`: pruebas con `pytest`.
+
+### Capa que habla con FFmpeg
+
+Solo `ffmpeg_tools.py` ejecuta FFmpeg, pero sus argumentos y filtros se escriben en `video_info.py`, `overlay.py`, `intro.py`, `sponsors.py`, `image_list.py`, `composition.py`, `result_check.py` y `render_job.py`; esos módulos forman la capa de FFmpeg. `rasterizer.py` es el único que usa `resvg`.
+
+Las reglas que no dependen de la herramienta quedan fuera de esa capa y se prueban sin FFmpeg ni `resvg`: `size_limit.py`, `sponsor_timing.py`, `placement.py` y `project_package.py`. `tests/test_pure_rules.py` comprueba que `size_limit.py` y `sponsor_timing.py` no cargan ninguno de los dos.
 - `requirements*.txt`: versiones exactas.
 - `bundle/`: licencias y aviso que acompañan al programa y notas de la release.

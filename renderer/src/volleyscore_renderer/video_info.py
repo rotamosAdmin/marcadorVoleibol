@@ -49,6 +49,11 @@ class VideoInfo:
     audio_bitrates: tuple[int | None, ...] = ()
 
 
+def original_bytes(video: VideoInfo) -> int:
+    """What its file takes, for `size_limit`."""
+    return video.path.stat().st_size
+
+
 def probe_video(path: Path, tools: FFmpegTools) -> VideoInfo:
     """Raises `RendererError` if the file is not a readable video."""
     path = path.absolute()

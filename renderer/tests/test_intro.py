@@ -19,10 +19,11 @@ from test_overlay import (  # noqa: F401
     run,
     state_at,
 )
-from volleyscore_renderer.composition import BALANCED, mp4_args
+from volleyscore_renderer.composition import mp4_args
 from volleyscore_renderer.intro import prepare_intro
 from volleyscore_renderer.overlay import KEEP_TIMESTAMPS, composition_filter, prepare_overlay
 from volleyscore_renderer.project_package import Intro, IntroScreen
+from volleyscore_renderer.size_limit import BALANCED
 from volleyscore_renderer.video_info import probe_video
 
 SECONDS = 12
