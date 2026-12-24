@@ -45,3 +45,5 @@ Nunca trabajar directamente en `main`.
 ## Ramas
 
 Como máximo `main` y la rama en curso, en local y en el remoto. Al fusionar un PR se borra su rama: `gh pr merge N --merge --delete-branch`, y después `git checkout main`, `git pull` y `git branch -d` para la local. Comprobar con `git branch` y `git ls-remote --heads origin`.
+
+Excepción: las ramas `dependabot/…` del remoto. Las crea Dependabot con sus PR y se borran solas al fusionarlos o cerrarlos; no se borran a mano ni cuentan para el límite.
