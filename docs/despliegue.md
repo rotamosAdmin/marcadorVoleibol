@@ -111,6 +111,30 @@ El ejecutable importa de esa dirección los partidos anotados en directo (`PUBLI
 
 Vercel sirve `404.html`, de la carpeta publicada, con estado 404 para cualquier dirección que no exista, a cualquier profundidad (`/a/b/c`). Es [`web/404.html`](../web/404.html), una segunda entrada de `vite.config.ts`: la compilación la deja en `web/dist/404.html`, con sus rutas absolutas (`/404.css`, `/favicon.png`…), porque `base: './'` las dejaría relativas y fallarían en una ruta profunda. Sus estilos están en [`web/public/404.css`](../web/public/404.css), con los valores de `tokens.css` (una prueba comprueba que coinciden), y sin estilos ni scripts en línea. A los 5 segundos lleva a `/` con `<meta http-equiv="refresh">`, que no necesita JavaScript. No afecta a `/api/` ni a `/v/<código>`. Con `npm run dev` se ve en `/404.html`.
 
+## Cabeceras
+
+`headers`, en `vercel.json`, añade a todas las respuestas (`/(.*)`):
+
+| Cabecera | Valor | Para qué |
+|---|---|---|
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` | Solo se cargan recursos del propio sitio (y las imágenes `data:` o `blob:` que genera la aplicación); ninguna otra web puede mostrarla en un marco |
+| `X-Content-Type-Options` | `nosniff` | El navegador no adivina el tipo de un fichero |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | A otros sitios solo llega el dominio, no la ruta (que lleva el código del partido) |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | La página no puede pedir cámara, micrófono ni ubicación |
+
+Y a `/assets/*`, `Cache-Control: public, max-age=31536000, immutable`: Vite pone una huella en el nombre de todo lo que deja en `assets/`, así que un fichero con el mismo nombre no cambia nunca y el navegador lo toma de su caché sin preguntar. `index.html`, `404.html` y lo de `public/` siguen con la caché de Vercel, que pregunta cada vez.
+
+La política no admite código ni estilos en línea: ni `<script>` ni `<style>` en el HTML, ni atributos `style` en un SVG que se analice con `DOMParser` (se usan atributos de presentación, como `fill`). Los estilos que pone el código con `elemento.style` sí se permiten. HSTS no está aquí: ya lo envía Vercel. La política no se aplica al ejecutable, que sirve la web desde su propio servidor.
+
+Para comprobarlas en una versión de prueba (ver [Las funciones](#las-funciones) para `vercel curl`):
+
+```bash
+MSYS_NO_PATHCONV=1 npx vercel curl / --deployment <url de la versión de prueba> --scope rotamos -- -sI
+MSYS_NO_PATHCONV=1 npx vercel curl /assets/<fichero de dist/assets> --deployment <url> --scope rotamos -- -sI
+```
+
+En producción basta con `curl -sI https://marcador.rotamos.es/`. Si una pantalla deja de verse bien, la consola del navegador muestra qué ha bloqueado la política (`Refused to …`).
+
 ## Publicar
 
 El proyecto está conectado al repositorio en GitHub (**Settings** → **Git**, rama de producción `main`):
