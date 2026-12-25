@@ -274,3 +274,37 @@ Todo el texto de la portada, también lo que despliega «Seguir un partido», MU
 #### Scenario: Seguir un partido
 - **WHEN** se despliega «Seguir un partido»
 - **THEN** la etiqueta, el campo, lo escrito en él y «Seguir» usan la misma tipografía que «Anotar un partido en directo»
+
+### Requirement: Página no encontrada
+Una dirección de la web publicada que no existe MUST mostrar una página propia de Marcador, con el logotipo de Rotamos, «Marcador» y el aspecto de la web en claro u oscuro, en español, con un botón para ir a la portada. Pasados unos segundos MUST llevar sola a la portada, también sin JavaScript. La respuesta MUST seguir siendo un 404 y MUST NOT cambiar las respuestas de `/api/`.
+
+#### Scenario: Enlace mal copiado
+- **WHEN** se abre `https://marcador.rotamos.es/partido-que-no-existe`
+- **THEN** se ve «Página no encontrada» con el logotipo de Rotamos y «Marcador», y a los pocos segundos se abre la portada `https://marcador.rotamos.es/`
+
+#### Scenario: Volver sin esperar
+- **WHEN** en esa página se pulsa «Ir a la portada»
+- **THEN** se abre la portada enseguida
+
+#### Scenario: Ruta profunda
+- **WHEN** la dirección que no existe tiene varias carpetas, como `/a/b/c`
+- **THEN** la página se ve igual, con sus estilos y su logotipo
+
+#### Scenario: Tema oscuro
+- **WHEN** el sistema está en oscuro
+- **THEN** la página usa los colores oscuros de la web
+
+#### Scenario: Buscadores y API
+- **WHEN** un buscador o un programa pide una dirección que no existe
+- **THEN** recibe el estado 404, y las rutas de `/api/` siguen respondiendo en JSON
+
+### Requirement: Protección y carga de la web
+La web publicada MUST enviar una política de contenido que solo permita los recursos del propio sitio, MUST impedir que otra web la muestre dentro de un marco y MUST pedir al navegador que guarde en caché los ficheros que no cambian entre versiones.
+
+#### Scenario: Dentro de otra web
+- **WHEN** otra web intenta mostrar la aplicación dentro de un marco
+- **THEN** el navegador no la muestra
+
+#### Scenario: Segunda visita
+- **WHEN** se vuelve a abrir la web sin que haya una versión nueva
+- **THEN** los ficheros de la aplicación salen de la caché del navegador sin preguntar al servidor

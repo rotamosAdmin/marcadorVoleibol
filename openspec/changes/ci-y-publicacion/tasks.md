@@ -27,6 +27,6 @@ Incidencia: #369. Hallazgos: `AUD-QA-006`, `AUD-SEC-REN-004`.
 
 Incidencia: #370. Hallazgos: `AUD-QA-005`.
 
-- [ ] 3.1 `data-testid` en los cuatro controles y `self_test.py` los usa (D5)
-- [ ] 3.2 Registro de la autoprueba como artefacto si falla, en `ci.yml` y `release.yml`
+- [x] 3.1 `data-testid` en los cuatro controles y `self_test.py` los usa (D5)
+- [x] 3.2 Registro de la autoprueba como artefacto si falla, en `ci.yml` y `release.yml`
 - [ ] 3.3 `npm test` en `web/`, `pytest` en `renderer/` y `smoke-test.ps1` en local

@@ -2,7 +2,7 @@
 
 - **Fecha:** 2026-12-23
 - **Commit de `main` revisado:** `327db91` (tras las ocho áreas). El código de `web/`, `api/`, `renderer/`, `.github/` y `vercel.json` no ha cambiado desde `c56ab5c` (#343).
-- **Alcance:** los informes de las áreas 1 a 9 (`00-inventario.md` a `09-rendimiento-y-accesibilidad.md`). Este informe no añade hallazgos: los fusiona, decide cada uno según D5 y D7 de `openspec/changes/auditoria-del-codigo/design.md` y dice qué cambio e incidencia lo recoge.
+- **Alcance:** los informes de las áreas 1 a 9 (`00-inventario.md` a `09-rendimiento-y-accesibilidad.md`). Este informe no añade hallazgos: los fusiona, decide cada uno según D5 y D7 de `openspec/changes/archive/2026-12-25-auditoria-del-codigo/design.md` y dice qué cambio e incidencia lo recoge.
 - **Vigencia:** el área 3 se auditó en `b59d89d`, antes de la #343. Se comprobó en `main` que `AUD-API-003`, `004`, `006`, `007`, `008` y `009` siguen igual (`originOf` está ahora en `web/src/server/live-api.ts:283-289`, `readByCode` en `:91-98`); `AUD-API-011` ya está corregido por la #343 (`readBody`, `live-api.ts:258-272`, rechaza por `Content-Length` y por longitud). Las demás áreas se auditaron después de la #343 o sobre código que no tocó.
 
 ## Resumen
@@ -25,29 +25,29 @@ El código está sano: el dominio de los dos programas no depende de ningún pro
 
 | Cambio | Grupo | Incidencia | Modelo | Columna | Hallazgos |
 |---|---|---|---|---|---|
-| [`capas-del-estudio`](../../openspec/changes/capas-del-estudio/proposal.md) | 1. Repositorios tras su puerto | #353 | Opus | Ready | `AUD-WEB-001`, `003`, `004`, `009` |
+| [`capas-del-estudio`](../../openspec/changes/archive/2026-12-25-capas-del-estudio/proposal.md) | 1. Repositorios tras su puerto | #353 | Opus | Ready | `AUD-WEB-001`, `003`, `004`, `009` |
 | | 2. Orden de carpetas | #354 | Opus | Backlog (#353) | `AUD-WEB-002`, `007`, `AUD-API-010` |
-| [`ordenar-api-en-directo`](../../openspec/changes/ordenar-api-en-directo/proposal.md) | 1. Adaptador de plataforma | #355 | Opus | Ready | `AUD-API-004`, `006`, `007`, `008`, `009` |
+| [`ordenar-api-en-directo`](../../openspec/changes/archive/2026-12-24-ordenar-api-en-directo/proposal.md) | 1. Adaptador de plataforma | #355 | Opus | Ready | `AUD-API-004`, `006`, `007`, `008`, `009` |
 | | 2. Pruebas de contrato del almacén y los límites | #356 | Opus | Backlog (#355) | `AUD-API-005` |
 | | 3. Envío y seguimiento que no se cuelgan | #357 | Sonnet | Ready | `AUD-PRF-001`, `011`, `AUD-WEB-008` |
 | | 4. Partidos guardados y partido demasiado grande | #358 | Opus | Backlog (#355) | `AUD-API-003`, `AUD-PRF-010`, `007` |
-| [`cabeceras-y-carga-de-la-web`](../../openspec/changes/cabeceras-y-carga-de-la-web/proposal.md) | 1. Cabeceras de seguridad y caché | #359 | Opus | Ready | `AUD-SEC-WEB-001`, `AUD-PRF-004` |
+| [`cabeceras-y-carga-de-la-web`](../../openspec/changes/archive/2026-12-25-cabeceras-y-carga-de-la-web/proposal.md) | 1. Cabeceras de seguridad y caché | #359 | Opus | Ready | `AUD-SEC-WEB-001`, `AUD-PRF-004` |
 | | 2. Fuentes ligeras | #360 | Sonnet | Ready | `AUD-PRF-005` |
 | [`web-sin-conexion`](../../openspec/changes/web-sin-conexion/proposal.md) | 1. Abrir la web sin conexión | #361 | Opus | Backlog (#359) | `AUD-PRF-002` |
 | [`renderer-cierres-y-errores`](../../openspec/changes/renderer-cierres-y-errores/proposal.md) | 1. FFmpeg y temporales tras un cierre forzado | #362 | Opus | Ready | `AUD-REN-002`, `003` |
 | | 2. Avisos de error precisos | #363 | Sonnet | Ready | `AUD-REN-007`, `008`, `009` |
 | [`endurecer-renderer`](../../openspec/changes/endurecer-renderer/proposal.md) | 1. Barreras del `renderer` | #364 | Opus | Ready | `AUD-SEC-REN-001`, `002`, `003`, `AUD-SEC-WEB-001` (lado del `.exe`) |
-| [`ordenar-renderer`](../../openspec/changes/ordenar-renderer/proposal.md) | 1. Cálculos puros fuera de la composición | #365 | Opus | Ready | `AUD-REN-001` |
+| [`ordenar-renderer`](../../openspec/changes/archive/2026-12-25-ordenar-renderer/proposal.md) | 1. Cálculos puros fuera de la composición | #365 | Opus | Ready | `AUD-REN-001` |
 | | 2. `video_job.py` por partes | #366 | Opus | Backlog (#365) | `AUD-REN-004`, `010`, `012` |
 | | 3. Carpeta del programa y ficheros de Windows | #367 | Sonnet | Backlog (#366) | `AUD-REN-005`, `006` |
 | [`ci-y-publicacion`](../../openspec/changes/ci-y-publicacion/proposal.md) | 1. CI en `main` y publicación comprobada | #368 | Opus | Ready | `AUD-QA-002`, `007`, `008` |
 | | 2. Dependencias vigiladas y con hashes | #369 | Sonnet | Ready | `AUD-QA-006`, `AUD-SEC-REN-004` |
 | | 3. Autoprueba del `.exe` por `data-testid` | #370 | Sonnet | Ready | `AUD-QA-005` |
-| [`pruebas-de-pantallas`](../../openspec/changes/pruebas-de-pantallas/proposal.md) | 1. Cobertura y pruebas estables | #371 | Sonnet | Ready | `AUD-QA-003`, `004` |
+| [`pruebas-de-pantallas`](../../openspec/changes/archive/2026-12-25-pruebas-de-pantallas/proposal.md) | 1. Cobertura y pruebas estables | #371 | Sonnet | Ready | `AUD-QA-003`, `004` |
 | | 2. Cronología, diálogo de evento e importar en directo | #372 | Sonnet | Backlog (#371) | `AUD-QA-001` |
 | | 3. Cola de vídeos y formularios de reglas y estado inicial | #373 | Sonnet | Backlog (#371) | `AUD-QA-001` |
-| [`contraste-y-accesibilidad`](../../openspec/changes/contraste-y-accesibilidad/proposal.md) | 1. Contraste y nombres accesibles | #374 | Sonnet | Ready | `AUD-PRF-003`, `008`, `009` |
-| [`coherencia-del-contrato`](../../openspec/changes/coherencia-del-contrato/proposal.md) | 1. Documentación y especificaciones al día | #375 | Sonnet | Ready | `AUD-CON-003` a `009` |
+| [`contraste-y-accesibilidad`](../../openspec/changes/archive/2026-12-25-contraste-y-accesibilidad/proposal.md) | 1. Contraste y nombres accesibles | #374 | Sonnet | Ready | `AUD-PRF-003`, `008`, `009` |
+| [`coherencia-del-contrato`](../../openspec/changes/archive/2026-12-25-coherencia-del-contrato/proposal.md) | 1. Documentación y especificaciones al día | #375 | Sonnet | Ready | `AUD-CON-003` a `009` |
 | | 2. Límites del formato comunes | #376 | Sonnet | Ready | `AUD-CON-001`, `002`, `AUD-SEC-WEB-003`, `004` |
 
 Opus para arquitectura y seguridad; Sonnet para los cambios acotados (D7). Orden sugerido, por riesgo para quien usa el programa: #357 y #358 (el marcador en directo deja de enviarse o se bloquea), #362 (FFmpeg huérfano y disco lleno), #359 y #364 (segunda barrera), #368 (publicar sin pruebas) y #374; después, la arquitectura.
