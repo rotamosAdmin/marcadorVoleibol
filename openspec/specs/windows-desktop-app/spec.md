@@ -191,3 +191,29 @@ La sección «Vídeo» MUST ofrecer, en el recuadro «Vídeo con marcador» y de
 #### Scenario: Aceptar bajar la resolución
 - **WHEN** el aviso es «se verá bastante peor» y hay propuesta de resolución menor
 - **THEN** la pantalla la muestra con el peso y el aviso resultantes y ofrece «Usar esa resolución» y «Dejar como está»
+
+### Requirement: Ventana limitada al programa
+La ventana del programa MUST mostrar solo la interfaz que sirve el propio programa: MUST cancelar cualquier navegación a otra dirección y MUST NOT dar acceso a sus funciones a ninguna otra página. Al arrancar, el programa MUST cambiar solo sus propios ficheros.
+
+#### Scenario: Navegación externa
+- **WHEN** algo intenta llevar la ventana a una dirección de internet
+- **THEN** la ventana sigue en la interfaz del programa
+
+#### Scenario: Programa copiado en Descargas
+- **WHEN** el contenido del ZIP se copia directamente en una carpeta con otros ficheros descargados y se abre el programa
+- **THEN** los demás ficheros conservan su marca de descargados de internet
+
+### Requirement: Avisos que dicen lo que ha fallado
+Cada aviso de error MUST referirse a lo que ha fallado de verdad y MUST NOT citar un fichero que no existe. Un vídeo ya guardado en su carpeta MUST NOT marcarse como fallido por un problema posterior al guardarlo.
+
+#### Scenario: Comprobar el resultado tarda
+- **WHEN** se agota el tiempo al comprobar el vídeo generado
+- **THEN** el aviso dice que no se ha podido comprobar el vídeo generado, no que falla la lectura del original
+
+#### Scenario: Sin registro
+- **WHEN** el programa no puede abrirse y tampoco ha podido crear su registro
+- **THEN** el aviso dice que no se ha podido abrir el programa, sin citar ningún fichero
+
+#### Scenario: Tamaño ilegible tras guardar
+- **WHEN** el vídeo ya está guardado pero no se puede leer su tamaño
+- **THEN** el trabajo termina bien, sin el aviso de tamaño

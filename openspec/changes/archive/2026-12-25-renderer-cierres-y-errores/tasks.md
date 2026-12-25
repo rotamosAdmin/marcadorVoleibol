@@ -10,7 +10,7 @@ Incidencia: #362. Hallazgos: `AUD-REN-002`, `AUD-REN-003`.
 - [x] 1.2 Prueba: un proceso hijo lanzado así muere cuando se mata al padre
 - [x] 1.3 Limpieza de `volleyscore-*` en `_restore` y prefijo propio de la autoprueba (D2); prueba con carpetas viejas
 - [x] 1.4 Registrar cuando la carpeta temporal no se puede borrar
-- [ ] 1.5 Prueba manual en el `.exe`: matar Marcador desde el Administrador de tareas durante una generación; no queda FFmpeg ni carpeta tras reabrir
+- [x] 1.5 Prueba manual en el `.exe`: matar Marcador desde el Administrador de tareas durante una generación; no queda FFmpeg ni carpeta tras reabrir
 - [x] 1.6 `ruff check` y `pytest` en `renderer/`
 
 ## 2. Avisos de error precisos
