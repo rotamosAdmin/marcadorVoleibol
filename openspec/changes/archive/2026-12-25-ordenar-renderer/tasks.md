@@ -28,5 +28,5 @@ Incidencia: #367. Hallazgos: `AUD-REN-005`, `AUD-REN-006`. Depende del grupo 2.
 
 - [x] 3.1 `install.py` (D3) y los cinco módulos que hoy detectan PyInstaller lo usan
 - [x] 3.2 `windows_files.py` con el reintento, `write_safely` y `is_reserved_name`; `storage.py`, `render_job.py` y el nombre de salida lo usan; pruebas de los nombres reservados
-- [ ] 3.3 `build.ps1` y `smoke-test.ps1`: el `.exe` arranca y genera
+- [x] 3.3 `build.ps1` y `smoke-test.ps1`: el `.exe` arranca y genera
 - [x] 3.4 `ruff check` y `pytest` en `renderer/`

@@ -22,4 +22,4 @@ Incidencia: #376. Hallazgos: `AUD-CON-001`, `AUD-CON-002`, `AUD-SEC-WEB-003`, `A
 - [x] 2.2 Aviso de pieza demasiado ancha en `sponsor-pieces.ts` (D3), con pruebas de la barra y del logo fijo
 - [x] 2.3 Límites de nombres y ruta del logo en `project-parser.ts` y máximo en el formulario (D4), con pruebas
 - [x] 2.4 Documentación: aviso en `docs/documento-funcional.md` y `docs/problemas-frecuentes.md`, límites en `docs/formato-proyecto.md`
-- [ ] 2.5 `npm test`, `npm run lint` y `npm run build` en `web/`
+- [x] 2.5 `npm test`, `npm run lint` y `npm run build` en `web/`
