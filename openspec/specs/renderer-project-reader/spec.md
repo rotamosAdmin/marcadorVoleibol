@@ -61,3 +61,10 @@ El programa MUST mostrar los problemas antes de comenzar; los errores críticos 
 #### Scenario: Sin FFmpeg
 - **WHEN** no se encuentra FFmpeg
 - **THEN** es un error crítico con instrucciones
+
+### Requirement: SVG demasiado anidado
+El renderer MUST rechazar, al validar el paquete, los dibujos con más niveles de los que genera la interfaz, con un aviso claro, en lugar de intentar dibujarlos.
+
+#### Scenario: Paquete preparado con grupos anidados
+- **WHEN** un paquete trae un dibujo con decenas de grupos anidados
+- **THEN** el vídeo no empieza, se avisa de que el paquete contiene un dibujo con demasiados niveles y el programa sigue abierto
