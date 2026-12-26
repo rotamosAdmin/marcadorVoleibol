@@ -11,6 +11,6 @@ Incidencia: #390.
 - [x] 1.3 Plegado «Histórico» en `live-match-list.ts` con fecha, nombre, resultado, descargar y eliminar, ordenado por `updatedAt` (D2); sin «Continuar» ni compartir el enlace; oculto si está vacío
 - [x] 1.4 Pantalla de anotar con `gone`: abre el final sin enviar ni pedir nada a la nube y sin anotar (D3); prueba con un cliente que falla si se le llama
 - [x] 1.5 Eliminar un `gone` solo del dispositivo, sin red, con su confirmación (D4); prueba sin conexión
-- [ ] 1.6 Comprobación en el móvil: un partido borrado de la nube pasa al histórico, abre su final y se descarga
+- [x] 1.6 Comprobación en el móvil: un partido borrado de la nube pasa al histórico, abre su final y se descarga
 - [x] 1.7 Documentación: «Histórico» en `docs/documento-funcional.md` con su captura; `docs/guia-de-uso.md`; en `docs/problemas-frecuentes.md`, que el histórico se pierde en una ventana privada o al borrar los datos del navegador, y que conviene una ventana normal (D5)
 - [x] 1.8 `npm test`, `npm run lint` y `npm run build` en `web/`

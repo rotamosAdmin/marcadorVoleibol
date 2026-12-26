@@ -136,10 +136,10 @@ Al fusionar, CI y OpenSpec se repiten en `main`, con todas las pruebas, para ver
 
 ### Configuración de GitHub
 
-La activa la persona propietaria del repositorio, en Settings:
+La activa la persona propietaria del repositorio, en Settings. Está activa desde el 26 de diciembre de 2026:
 
-- **Rama `main`** (Branches → Add rule, o Rules → Rulesets): exigir un PR para fusionar y la comprobación `ok` en verde.
-- **Etiquetas `v*`** (Rules → Rulesets → New tag ruleset): que solo ella pueda crearlas, actualizarlas y borrarlas.
+- **Rama `main`** (Branches, protección clásica): la comprobación `ok` de GitHub Actions es obligatoria, también para quien administra el repositorio; no se puede forzar una subida ni borrar la rama, y no se exige revisión. Sin `ok` en verde no se fusiona nada, tampoco un PR de Dependabot, y una subida directa a `main` se rechaza. Si alguna vez hiciera falta fusionar con `ok` en rojo, se desactiva un momento «Do not allow bypassing the above settings» y se vuelve a activar.
+- **Etiquetas `v*`** (Rules → Rulesets, «Etiquetas de versión»): solo el rol de administración puede crearlas, moverlas y borrarlas.
 
 Para comprobarlo:
 
