@@ -28,6 +28,12 @@ describe('createInstallButton', () => {
     expect(button.textContent).toBe('Instalar');
   });
 
+  it('lleva un icono que no cambia su nombre', () => {
+    const button = createInstallButton(fakePrompt(true).state);
+    expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(button.textContent).toBe('Instalar');
+  });
+
   it('se oculta al instalarse', () => {
     const { state, change } = fakePrompt(true);
     const button = createInstallButton(state);
