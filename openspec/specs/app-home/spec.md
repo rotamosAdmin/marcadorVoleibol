@@ -151,7 +151,7 @@ La pantalla de anotar MUST mostrar directamente el formulario del partido nuevo,
 - **THEN** se muestra la portada
 
 ### Requirement: Partidos anteriores al anotar
-Si en el dispositivo hay partidos anotados, la pantalla de anotar MUST ofrecer «Partidos anteriores» entre el formulario y el botón «Volver», plegado de entrada, y al desplegarlo MUST permitir continuarlos y eliminarlos con confirmación. Si no hay ninguno, MUST NOT aparecer. Un partido que la nube ya no tiene (caducado o borrado) MUST NOT aparecer y MUST eliminarse del dispositivo; sin conexión se muestran todos.
+Si en el dispositivo hay partidos anotados que no están en el histórico, la pantalla de anotar MUST ofrecer «Partidos anteriores» entre el formulario y el botón «Volver», plegado de entrada, y al desplegarlo MUST permitir continuarlos y eliminarlos con confirmación. Si no hay ninguno, MUST NOT aparecer. Un partido que la nube ya no tiene (caducado o borrado) MUST pasar al «Histórico» y MUST NOT eliminarse del dispositivo.
 
 #### Scenario: Continuar
 - **WHEN** hay un partido a medias y se despliega «Partidos anteriores»
@@ -167,11 +167,11 @@ Si en el dispositivo hay partidos anotados, la pantalla de anotar MUST ofrecer �
 
 #### Scenario: Caducado en la nube
 - **WHEN** un partido guardado en el dispositivo ya no está en la nube
-- **THEN** no aparece en «Partidos anteriores» y se elimina del dispositivo
+- **THEN** no aparece en «Partidos anteriores», aparece en «Histórico» y sigue guardado en el dispositivo
 
 #### Scenario: Sin conexión
 - **WHEN** se abre la pantalla de anotar sin conexión
-- **THEN** aparecen todos los partidos del dispositivo
+- **THEN** aparecen en «Partidos anteriores» todos los partidos del dispositivo que no estaban ya en el histórico
 
 ### Requirement: Partidos terminados en «Partidos anteriores»
 En «Partidos anteriores», un partido terminado MUST mostrar su nombre y, en lugar de «Continuar», su resultado en sets con los colores de los equipos, que MUST abrir el historial del partido. Su botón de compartir MUST compartir el enlace del historial; el de descargar MUST seguir guardando el archivo del partido.
@@ -308,3 +308,82 @@ La web publicada MUST enviar una política de contenido que solo permita los rec
 #### Scenario: Segunda visita
 - **WHEN** se vuelve a abrir la web sin que haya una versión nueva
 - **THEN** los ficheros de la aplicación salen de la caché del navegador sin preguntar al servidor
+
+### Requirement: Histórico de partidos
+Si en el dispositivo hay partidos que la nube ya no tiene, la pantalla de anotar MUST ofrecer «Histórico» debajo de «Partidos anteriores», plegado de entrada, con esos partidos del más reciente al más antiguo. Cada uno MUST mostrar la fecha en que se creó, su nombre y su resultado en sets (o cómo quedó, si no terminó), y MUST ofrecer descargarlo y eliminarlo. MUST NOT ofrecer continuar el partido ni compartir su enlace. Si no hay ninguno, MUST NOT aparecer.
+
+#### Scenario: Un partido caduca
+- **WHEN** se abre la pantalla de anotar y la nube ya no tiene un partido del mes pasado
+- **THEN** aparece en «Histórico» con su fecha, su nombre y su resultado, y no en «Partidos anteriores»
+
+#### Scenario: Descargar
+- **WHEN** se toca descargar en un partido del histórico
+- **THEN** se guarda el ZIP del partido, que la aplicación de Windows puede importar
+
+#### Scenario: Sin continuar ni compartir el enlace
+- **WHEN** se despliega «Histórico»
+- **THEN** ningún partido ofrece «Continuar» ni compartir su enlace
+
+#### Scenario: Ninguno caducado
+- **WHEN** ningún partido del dispositivo ha caducado
+- **THEN** no aparece «Histórico»
+
+#### Scenario: Sin volver a preguntar
+- **WHEN** se abre la pantalla de anotar con partidos que ya están en el histórico
+- **THEN** no se consulta a la nube por ellos
+
+### Requirement: Abrir un partido del histórico
+El resultado de un partido del «Histórico» MUST abrir su final con la copia del dispositivo, y MUST NOT enviar ni pedir nada a la nube.
+
+#### Scenario: Abrir el final
+- **WHEN** se pulsa el resultado de un partido del histórico, con o sin conexión
+- **THEN** se abre su ventana de fin de partido con «Estadísticas», a partir de lo guardado en el dispositivo
+
+#### Scenario: Partido sin terminar
+- **WHEN** se abre un partido del histórico que caducó sin terminar
+- **THEN** se ve su marcador y no se puede anotar
+
+### Requirement: Eliminar del histórico
+Eliminar un partido del «Histórico» MUST pedir confirmación, MUST borrarlo solo del dispositivo y MUST funcionar sin conexión.
+
+#### Scenario: Eliminar sin conexión
+- **WHEN** se elimina un partido del histórico sin conexión y se confirma
+- **THEN** desaparece del histórico y del dispositivo
+
+#### Scenario: Cancelar
+- **WHEN** se pulsa eliminar en un partido del histórico y se cancela la confirmación
+- **THEN** el partido sigue en el histórico
+
+### Requirement: Instalar como aplicación
+La web MUST poder instalarse en el móvil y en el ordenador como aplicación llamada «Marcador», con el icono de Rotamos, que se abre en la portada sin la barra del navegador. Cuando el navegador ofrezca instalarla, el pie de la portada MUST mostrar «Instalar» junto a la versión; MUST NOT mostrarlo si ya está instalada, si el navegador no lo ofrece o en el `.exe`.
+
+#### Scenario: Instalar en Android
+- **WHEN** se abre la portada en Chrome de Android y se pulsa «Instalar»
+- **THEN** el sistema pide confirmar y aparece «Marcador» con el icono de Rotamos en la pantalla de inicio
+
+#### Scenario: Abrir la aplicación
+- **WHEN** se abre «Marcador» desde la pantalla de inicio
+- **THEN** se ve la portada a pantalla completa, sin la barra del navegador
+
+#### Scenario: Ya instalada
+- **WHEN** se abre la portada desde la aplicación instalada
+- **THEN** no aparece «Instalar»
+
+#### Scenario: iPhone
+- **WHEN** se abre la portada en Safari de iPhone
+- **THEN** no aparece «Instalar», y «Añadir a pantalla de inicio» la instala con el mismo nombre e icono
+
+#### Scenario: Ejecutable
+- **WHEN** se abre la portada del `.exe`
+- **THEN** no aparece «Instalar»
+
+### Requirement: Conservar los datos del dispositivo
+Al crear el primer partido en un dispositivo, la web MUST pedir al navegador que conserve sus datos aunque le falte espacio, y MUST NOT avisar ni impedir nada si el navegador lo rechaza.
+
+#### Scenario: Primer partido
+- **WHEN** se crea un partido por primera vez en el dispositivo
+- **THEN** la web pide conservar sus datos y el partido se crea igual, lo conceda o no el navegador
+
+#### Scenario: Ejecutable
+- **WHEN** se crea un partido en el `.exe`
+- **THEN** no se pide nada

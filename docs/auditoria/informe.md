@@ -33,14 +33,14 @@ El código está sano: el dominio de los dos programas no depende de ningún pro
 | | 4. Partidos guardados y partido demasiado grande | #358 | Opus | Backlog (#355) | `AUD-API-003`, `AUD-PRF-010`, `007` |
 | [`cabeceras-y-carga-de-la-web`](../../openspec/changes/archive/2026-12-25-cabeceras-y-carga-de-la-web/proposal.md) | 1. Cabeceras de seguridad y caché | #359 | Opus | Ready | `AUD-SEC-WEB-001`, `AUD-PRF-004` |
 | | 2. Fuentes ligeras | #360 | Sonnet | Ready | `AUD-PRF-005` |
-| [`web-sin-conexion`](../../openspec/changes/web-sin-conexion/proposal.md) | 1. Abrir la web sin conexión | #361 | Opus | Backlog (#359) | `AUD-PRF-002` |
+| [`web-sin-conexion`](../../openspec/changes/archive/2026-12-26-web-sin-conexion/proposal.md) | 1. Abrir la web sin conexión | #361 | Opus | Backlog (#359) | `AUD-PRF-002` |
 | [`renderer-cierres-y-errores`](../../openspec/changes/archive/2026-12-25-renderer-cierres-y-errores/proposal.md) | 1. FFmpeg y temporales tras un cierre forzado | #362 | Opus | Ready | `AUD-REN-002`, `003` |
 | | 2. Avisos de error precisos | #363 | Sonnet | Ready | `AUD-REN-007`, `008`, `009` |
 | [`endurecer-renderer`](../../openspec/changes/archive/2026-12-25-endurecer-renderer/proposal.md) | 1. Barreras del `renderer` | #364 | Opus | Ready | `AUD-SEC-REN-001`, `002`, `003`, `AUD-SEC-WEB-001` (lado del `.exe`) |
 | [`ordenar-renderer`](../../openspec/changes/archive/2026-12-25-ordenar-renderer/proposal.md) | 1. Cálculos puros fuera de la composición | #365 | Opus | Ready | `AUD-REN-001` |
 | | 2. `video_job.py` por partes | #366 | Opus | Backlog (#365) | `AUD-REN-004`, `010`, `012` |
 | | 3. Carpeta del programa y ficheros de Windows | #367 | Sonnet | Backlog (#366) | `AUD-REN-005`, `006` |
-| [`ci-y-publicacion`](../../openspec/changes/ci-y-publicacion/proposal.md) | 1. CI en `main` y publicación comprobada | #368 | Opus | Ready | `AUD-QA-002`, `007`, `008` |
+| [`ci-y-publicacion`](../../openspec/changes/archive/2026-12-26-ci-y-publicacion/proposal.md) | 1. CI en `main` y publicación comprobada | #368 | Opus | Ready | `AUD-QA-002`, `007`, `008` |
 | | 2. Dependencias vigiladas y con hashes | #369 | Sonnet | Ready | `AUD-QA-006`, `AUD-SEC-REN-004` |
 | | 3. Autoprueba del `.exe` por `data-testid` | #370 | Sonnet | Ready | `AUD-QA-005` |
 | [`pruebas-de-pantallas`](../../openspec/changes/archive/2026-12-25-pruebas-de-pantallas/proposal.md) | 1. Cobertura y pruebas estables | #371 | Sonnet | Ready | `AUD-QA-003`, `004` |

@@ -114,7 +114,7 @@ En la documentación, lo importante es lo que lee la persona usuaria. La guía d
 - **Esfuerzo:** S
 - **Decisión propuesta:** corregir
 - **Estado:** confirmado
-- **Evidencia:** `openspec/changes/endurecer-api-en-directo/tasks.md` tiene sus ocho tareas marcadas y la #343 está cerrada. Su delta (`specs/live-sharing/spec.md`, «Abuso» con los escenarios «Envíos falsos», «Varias pistas en la misma wifi», «Muchos partidos nuevos» y «Partido demasiado grande») no está en `openspec/specs/live-sharing/spec.md`, cuyo «Abuso» solo tiene «Probar códigos» y «Seguimiento normal».
+- **Evidencia:** `openspec/changes/archive/2026-12-24-endurecer-api-en-directo/tasks.md` tiene sus ocho tareas marcadas y la #343 está cerrada. Su delta (`specs/live-sharing/spec.md`, «Abuso» con los escenarios «Envíos falsos», «Varias pistas en la misma wifi», «Muchos partidos nuevos» y «Partido demasiado grande») no está en `openspec/specs/live-sharing/spec.md`, cuyo «Abuso» solo tiene «Probar códigos» y «Seguimiento normal».
 - **Impacto:** la especificación principal no dice que haya límites de escritura ni un tope global de partidos nuevos, que hoy sí existen.
 - **Recomendación:** archivarlo (`openspec archive endurecer-api-en-directo`) en un PR propio, o junto al del informe general.
 - **Relacionado:** `AUD-CON-003`
