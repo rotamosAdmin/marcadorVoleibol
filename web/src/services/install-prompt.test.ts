@@ -3,12 +3,18 @@ import { createInstallPrompt, type InstallHost } from './install-prompt';
 
 class FakeHost implements InstallHost {
   private readonly target = new EventTarget();
-  constructor(private readonly standalone = false) {}
+  constructor(
+    private readonly standalone = false,
+    private readonly ios = false,
+  ) {}
   addEventListener(type: 'beforeinstallprompt' | 'appinstalled', listener: (event: Event) => void) {
     this.target.addEventListener(type, listener);
   }
   isStandalone() {
     return this.standalone;
+  }
+  isIos() {
+    return this.ios;
   }
   /** El navegador ofrece instalar. */
   offer(prompt = vi.fn(async () => ({ outcome: 'accepted' }))) {
@@ -68,6 +74,26 @@ describe('createInstallPrompt', () => {
     const install = createInstallPrompt(host);
     host.offer();
     expect(install.available).toBe(false);
+  });
+
+  it('en iOS sin instalar está disponible sin que el navegador lo ofrezca, y es a mano', () => {
+    const install = createInstallPrompt(new FakeHost(false, true));
+    expect(install.available).toBe(true);
+    expect(install.manual).toBe(true);
+  });
+
+  it('en iOS instalada no aparece', () => {
+    const install = createInstallPrompt(new FakeHost(true, true));
+    expect(install.available).toBe(false);
+    expect(install.manual).toBe(false);
+  });
+
+  it('sin iOS no es a mano, tampoco cuando el navegador lo ofrece', () => {
+    const host = new FakeHost();
+    const install = createInstallPrompt(host);
+    expect(install.manual).toBe(false);
+    host.offer();
+    expect(install.manual).toBe(false);
   });
 
   it('un fallo al ofrecer no rompe nada', async () => {

@@ -187,7 +187,11 @@ En el iPhone, «Marcador» instalada en la pantalla de inicio guarda sus datos a
 
 ## No me sale «Instalar»
 
-Solo sale cuando el navegador ofrece instalar la web (Chrome o Edge, en Android y en el ordenador) y aún no está instalada. En el iPhone no hay botón: **Compartir** → **Añadir a pantalla de inicio**. En una ventana privada o de incógnito tampoco se ofrece.
+Sale en el iPhone y el iPad, y donde el navegador ofrece instalar la web (Chrome o Edge, en Android y en el ordenador), mientras no se abra desde la aplicación instalada. En una ventana privada o de incógnito de Chrome o Edge no se ofrece.
+
+## En el iPhone no encuentro «Añadir a pantalla de inicio»
+
+Si has abierto la web desde dentro de otra aplicación (por ejemplo, tocando un enlace en un chat), puede que no salga esa opción: abre [marcador.rotamos.es](https://marcador.rotamos.es) en Safari.
 
 ## Sale «Hay una versión nueva»
 

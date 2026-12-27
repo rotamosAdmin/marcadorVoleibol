@@ -88,9 +88,13 @@ Las pantallas de anotar y de seguir ocupan todo el móvil, sin cabecera, y se ve
 
 La portada se ve en claro hasta que se elige oscuro con el botón de la cabecera: una **luna** (en claro) o un **sol** (en oscuro), arriba a la derecha, en la fila del logotipo y **Marcador**. Es la elección de todo el dispositivo (ver el inicio de esta sección); no sigue el tema del sistema. Todo su texto, también lo que despliega **Seguir un partido** (etiqueta, campo, lo escrito en él y **Seguir**), usa la misma tipografía que **Anotar un partido en directo**. La cabecera, translúcida, muestra el logotipo y **Marcador**, que lleva a la portada.
 
-**Instalar** aparece en el pie, junto a la versión, solo cuando el navegador ofrece instalar la web como aplicación (Chrome y Edge, en Android y en el ordenador). Es un botón pequeño, con borde y texto del color de acento y un icono de descarga delante. Al pulsarlo el sistema pide confirmar y «Marcador», con el icono de Rotamos, queda en la pantalla de inicio; se abre en la portada a pantalla completa, sin la barra del navegador. No aparece si ya se abrió desde la aplicación instalada, en cuanto se instala, si el navegador no lo ofrece (Safari de iPhone: ahí se instala con **Compartir** → **Añadir a pantalla de inicio**) ni en el programa de Windows.
+**Instalar** aparece en el pie, junto a la versión, cuando el navegador ofrece instalar la web como aplicación (Chrome y Edge, en Android y en el ordenador) y en el iPhone y el iPad. Es un botón pequeño, con borde y texto del color de acento y un icono de descarga delante. Al pulsarlo el sistema pide confirmar y «Marcador», con el icono de Rotamos, queda en la pantalla de inicio; se abre en la portada a pantalla completa, sin la barra del navegador. No aparece si ya se abrió desde la aplicación instalada, en cuanto se instala, en otro navegador que no lo ofrezca ni en el programa de Windows.
 
 <img src="capturas/web-38-instalar.png" width="280" alt="Portada con Instalar junto a la versión">
+
+En el iPhone y el iPad el sistema no deja instalar desde la web: al pulsar **Instalar** se abre un diálogo con los dos pasos, **Compartir** (con su icono) y **Añadir a pantalla de inicio**, y el aviso «Los partidos anotados aquí no pasan a la app.». **Cerrar** (o Escape) lo cierra y el botón sigue ahí. Como Safari no sabe si ya está instalada, en Safari sigue saliendo.
+
+<img src="capturas/web-40-instalar-iphone.png" width="280" alt="Diálogo con los pasos para instalar en el iPhone">
 
 Al crear un partido, la web pide además al navegador que conserve sus datos aunque le falte espacio. No sale ningún aviso ni se impide nada si lo rechaza: el partido se crea igual.
 
