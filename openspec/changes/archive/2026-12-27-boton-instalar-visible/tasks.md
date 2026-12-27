@@ -11,4 +11,4 @@ Incidencia: #422.
 - [x] 1.3 `axe-core` sobre la portada con «Instalar» visible, en claro y en oscuro, sin infracciones de `color-contrast` ni `label-content-name-mismatch` (D3; cómo, en `docs/desarrollo.md`)
 - [x] 1.4 Documentación: en `docs/documento-funcional.md`, el aspecto de **Instalar** en el pie, y la captura `web-38-instalar.png` repetida con el mismo nombre; `docs/guia-de-uso.md` solo si hace falta (hoy no describe su aspecto)
 - [x] 1.5 `npm test`, `npm run lint` y `npm run build` en `web/`
-- [ ] 1.6 Comprobación en el móvil Android, en la versión de prueba del PR: «Instalar» se reconoce como botón junto a la versión y al pulsarlo se instala como antes
+- [x] 1.6 Comprobación en el móvil Android, en la versión de prueba del PR: «Instalar» se reconoce como botón junto a la versión y al pulsarlo se instala como antes
