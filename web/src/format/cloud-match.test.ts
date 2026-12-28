@@ -4,7 +4,7 @@ import { toCloudMatch, type CloudMatch } from '../domain/live-cloud';
 import { createLiveMatch, viewLiveMatch } from '../domain/live-match';
 import { summarizeLiveMatch } from '../domain/live-summary';
 import { LINEUP, lineup, point, serviceError, substitution } from '../domain/match-log.testing';
-import type { MatchEvent } from '../domain/project';
+import type { InitialState, MatchEvent } from '../domain/project';
 import { parseCloudMatch } from './cloud-match';
 
 const base = toCloudMatch(
@@ -66,5 +66,46 @@ describe('partido con rotación en la nube', () => {
   it('el resumen para seguirlo es el mismo que sin rotación', () => {
     const rotated = matchWith(lineup('A'), substitution('A', 7, 5), serviceError('A'));
     expect(summarizeLiveMatch(rotated)).toEqual(summarizeLiveMatch(matchWith(point('A'))));
+  });
+});
+
+describe('partido ya comenzado en la nube', () => {
+  const initialState: InitialState = {
+    setNumber: 2,
+    previousSets: { kind: 'results', results: [{ A: 25, B: 21 }] },
+    score: { A: 8, B: 5 },
+    serving: 'B',
+    timeouts: { A: 1, B: 0 },
+  };
+  const teams = base.teams;
+  const started = toCloudMatch(createLiveMatch({ teams, bestOf: 5, firstServe: 'B', initialState }));
+  const received = (changes: object): unknown => JSON.parse(JSON.stringify({ ...started, ...changes }));
+
+  it('conserva el punto de partida', () => {
+    expect(parseCloudMatch(received({}))).toEqual(started);
+    const won = { ...initialState, previousSets: { kind: 'won', won: { A: 0, B: 1 } } } as const;
+    const unknown = toCloudMatch(createLiveMatch({ teams, bestOf: 5, firstServe: 'B', initialState: won }));
+    expect(parseCloudMatch(JSON.parse(JSON.stringify(unknown)))).toEqual(unknown);
+  });
+
+  it('un partido de antes se lee como empezado en el set 1 a 0-0', () => {
+    const parsed = parseCloudMatch(JSON.parse(JSON.stringify(base)));
+    expect(parsed).toEqual(base);
+    expect(parsed).not.toHaveProperty('initialState');
+    expect(viewLiveMatch(parsed).state.set).toMatchObject({ setNumber: 1, score: { A: 0, B: 0 } });
+  });
+
+  it.each<[string, object]>([
+    ['otro tanteo que el inicio del set', { initialState: { ...initialState, score: { A: 9, B: 5 } } }],
+    ['otros tiempos muertos', { initialState: { ...initialState, timeouts: { A: 0, B: 0 } } }],
+    ['otro saque', { initialState: { ...initialState, serving: 'A' } }],
+    ['otro «firstServe»', { firstServe: 'A' }],
+    ['otro set', { initialState: { ...initialState, setNumber: 3 } }],
+    ['sets anteriores que no suman', { initialState: { ...initialState, previousSets: { kind: 'results', results: [] } } }],
+    ['un set anterior sin terminar', { initialState: { ...initialState, previousSets: { kind: 'results', results: [{ A: 20, B: 3 }] } } }],
+    ['un punto de partida con otra forma', { initialState: 'set 2' }],
+    ['el punto de partida perdido', { initialState: undefined }],
+  ])('rechaza %s', (_, changes) => {
+    expect(() => parseCloudMatch(received(changes))).toThrow('no son válidos');
   });
 });

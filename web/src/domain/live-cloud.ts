@@ -10,9 +10,21 @@ import type { LiveMatch } from './live-match';
 export type CloudMatch = Omit<LiveMatch, 'id' | 'sent' | 'cloud' | 'redo' | 'swapped' | 'rotation'>;
 
 export function toCloudMatch(match: LiveMatch): CloudMatch {
-  const { createdAt, updatedAt, teams, bestOf, rules, pauses, firstServe, events, revision } = match;
-  // Sin `pauses` si no se han cambiado: el registro queda como antes de poder cambiarlas (P2).
-  return { createdAt, updatedAt, teams, bestOf, rules, ...(pauses && { pauses }), firstServe, events, revision };
+  const { createdAt, updatedAt, teams, bestOf, rules, pauses, firstServe, initialState, events, revision } = match;
+  return {
+    createdAt,
+    updatedAt,
+    teams,
+    bestOf,
+    rules,
+    // Sin `pauses` si no se han cambiado: el registro queda como antes de poder cambiarlas (P2).
+    ...(pauses && { pauses }),
+    firstServe,
+    // Solo en un partido ya comenzado: los demás se guardan igual que antes.
+    ...(initialState && { initialState }),
+    events,
+    revision,
+  };
 }
 
 // --- Credenciales ---

@@ -64,24 +64,33 @@ export function projectsFromLiveMatch(
     return [{ ...base, initialState, events, liveSource: { code, setNumber: null } }];
   }
 
+  const { initialState } = liveLog(match);
   const sets = splitSets(match);
   return [...new Set(choice.setNumbers)]
     .sort((a, b) => a - b)
     .map((setNumber) => {
       const set = sets.find(({ start }) => start.payload.setNumber === setNumber);
       if (!set) throw new Error(`El partido no tiene set ${setNumber}.`);
-      const { start, before, steps } = set;
+      const { start, before, setsWonBefore, steps } = set;
       return {
         ...base,
         id: crypto.randomUUID(),
         match: { ...base.match, name: `${base.match.name} · Set ${setNumber}` },
-        initialState: {
-          setNumber,
-          previousSets: { kind: 'results', results: before.map(({ score }) => score) },
-          score: { A: 0, B: 0 },
-          serving: start.payload.serving,
-          timeouts: { A: 0, B: 0 },
-        },
+        // El set en que se empezó a anotar conserva su tanteo y sus tiempos muertos.
+        initialState:
+          setNumber === initialState.setNumber
+            ? initialState
+            : {
+                setNumber,
+                // Si de alguno solo se sabe quién lo ganó, cuántos ganó cada equipo.
+                previousSets:
+                  before.length === setNumber - 1
+                    ? { kind: 'results', results: before.map(({ score }) => score) }
+                    : { kind: 'won', won: setsWonBefore },
+                score: { A: 0, B: 0 },
+                serving: start.payload.serving,
+                timeouts: { A: 0, B: 0 },
+              },
         events: steps.map(({ event }) => event),
         liveSource: { code, setNumber },
       } satisfies Project;
@@ -156,8 +165,10 @@ function team({ name, color }: LiveTeam): Team {
 
 interface SplitSet {
   readonly start: SetStartEvent;
-  /** Sets terminados antes de este. */
+  /** Sets terminados antes de este, sin los que solo se sabe quién ganó. */
   readonly before: readonly SetResult[];
+  /** Sets ganados antes de este, con los anteriores al punto de partida. */
+  readonly setsWonBefore: Score;
   /** Sus eventos, empezando por el `set_start`, con el estado en que deja cada uno el partido. */
   readonly steps: MatchStep[];
 }
@@ -167,7 +178,8 @@ function splitSets(match: CloudMatch): SplitSet[] {
   const sets: SplitSet[] = [];
   for (const step of replay(liveLog(match))) {
     if (step.event.type === 'set_start') {
-      sets.push({ start: step.event, before: step.state.resultsBefore, steps: [] });
+      const { resultsBefore: before, setsWonBefore } = step.state;
+      sets.push({ start: step.event, before, setsWonBefore, steps: [] });
     }
     sets.at(-1)?.steps.push(step);
   }

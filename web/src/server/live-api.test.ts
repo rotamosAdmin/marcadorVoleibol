@@ -8,6 +8,7 @@ import {
   type CloudMatchRecord,
 } from '../domain/live-cloud';
 import {
+  changeInitialState,
   changeRules,
   closeSet,
   createLiveMatch,
@@ -353,6 +354,72 @@ describe('pausas', () => {
     expect(await status({ timeoutMs: 30_000.5, setBreakMs: 180_000 })).toBe(400);
     expect(await status({ timeoutMs: 30_000 })).toBe(400);
     expect(await status('30')).toBe(400);
+    expect(store.entries.size).toBe(0);
+  });
+});
+
+describe('partido ya comenzado', () => {
+  const started = () =>
+    createLiveMatch({
+      ...newMatch(),
+      firstServe: 'B',
+      initialState: {
+        setNumber: 2,
+        previousSets: { kind: 'won', won: { A: 1, B: 0 } },
+        score: { A: 8, B: 5 },
+        serving: 'B',
+        timeouts: { A: 1, B: 0 },
+      },
+    });
+
+  it('guarda el punto de partida, lo cuenta en el resumen y lo devuelve en el relevo', async () => {
+    const match = scorePoint(started(), 'A');
+    const key = newEditKey();
+    const code = await created(match, key);
+    const read = (await (await summary(code)).json()) as LiveSummary;
+    expect(read).toMatchObject({ setNumber: 2, score: { A: 9, B: 5 }, setsWon: { A: 1, B: 0 }, timeouts: { A: 1, B: 0 } });
+    const taken = (await (await takeControl(match.id, key)).json()) as CloudMatchRecord;
+    expect(taken.match.initialState).toEqual(match.initialState);
+    expect(viewLiveMatch(taken.match)).toMatchObject({ state: viewLiveMatch(match).state });
+  });
+
+  it('rechaza un envío que lo pierde, como el de una web anterior, y conserva lo que tenía', async () => {
+    const match = started();
+    const key = newEditKey();
+    const code = await created(match, key);
+    const before = await (await log(code)).text();
+    const older = { ...scorePoint(match, 'A') };
+    delete (older as { initialState?: unknown }).initialState;
+    const spent = store.commands;
+    expect((await send(older, key)).status).toBe(400);
+    // Solo la lectura que ya se hacía para comprobar el secreto.
+    expect(store.commands - spent).toBe(1);
+    expect(await (await log(code)).text()).toBe(before);
+    expect((await send(scorePoint(match, 'A'), key)).status).toBe(200);
+  });
+
+  it('acepta corregirlo, también para volver al principio', async () => {
+    const match = started();
+    const key = newEditKey();
+    const code = await created(match, key);
+    const start = {
+      setNumber: 1,
+      previousSets: { kind: 'results', results: [] },
+      score: { A: 0, B: 0 },
+      serving: 'A',
+      timeouts: { A: 0, B: 0 },
+    } as const;
+    expect((await send(changeInitialState(match, start), key)).status).toBe(200);
+    const record = (await (await log(code)).json()) as CloudMatchRecord;
+    expect(record.match).not.toHaveProperty('initialState');
+    expect(viewLiveMatch(record.match).state.setsWon).toEqual({ A: 0, B: 0 });
+  });
+
+  it('rechaza uno que no se puede dar con sus reglas', async () => {
+    const match = started();
+    const impossible = { ...match, initialState: { ...match.initialState!, previousSets: { kind: 'won', won: { A: 2, B: 0 } } } };
+    const response = await create(impossible as LiveMatch, newEditKey());
+    expect(response.status).toBe(400);
     expect(store.entries.size).toBe(0);
   });
 });

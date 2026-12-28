@@ -27,11 +27,9 @@ import {
   type CoverElementStyle,
   type CoverPlacement,
   type CoverVeil,
-  type InitialState,
   type LiveSource,
   type Player,
   type PresentationScreen,
-  type PreviousSets,
   type ScoreboardDesign,
   type SponsorPiece,
   type SponsorPosition,
@@ -74,16 +72,14 @@ import {
   optional,
   percent,
   perTeam,
-  score,
   string,
-  teamId,
   text,
   timestamp,
   variant,
   withoutMissing,
   type Parser,
 } from './parsers';
-import { event, matchRules } from './cloud-match';
+import { event, initialState, matchRules } from './cloud-match';
 
 export function parseProjectFile(value: unknown): ProjectFile {
   const project = projectFile(value, 'project.json');
@@ -376,19 +372,7 @@ const projectFile = withoutMissing(object<ProjectFile>({
   }),
   teams: object<ProjectFile['teams']>({ A: teamFile('A'), B: teamFile('B') }),
   rules: matchRules,
-  initialState: object<InitialState>({
-    setNumber: integer(1),
-    previousSets: variant<PreviousSets>('kind', {
-      results: object<Extract<PreviousSets, { kind: 'results' }>>({
-        kind: oneOf('results'),
-        results: list(score),
-      }),
-      won: object<Extract<PreviousSets, { kind: 'won' }>>({ kind: oneOf('won'), won: score }),
-    }),
-    score,
-    serving: teamId,
-    timeouts: score,
-  }),
+  initialState,
   events: listById(event),
   overlay: object<ProjectFile['overlay']>({
     start: oneOf('video_start', 'first_set_start'),

@@ -4,10 +4,18 @@
 import { defaultSetRules, withBestOf, withPlayAllSets } from './create-project';
 import { createEvent, type NewEvent } from './event-list';
 import { newEditKey, type CloudMatchRecord } from './live-cloud';
-import { currentState, playAllSetsProblem, replay, type MatchLog, type MatchState } from './match-state';
+import {
+  currentState,
+  playAllSetsProblem,
+  previousSetsProblem,
+  replay,
+  type MatchLog,
+  type MatchState,
+} from './match-state';
 import type {
   BestOf,
   Color,
+  InitialState,
   MatchEvent,
   MatchRules,
   PerTeam,
@@ -23,6 +31,7 @@ import {
   proposeSet,
   ruleCount,
   setRules,
+  validateInitialState,
   validateSetRules,
   type SetResult,
 } from './volleyball-rules';
@@ -50,8 +59,13 @@ export interface LiveMatch {
   readonly rules: MatchRules;
   /** Duración de las pausas; si falta, las de por defecto. Solo se guarda si se cambia alguna (P1). */
   readonly pauses?: LivePauses;
-  /** Quién saca en el set 1. */
+  /** Quién saca al empezar a anotar. */
   readonly firstServe: TeamId;
+  /**
+   * Punto de partida de un partido ya comenzado; falta si empieza en el set 1 a 0-0. El primer
+   * `set_start` y `firstServe` lo repiten: los tres se escriben a la vez (`startingPoint`).
+   */
+  readonly initialState?: InitialState;
   /** Con `videoTimeMs: null` y la hora real del toque en `recordedAt`. */
   readonly events: readonly MatchEvent[];
   /** Sube con cada cambio; el servidor solo acepta revisiones mayores que la suya (L3). */
@@ -104,6 +118,8 @@ export interface NewLiveMatch {
   /** «Jugar todos los sets»; sin efecto en un amistoso. */
   readonly playAllSets?: boolean;
   readonly firstServe: TeamId;
+  /** Si el partido ya ha empezado, desde dónde se anota; entonces prevalece su saque. */
+  readonly initialState?: InitialState;
   /** Equipo del que se lleva la rotación; si falta, de ninguno. */
   readonly rotation?: { readonly team: TeamId };
 }
@@ -140,21 +156,30 @@ export interface LiveView {
 /** Nombres que se usan si se empieza sin escribirlos. */
 export const DEFAULT_TEAM_NAMES: PerTeam<string> = { A: 'Local', B: 'Visitante' };
 
-/** Empieza el set 1 con 0-0 y las reglas por defecto. Un nombre vacío pasa a «Local» o «Visitante». */
+/**
+ * Empieza en el set 1 a 0-0, o en el punto de partida indicado, con las reglas por defecto. Un nombre
+ * vacío pasa a «Local» o «Visitante». Lanza un error si el punto de partida no se puede dar: hay que
+ * comprobarlo antes con `validateInitialState`.
+ */
 export function createLiveMatch(input: NewLiveMatch, now = new Date()): LiveMatch {
   const timestamp = now.toISOString();
   const named = (id: TeamId): LiveTeam => {
     const team = input.teams[id];
     return { ...team, name: team.name.trim() || DEFAULT_TEAM_NAMES[id] };
   };
+  const rules = withPlayAllSets(defaultLiveRules(input.bestOf), input.playAllSets === true);
+  const initialState = input.initialState ?? matchStart(input.firstServe);
+  const [reason] = validateInitialState(rules, initialState);
+  if (reason) throw new Error(reason);
+  const { fields, setStart } = startingPoint(rules, initialState);
   const match: LiveMatch = {
     id: crypto.randomUUID(),
     createdAt: timestamp,
     updatedAt: timestamp,
     teams: { A: named('A'), B: named('B') },
     bestOf: input.bestOf,
-    rules: withPlayAllSets(defaultLiveRules(input.bestOf), input.playAllSets === true),
-    firstServe: input.firstServe,
+    rules,
+    ...fields,
     events: [],
     revision: 0,
     sent: null,
@@ -163,7 +188,7 @@ export function createLiveMatch(input: NewLiveMatch, now = new Date()): LiveMatc
     swapped: false,
     ...(input.rotation && { rotation: { team: input.rotation.team } }),
   };
-  return addEvent(match, setStartEvent(match, 1, input.firstServe), now);
+  return addEvent(match, { type: 'set_start', videoTimeMs: null, payload: setStart }, now);
 }
 
 /** Reglas por defecto de un formato: las de los partidos guardados antes de poder cambiarlas. */
@@ -173,21 +198,107 @@ export function defaultLiveRules(bestOf: BestOf): MatchRules {
 
 /** Lo que hace falta para calcular el marcador; `redo`, solo en el dispositivo que anota. */
 export type ScoredMatch = Pick<LiveMatch, 'rules' | 'firstServe' | 'events'> &
-  Partial<Pick<LiveMatch, 'redo' | 'pauses'>>;
+  Partial<Pick<LiveMatch, 'redo' | 'pauses' | 'initialState'>>;
 
 /** Reglas, estado inicial y eventos, para calcular el marcador con el dominio. */
 export function liveLog(match: ScoredMatch): MatchLog {
   return {
     rules: match.rules,
-    initialState: {
-      setNumber: 1,
-      previousSets: { kind: 'results', results: [] },
-      score: { A: 0, B: 0 },
-      serving: match.firstServe,
-      timeouts: { A: 0, B: 0 },
-    },
+    initialState: match.initialState ?? matchStart(match.firstServe),
     events: match.events,
   };
+}
+
+/** El principio del partido: set 1 a 0-0. */
+function matchStart(serving: TeamId): InitialState {
+  return {
+    setNumber: 1,
+    previousSets: { kind: 'results', results: [] },
+    score: { A: 0, B: 0 },
+    serving,
+    timeouts: { A: 0, B: 0 },
+  };
+}
+
+/** El partido se empieza a anotar desde el principio: no hay punto de partida que guardar. */
+export function isMatchStart({ setNumber, score, timeouts }: Omit<InitialState, 'previousSets' | 'serving'>): boolean {
+  return setNumber === 1 && [score.A, score.B, timeouts.A, timeouts.B].every((value) => value === 0);
+}
+
+/** Lo que se guarda de un punto de partida: los campos del partido y con qué empieza el primer set. */
+function startingPoint(rules: MatchRules, initialState: InitialState) {
+  const fields: Pick<LiveMatch, 'firstServe' | 'initialState'> = {
+    firstServe: initialState.serving,
+    ...(!isMatchStart(initialState) && { initialState }),
+  };
+  return { fields, setStart: proposeSet({ rules, initialState }, initialState.setNumber) };
+}
+
+/**
+ * Se ha anotado algo: ya no se puede cambiar el tanteo de partida (D3). Los dorsales y sus cambios no
+ * cuentan.
+ */
+export function hasScoring({ events }: Pick<LiveMatch, 'events'>): boolean {
+  return events.some(({ type }) => type !== 'set_start' && type !== 'lineup' && type !== 'substitution');
+}
+
+/**
+ * Por qué no se puede cambiar así el punto de partida, o `null` si se puede: tiene que darse con las
+ * reglas del partido y, con algo anotado, solo pueden cambiar los sets anteriores, sin que el partido
+ * hubiera terminado antes de un set ya anotado (D3).
+ */
+export function initialStateProblem(match: LiveMatch, initialState: InitialState): string | null {
+  const [reason] = validateInitialState(match.rules, initialState);
+  if (reason) return reason;
+  if (!hasScoring(match)) return null;
+  const log = liveLog(match);
+  if (!sameStart(log.initialState, initialState)) {
+    return 'Con algo anotado, solo se pueden cambiar los sets anteriores.';
+  }
+  return previousSetsProblem(log, initialState.previousSets);
+}
+
+/**
+ * Cambia el punto de partida; sin efecto si no se puede (`initialStateProblem`). El primer `set_start`
+ * conserva su `id` y su hora, y lo anotado y los dorsales no cambian. Vacía lo que quedaba por
+ * rehacer, que partía del anterior.
+ */
+export function changeInitialState(match: LiveMatch, initialState: InitialState, now = new Date()): LiveMatch {
+  if (sameInitialState(liveLog(match).initialState, initialState)) return match;
+  if (initialStateProblem(match, initialState)) return match;
+  const [first, ...rest] = match.events;
+  if (first?.type !== 'set_start') return match;
+  const { fields, setStart } = startingPoint(match.rules, initialState);
+  // Con algo anotado solo cambian los sets anteriores: el inicio del set queda como estaba.
+  const start = hasScoring(match) ? first : { ...first, payload: setStart };
+  const next = { ...changed(match, [start, ...rest], now), redo: [] };
+  delete (next as { initialState?: InitialState }).initialState;
+  return { ...next, ...fields };
+}
+
+/** Mismo set, tanteo, saque y tiempos muertos, sin mirar los sets anteriores. */
+export function sameStart(a: Omit<InitialState, 'previousSets'>, b: Omit<InitialState, 'previousSets'>): boolean {
+  return (
+    a.setNumber === b.setNumber &&
+    a.serving === b.serving &&
+    sameScore(a.score, b.score) &&
+    sameScore(a.timeouts, b.timeouts)
+  );
+}
+
+function sameInitialState(a: InitialState, b: InitialState): boolean {
+  if (!sameStart(a, b)) return false;
+  const [before, after] = [a.previousSets, b.previousSets];
+  if (before.kind === 'won') return after.kind === 'won' && sameScore(before.won, after.won);
+  return (
+    after.kind === 'results' &&
+    before.results.length === after.results.length &&
+    before.results.every((score, index) => sameScore(score, after.results[index]!))
+  );
+}
+
+function sameScore(a: Score, b: Score): boolean {
+  return a.A === b.A && a.B === b.B;
 }
 
 export function viewLiveMatch(match: ScoredMatch): LiveView {
@@ -286,7 +397,7 @@ export function startNextSet(match: LiveMatch, serving: TeamId, now = new Date()
 }
 
 /**
- * Quita el último evento y lo guarda para rehacerlo. El inicio del set 1 no se deshace. El primer
+ * Quita el último evento y lo guarda para rehacerlo. El inicio del primer set no se deshace. El primer
  * punto o los dorsales con los que empezó un set (misma hora que su inicio) se llevan también ese
  * inicio: fue un solo toque.
  */
@@ -374,6 +485,14 @@ export interface RulesOvershoot {
 /** Qué hacer si las reglas nuevas ya están superadas: mantener lo anotado o corregirlo. */
 export type OvershootChoice = 'keep' | 'correct';
 
+/**
+ * Por qué el punto de partida no se podría dar con esas reglas, o `null` si vale: por ejemplo, si con
+ * ellas el set en que se empezó ya estaría ganado. Entonces `changeRules` no cambia nada.
+ */
+export function rulesStartProblem({ initialState }: LiveMatch, rules: MatchRules): string | null {
+  return initialState ? (validateInitialState(rules, initialState)[0] ?? null) : null;
+}
+
 /** `null` si las reglas nuevas no dejan sin efecto ningún punto del set en curso. */
 export function rulesOvershoot(match: LiveMatch, rules: MatchRules): RulesOvershoot | null {
   if (!validRules(match, rules)) return null;
@@ -422,9 +541,15 @@ export function rulesForBestOf(match: LiveMatch, rules: MatchRules, bestOf: Best
   const changed = withBestOf(rules, bestOf);
   // En un amistoso, la regla es común: no hay reglas de los sets cerrados que conservar.
   if (isFriendly(bestOf) || isFriendly(rules.bestOf)) return changed;
-  const closed = viewLiveMatch(match).results.length;
+  const closed = closedSets(match);
   const sets = changed.sets.map((set, index) => (index < closed ? (rules.sets[index] ?? set) : set));
   return { ...changed, sets };
+}
+
+/** Sets ya cerrados, contando los anteriores al punto de partida aunque no se sepan sus puntos. */
+export function closedSets(match: ScoredMatch): number {
+  const { setsPlayedBefore, closed } = viewLiveMatch(match).state;
+  return setsPlayedBefore + (closed ? 1 : 0);
 }
 
 /** Lo que se edita en los ajustes del partido. */
@@ -596,6 +721,7 @@ function validRules(match: LiveMatch, rules: MatchRules): boolean {
     !(toggled && livePlayAllSetsProblem(match, rules.bestOf, playAllSets)) &&
     rules.sets.length === ruleCount(rules.bestOf) &&
     rules.sets.every((set) => validateSetRules(set).length === 0) &&
+    rulesStartProblem(match, rules) === null &&
     canChangeBestOf(match, rules.bestOf, playAllSets)
   );
 }

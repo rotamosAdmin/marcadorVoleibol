@@ -4,9 +4,19 @@ import { defaultSetRules, withPlayAllSets } from '../domain/create-project';
 import { validateLineup } from '../domain/court-rotation';
 import type { CloudMatch } from '../domain/live-cloud';
 import { MAX_NAME_LENGTH, MAX_PLAYER_NUMBER } from '../domain/presentation';
-import { PAUSE_LIMITS, type LivePauses, type LiveTeam } from '../domain/live-match';
-import type { BestOf, Lineup, MatchEvent, MatchRules, PointPayload, SetRules, Substitution } from '../domain/project';
-import { MAX_TIMEOUTS, ruleCount } from '../domain/volleyball-rules';
+import { isMatchStart, PAUSE_LIMITS, sameStart, type LivePauses, type LiveTeam } from '../domain/live-match';
+import type {
+  BestOf,
+  InitialState,
+  Lineup,
+  MatchEvent,
+  MatchRules,
+  PointPayload,
+  PreviousSets,
+  SetRules,
+  Substitution,
+} from '../domain/project';
+import { MAX_TIMEOUTS, ruleCount, validateInitialState } from '../domain/volleyball-rules';
 import {
   color,
   flag,
@@ -34,18 +44,30 @@ import {
  * con nombre y color, reglas y cronología con la hora real, sin tiempos de vídeo.
  */
 export function parseCloudMatch(value: unknown): CloudMatch {
-  const { rules, pauses, ...match } = cloudMatch(value, 'partido');
-  if (match.events[0]?.type !== 'set_start') throw invalid('partido → events → 1');
+  const { rules: savedRules, pauses, initialState, ...match } = cloudMatch(value, 'partido');
+  const [first] = match.events;
+  if (first?.type !== 'set_start') throw invalid('partido → events → 1');
   if (match.events.some((event) => event.videoTimeMs !== null)) throw invalid('partido → events');
   // Los partidos guardados antes de poder cambiar las reglas no las traen: las de su formato (D2).
-  if (rules && (rules.bestOf !== match.bestOf || rules.sets.length !== ruleCount(match.bestOf))) {
+  const rules = savedRules ?? { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) };
+  if (rules.bestOf !== match.bestOf || rules.sets.length !== ruleCount(match.bestOf)) {
     throw invalid('partido → rules');
   }
+  // El punto de partida tiene que poder darse y coincidir con el inicio del primer set (D1). Sin él, el
+  // set empieza en el 1 a 0-0: así se rechaza también un partido ya comenzado que lo ha perdido, como
+  // el que envía una versión anterior de la web (D6).
+  const coherent = initialState
+    ? sameStart(initialState, first.payload) &&
+      initialState.serving === match.firstServe &&
+      validateInitialState(rules, initialState).length === 0
+    : isMatchStart(first.payload);
+  if (!coherent) throw invalid('partido → initialState');
   return {
     ...match,
-    rules: rules ?? { bestOf: match.bestOf, sets: defaultSetRules(match.bestOf) },
+    rules,
     // Los partidos anteriores no las traen: sin ellas se leen igual que hoy (P2).
     ...(pauses && { pauses }),
+    ...(initialState && { initialState }),
   };
 }
 
@@ -71,6 +93,21 @@ export const matchRules: Parser<MatchRules> = (value, path) => {
   if (rules.playAllSets && rules.bestOf === 'friendly') throw invalid(`${path} → playAllSets`);
   return withPlayAllSets(rules, rules.playAllSets === true);
 };
+
+/** Desde dónde empieza un proyecto o un partido en directo ya comenzado. */
+export const initialState = object<InitialState>({
+  setNumber: integer(1),
+  previousSets: variant<PreviousSets>('kind', {
+    results: object<Extract<PreviousSets, { kind: 'results' }>>({
+      kind: oneOf('results'),
+      results: list(score),
+    }),
+    won: object<Extract<PreviousSets, { kind: 'won' }>>({ kind: oneOf('won'), won: score }),
+  }),
+  score,
+  serving: teamId,
+  timeouts: score,
+});
 
 type EventOf<Type extends MatchEvent['type']> = Extract<MatchEvent, { type: Type }>;
 
@@ -150,9 +187,10 @@ export const event = variant<MatchEvent>('type', {
 // --- Partido en directo ---
 
 const cloudMatch = object<
-  Omit<CloudMatch, 'rules' | 'pauses'> & {
+  Omit<CloudMatch, 'rules' | 'pauses' | 'initialState'> & {
     readonly rules: MatchRules | undefined;
     readonly pauses: LivePauses | undefined;
+    readonly initialState: InitialState | undefined;
   }
 >({
   createdAt: timestamp,
@@ -173,6 +211,7 @@ const cloudMatch = object<
     undefined,
   ),
   firstServe: teamId,
+  initialState: optional<InitialState | undefined>(initialState, undefined),
   events: listById(event),
   revision: integer(0),
 });

@@ -24,7 +24,9 @@
 
 `LiveMatch` y `CloudMatch` llevan `initialState?: InitialState`, el mismo tipo que el proyecto. Falta si el partido empieza en el set 1 a 0-0. `liveLog` lo usa si está.
 
-El primer `set_start` repite su set, tanteo, saque y tiempos muertos, y `firstServe` su saque. Una sola función escribe los tres a la vez, y el lector rechaza un registro en que no coincidan.
+El primer `set_start` repite su set, tanteo, saque y tiempos muertos, y `firstServe` su saque. Una sola función escribe los tres a la vez, y el lector rechaza un registro en que no coincidan. Sin `initialState`, el primer `set_start` tiene que ser el del set 1 a 0-0.
+
+El punto de partida tiene que poder darse siempre con las reglas del partido: unas reglas nuevas con las que ya no se podría (por ejemplo, a 15 puntos si se empezó a 20-10) no se guardan, y los ajustes dicen por qué.
 
 Alternativa descartada: guardar solo los sets anteriores. Ahorra la repetición, pero obliga a una validación y unos campos distintos de los que ya hay.
 
@@ -58,7 +60,7 @@ En el programa de Windows no cambia nada: allí la duración es la de lo grabado
 ### D6. Versiones anteriores
 
 - **Programa de Windows.** Al importar por código ignoraría el punto de partida y contaría mal los sets. Como con el fallo de saque, primero se publica un programa que lo entienda (grupo 1) y después sale la opción en la web (grupo 2). El ZIP descargado del móvil no tiene este problema: el estado inicial está en el formato desde el principio.
-- **Web anterior en un móvil.** Si toma el control, enviaría el partido sin el punto de partida. El registro de edición guarda que lo tiene y la nube rechaza con 400 un envío que lo pierda. No añade lecturas a la base de datos.
+- **Web anterior en un móvil.** Si toma el control, enviaría el partido sin el punto de partida. Conserva el primer `set_start`, que ya no coincide con un partido desde el principio, y la nube lo rechaza con 400 (D1). No hace falta guardar nada más ni añade lecturas a la base de datos. Descartado: apuntar en el registro de edición que lo tiene; rechazaría también a quien vuelve al principio en los ajustes, que es correcto (D3).
 
 ## Risks / Trade-offs
 

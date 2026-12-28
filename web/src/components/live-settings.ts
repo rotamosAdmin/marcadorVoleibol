@@ -1,6 +1,7 @@
 // Diálogos de la pantalla de anotar (D8): renombrar un equipo y los ajustes del partido.
 import {
   canChangeBestOf,
+  closedSets,
   livePlayAllSetsProblem,
   DEFAULT_PAUSES,
   DEFAULT_TEAM_NAMES,
@@ -9,7 +10,7 @@ import {
   pausesProblem,
   rulesForBestOf,
   rulesOvershoot,
-  viewLiveMatch,
+  rulesStartProblem,
   type LiveMatch,
   type LiveSettings,
   type OvershootChoice,
@@ -116,7 +117,7 @@ export function settingsDialog(
   const teams = { A: teamFields('A'), B: teamFields('B') };
 
   /** Los sets ya cerrados se ven, pero no se cambian. */
-  const closed = viewLiveMatch(match).results.length;
+  const closed = closedSets(match);
   const setList = element('div', { className: 'ios-list live-settings__sets' });
   let inputs: { targetPoints: HTMLInputElement; minLead: HTMLInputElement; maxTimeouts: HTMLInputElement }[] = [];
 
@@ -311,6 +312,9 @@ export function settingsDialog(
     const reasons = rules.sets.flatMap((set, index) =>
       validateSetRules(set).map((reason) => `${isFriendly(format) ? 'Todos los sets' : `Set ${index + 1}`}: ${reason}`),
     );
+    // En un partido ya comenzado, las reglas tienen que admitir su punto de partida.
+    const startProblem = reasons.length === 0 ? rulesStartProblem(match, rules) : null;
+    if (startProblem) reasons.push(startProblem);
     // Cerrado, el campo con el error no se vería.
     if (reasons.length > 0) setsFold.open = true;
     // Cada campo se marca por separado; el aviso es el del primero que no vale.
