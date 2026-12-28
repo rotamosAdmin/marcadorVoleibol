@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_ADJUSTMENTS } from '../domain/image-adjustments';
 import { VideoPlayer } from './video-player';
 
 /** Lo que usa el reproductor de un `<video>`. */
@@ -42,6 +43,7 @@ beforeEach(() => {
         maxBytes: null,
         unit: 'GB',
         mode: 'fast',
+        image: NO_ADJUSTMENTS,
       }),
       set: async (id, change) => void (paths[id] = change.video ?? null),
     },

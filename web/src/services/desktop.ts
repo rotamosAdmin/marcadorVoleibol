@@ -1,5 +1,6 @@
 // Puente con Python en la aplicación de Windows (G3): lo único que conoce `pywebview`. Al otro lado
 // está `renderer/src/volleyscore_renderer/bridge.py`.
+import type { ColorMatrix, ImageAdjustments } from '../domain/image-adjustments';
 import type { LimitMode, Quality } from '../domain/video-quality';
 import type { ProjectFiles, StoredProject } from '../storage/desktop-project-repository';
 import type { SettingsFile } from '../storage/desktop-settings';
@@ -60,23 +61,14 @@ export interface SizeLimitCheck {
   readonly limit: SizeLimitEstimate | null;
 }
 
-/** Luz y color de la grabación, de −100 a 100; 0 es no tocar. */
-interface ImageAdjustments {
-  readonly brightness: number;
-  readonly contrast: number;
-  readonly shadows: number;
-  readonly saturation: number;
-  readonly temperature: number;
-}
-
 /** Una imagen de la grabación, sin ajustes. */
-interface VideoFrameCheck {
+export interface VideoFrameCheck {
   readonly errors: readonly string[];
   readonly frame: {
     /** JPEG en base64, con el lado corto de 720 como mucho. */
     readonly image: string;
     /** La de la grabación: los ajustes se aplican a sus canales. */
-    readonly matrix: 'bt601' | 'bt709' | 'bt2020';
+    readonly matrix: ColorMatrix;
   } | null;
 }
 
@@ -170,8 +162,12 @@ export interface Desktop extends ProjectFiles, SettingsFile {
       readonly mode: LimitMode;
       /** Lado corto aceptado para bajar la resolución; `null`: la del vídeo. */
       readonly shortSide: number | null;
+      /** Ajustes de imagen; `null`: ninguno. */
+      readonly image: ImageAdjustments | null;
     },
   ): Promise<PreparedVideo>;
+  /** La grabación en `ms`, sin ajustes. */
+  videoFrame(video: string, ms: number): Promise<VideoFrameCheck>;
   /**
    * Cuánto se notará un peso máximo y qué pesará; `introMs`, lo que duran las pantallas de presentación, y
    * `closingMs`, la final.
@@ -297,7 +293,7 @@ export function createDesktop(api: PythonApi): Desktop {
     prepareVideo: async (
       projectId,
       zip,
-      { video, folder, quality, name, maxBytes, mode, shortSide },
+      { video, folder, quality, name, maxBytes, mode, shortSide, image },
     ) =>
       api.prepare_video(
         projectId,
@@ -309,8 +305,9 @@ export function createDesktop(api: PythonApi): Desktop {
         maxBytes,
         mode,
         shortSide,
-        null,
+        image,
       ),
+    videoFrame: (video, ms) => api.video_frame(video, ms),
     enqueueVideo: (id) => api.enqueue_video(id),
     videoQueue: () => api.video_queue(),
     cancelVideo: (jobId) => api.cancel_video(jobId),
