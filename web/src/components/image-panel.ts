@@ -14,6 +14,7 @@ import type { Desktop } from '../services/desktop';
 import { loadPicture, type Picture } from '../services/picture-loader';
 import { element } from '../util/element';
 import { row, segmented } from './field';
+import { createImagePreview, type PreviewRequest } from './image-preview';
 
 const LABELS: Record<keyof ImageAdjustments, string> = {
   brightness: 'Brillo',
@@ -26,6 +27,7 @@ const LABELS: Record<keyof ImageAdjustments, string> = {
 /** Para no pedir un fotograma por cada paso del control del momento. */
 const FRAME_DELAY_MS = 250;
 const UNREADABLE = 'No se puede leer la imagen de ese momento.';
+const UNANALYZABLE = 'No se ha podido analizar la grabación.';
 
 export interface ImagePanelOptions {
   readonly desktop: Desktop;
@@ -38,14 +40,18 @@ export interface ImagePanelOptions {
   readonly onChange: (image: ImageAdjustments) => void;
   /** El momento de partida, en milisegundos; `null` si no hay ninguno mejor que un tercio del vídeo. */
   readonly startMs: () => number | null;
+  /** Lo que se previsualizaría desde `ms`. */
+  readonly previewRequest: (ms: number) => Promise<PreviewRequest>;
 }
 
 export interface ImagePanel {
   readonly node: HTMLElement;
   /** El vídeo del que se ve la imagen; `null` si no hay o no se puede leer, y el grupo no aparece. */
   show(video: { readonly path: string; readonly durationMs: number } | null): void;
-  /** Vuelve a mirar si hay algo que copiar de otro proyecto. */
-  refresh(): void;
+  /** Vuelve a mirar si hay algo que copiar de otro proyecto y si el vídeo se puede generar. */
+  refresh(canPreview: boolean): void;
+  /** Al generar el vídeo: la previsualización a medias se detiene. */
+  cancelPreview(): void;
 }
 
 export function createImagePanel({
@@ -55,6 +61,7 @@ export function createImagePanel({
   lastImage,
   onChange,
   startMs,
+  previewRequest,
 }: ImagePanelOptions): ImagePanel {
   let adjustments = initial;
   let video: { readonly path: string; readonly durationMs: number } | null = null;
@@ -64,6 +71,9 @@ export function createImagePanel({
   let requestedKey = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   let drawing = 0;
+  /** Cambia con cada vídeo: lo que proponga «Automático» para otro no se aplica. */
+  let videoCount = 0;
+  let analyzing = false;
   signal.addEventListener('abort', () => {
     clearTimeout(timer);
     cancelAnimationFrame(drawing);
@@ -122,6 +132,16 @@ export function createImagePanel({
     element('button', { type: 'button', className: 'button button--tinted' }, label);
   const useLast = button('Usar los últimos');
   const reset = button('Restablecer');
+  const auto = button('Automático');
+  const autoStatus = element('p', { className: 'muted', role: 'status' });
+  const autoError = element('p', { className: 'error', role: 'alert' });
+  const showAnalyzing = (on: boolean) => {
+    analyzing = on;
+    // Sin desactivarlo, para que no pierda el foco del teclado.
+    auto.ariaDisabled = on ? 'true' : null;
+    autoStatus.textContent = on ? 'Analizando…' : '';
+    autoError.textContent = '';
+  };
   const apply = (next: ImageAdjustments) => {
     adjustments = next;
     showAdjusted();
@@ -132,6 +152,43 @@ export function createImagePanel({
     if (last) apply(last);
   });
   reset.addEventListener('click', () => apply(NO_ADJUSTMENTS));
+  auto.addEventListener('click', async () => {
+    if (!video || analyzing) return;
+    const asked = videoCount;
+    showAnalyzing(true);
+    let suggested: ImageAdjustments | null = null;
+    let problem = UNANALYZABLE;
+    try {
+      const result = await desktop.suggestAdjustments(video.path);
+      suggested = result.adjustments;
+      if (result.errors.length > 0) problem = result.errors.join('\n');
+    } catch (cause) {
+      console.error(UNANALYZABLE, cause);
+    }
+    if (asked !== videoCount || signal.aborted) return;
+    showAnalyzing(false);
+    if (!suggested) {
+      autoError.textContent = problem;
+      return;
+    }
+    apply(suggested);
+    if (!hasAdjustments(suggested)) autoStatus.textContent = 'La imagen ya está bien.';
+  });
+
+  const stage = element('div', { className: 'stage theme-dark' }, canvas);
+  const momentRow = row('Momento', momentText, 'short');
+  const preview = createImagePreview({
+    desktop,
+    signal,
+    request: () => previewRequest(momentMs),
+    // La previsualización ocupa el sitio de la imagen y de sus controles.
+    onWatching: (watching) => {
+      for (const node of [canvas, error, momentRow, momentRange, compare.node]) {
+        node.classList.toggle('image-panel__replaced', watching);
+      }
+    },
+  });
+  stage.append(preview.player);
 
   const node = element(
     'details',
@@ -146,17 +203,21 @@ export function createImagePanel({
         element(
           'div',
           { className: 'image-panel__view' },
-          element('div', { className: 'stage theme-dark' }, canvas),
+          stage,
           error,
-          row('Momento', momentText, 'short'),
+          momentRow,
           momentRange,
           compare.node,
+          preview.back,
         ),
         element(
           'div',
           { className: 'image-panel__controls' },
           ...sliders.map((slider) => slider.node),
-          element('div', { className: 'ios-row actions' }, useLast, reset),
+          element('div', { className: 'ios-row actions' }, auto, useLast, reset),
+          autoStatus,
+          autoError,
+          preview.node,
         ),
       ),
     ),
@@ -193,8 +254,10 @@ export function createImagePanel({
     useLast.hidden = lastImage() === null;
   };
 
-  /** Tras tocar un ajuste se ve cómo queda, aunque se estuviera mirando la original. */
+  /** Tras tocar un ajuste se ve cómo queda, aunque se estuviera mirando la original o la previsualización. */
   const showAdjusted = () => {
+    preview.dismiss();
+    if (!analyzing) autoStatus.textContent = autoError.textContent = '';
     compare.value = 'adjusted';
     showValues();
     scheduleDraw();
@@ -254,7 +317,11 @@ export function createImagePanel({
     else showMoment();
   });
   compare.node.addEventListener('change', scheduleDraw);
-  node.addEventListener('toggle', requestFrame);
+  node.addEventListener('toggle', () => {
+    // Plegado no se ve: que no siga sonando.
+    if (!node.open && !preview.player.hidden) preview.player.pause();
+    requestFrame();
+  });
   showValues();
 
   return {
@@ -264,6 +331,9 @@ export function createImagePanel({
       // Mientras se vuelve a comprobar el mismo vídeo, se conserva el momento.
       if (!next || (video?.path === next.path && video.durationMs === next.durationMs)) return;
       video = next;
+      videoCount += 1;
+      showAnalyzing(false);
+      preview.dismiss();
       frame = null;
       requestedKey = '';
       error.textContent = '';
@@ -271,8 +341,12 @@ export function createImagePanel({
       momentRange.max = String(next.durationMs);
       moveTo(startMs() ?? Math.round(next.durationMs / 3));
     },
-    refresh() {
+    refresh(canPreview) {
       useLast.hidden = lastImage() === null;
+      preview.setAvailable(canPreview);
+    },
+    cancelPreview() {
+      preview.cancelRunning();
     },
   };
 }

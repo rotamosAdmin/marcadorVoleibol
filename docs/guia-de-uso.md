@@ -242,8 +242,10 @@ Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puede
 
 1. En **Vídeo**, despliega **Imagen**. Se ve un momento del partido; para elegir otro, mueve la barra de debajo o escribe el **Momento** (por ejemplo, `12:30`).
 2. Mueve **Brillo**, **Contraste**, **Sombras**, **Saturación** o **Temperatura**: la imagen cambia al momento. Con **Original** y **Ajustada** comparas el antes y el después.
-3. Comprueba un par de momentos distintos, porque los ajustes se aplican a todo el vídeo.
-4. En el siguiente set, pulsa **Usar los últimos** para no repetirlos. **Restablecer** los quita todos.
+3. Si no sabes qué tocar, pulsa **Automático**: mira toda la grabación y mueve los controles por ti; después puedes retocarlos.
+4. Comprueba un par de momentos distintos, porque los ajustes se aplican a todo el vídeo.
+5. Para ver cómo quedará de verdad, con el marcador y el sonido, pulsa **Previsualizar 30 segundos**: empieza en el **Momento** elegido. **Volver a la imagen** la quita.
+6. En el siguiente set, pulsa **Usar los últimos** para no repetirlos. **Restablecer** los quita todos.
 
 Solo cambia la grabación: el marcador, la portada y los patrocinadores salen con sus colores. Generar con ajustes tarda más.
 

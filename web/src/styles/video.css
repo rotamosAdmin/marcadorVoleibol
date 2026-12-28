@@ -226,7 +226,63 @@
 }
 
 .image-panel__controls .actions {
+  flex-wrap: wrap;
   justify-content: flex-start;
+}
+
+/* «Automático» mientras calcula. */
+.image-panel .button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Sus avisos, solo cuando dicen algo; no se ocultan antes para que se anuncien. */
+.image-panel__controls > p {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.image-panel__controls > p:empty,
+.image-preview > .error:empty {
+  padding: 0;
+}
+
+.image-preview {
+  flex-wrap: wrap;
+}
+
+.image-preview > .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.image-preview__progress {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.image-preview__progress[hidden] {
+  display: none;
+}
+
+.image-preview__progress p {
+  margin: 0;
+}
+
+.image-panel video {
+  width: 100%;
+  max-height: 60vh;
+}
+
+/* Lo que la previsualización quita de en medio mientras se ve. */
+.image-panel__view .image-panel__replaced {
+  display: none;
+}
+
+.image-panel__view > .button {
+  justify-self: center;
 }
 
 /* ── Panel «Trabajos pendientes» ─────────────────────────────────────────────────────────────── */
