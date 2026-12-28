@@ -75,14 +75,16 @@ import type { LiveThemeStorage } from '../storage/live-theme';
 import type { LiveMatchRepository } from '../storage/repositories';
 import { createShareDialog, syncLabel } from './live-share';
 import { openShareMenu } from './share-menu';
-import { createTakeControl } from './live-take-control';
+import { createPreparedStart } from './live-prepared-start';
+import { createTakeControl, INVALID_LINK } from './live-take-control';
 import { followHash, HOME_HASH, liveHash, liveStatsHash } from '../routes/routes';
 
 const TEAMS = ['A', 'B'] as const;
 
 /**
  * Pantalla de anotar (L1). Con `editKey` (el enlace de edición), si este dispositivo no anota el
- * partido, ofrece tomar el control (L4). `signal` se cancela al salir de la pantalla. Un partido del
+ * partido, ofrece tomar el control (L4) o, si nadie lo ha empezado, el formulario con los datos que puso
+ * el club (D3 y D4 de `integrar-con-rotamos`). `signal` se cancela al salir de la pantalla. Un partido del
  * «Histórico» se abre con la copia del dispositivo, sin enviar ni pedir nada a la nube y sin anotar
  * (D3 de `historico-en-el-movil`).
  */
@@ -100,7 +102,7 @@ export function createLiveView(
   const themeToggle = createLiveThemeToggle(theme, signal);
   // El logotipo de la imagen y del PDF, ahora que hay conexión: al terminar puede no haberla.
   void preloadShareAssets();
-  root.append(element('p', { className: 'live-message' }, 'Cargando el partido…'));
+  root.append(loading());
   const device = deviceId();
 
   const score = (match: LiveMatch, notice = '') => {
@@ -111,6 +113,50 @@ export function createLiveView(
     sync?.start(signal);
   };
 
+  const takeControl = (key: string, local: LiveMatch | null, reason?: string) =>
+    root.replaceChildren(
+      createTakeControl({ matchId, editKey: key, local, ...(reason && { reason }), cloud, deviceId: device, live, signal, onTaken: score }),
+    );
+
+  /** El enlace de edición de un partido que no está en este dispositivo. */
+  const openLink = async (key: string) => {
+    root.replaceChildren(loading());
+    const check = await cloud.checkMatch(matchId, key);
+    if (signal.aborted) return;
+    if (check.kind === 'gone') {
+      root.replaceChildren(message(INVALID_LINK));
+    } else if (check.kind === 'unknown') {
+      root.replaceChildren(offline(() => void openLink(key)));
+    } else if (check.prepared === null) {
+      takeControl(key, null);
+    } else {
+      // El formulario se desplaza, al contrario que la pantalla de anotar.
+      root.classList.add('live--form');
+      const leaveForm = () => root.classList.remove('live--form');
+      root.replaceChildren(
+        createPreparedStart({
+          matchId,
+          editKey: key,
+          prepared: check.prepared,
+          cloud,
+          deviceId: device,
+          live,
+          options,
+          themeToggle,
+          signal,
+          onStarted: (match) => {
+            leaveForm();
+            score(match);
+          },
+          onAlreadyStarted: () => {
+            leaveForm();
+            takeControl(key, null, 'Otra persona ha empezado a anotar este partido.');
+          },
+        }),
+      );
+    }
+  };
+
   live.get(matchId).then(
     (match) => {
       if (signal.aborted) return;
@@ -118,9 +164,9 @@ export function createLiveView(
       if (match && (editKey === null || scoringHere || isGone(match))) {
         score(match);
       } else if (editKey !== null) {
-        root.replaceChildren(
-          createTakeControl({ matchId, editKey, local: match ?? null, cloud, deviceId: device, live, signal, onTaken: score }),
-        );
+        // Si está en el dispositivo, alguien lo ha empezado: no hay nada que preguntar.
+        if (match) takeControl(editKey, match);
+        else void openLink(editKey);
       } else {
         root.replaceChildren(notFound());
       }
@@ -134,6 +180,26 @@ export function createLiveView(
     },
   );
   return root;
+}
+
+function loading(): HTMLElement {
+  return element('p', { className: 'live-message' }, 'Cargando el partido…');
+}
+
+function offline(retry: () => void): HTMLElement {
+  const again = element('button', { type: 'button', className: 'button button--filled' }, 'Reintentar');
+  again.addEventListener('click', retry);
+  return element(
+    'div',
+    { className: 'live-message', role: 'alert' },
+    element(
+      'p',
+      {},
+      'No se ha podido conectar. Hace falta conexión a internet para abrir este partido por primera vez en este dispositivo.',
+    ),
+    again,
+    element('a', { className: 'button button--tinted', href: HOME_HASH }, 'Volver al inicio'),
+  );
 }
 
 function message(text: string): HTMLElement {

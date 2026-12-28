@@ -6,8 +6,10 @@ import {
   type CloudMatchRecord,
   type CreateMatchRequest,
   type DeleteMatchRequest,
+  type MatchCheck,
   type MatchConflict,
   type MatchSaved,
+  type PreparedMatch,
   type SendMatchRequest,
   type TakeControlRequest,
 } from '../domain/live-cloud';
@@ -32,6 +34,12 @@ export type ControlResult =
   | { readonly kind: 'rejected'; readonly reason: 'forbidden' | 'invalid' }
   | { readonly kind: 'failed' };
 
+/** Empezar un partido preparado por un club (D4 de `integrar-con-rotamos`). */
+export type StartResult =
+  | ControlResult
+  /** Ya lo anota otro dispositivo: no se le quita. */
+  | { readonly kind: 'already-started' };
+
 /** Borrar de la nube (D7). */
 export type DeleteResult =
   | { readonly kind: 'deleted' }
@@ -44,8 +52,8 @@ export type DeleteResult =
 
 /** Si un partido guardado en el dispositivo sigue en la nube (D6). */
 export type CheckResult =
-  /** Sigue, y el secreto es el suyo. */
-  | { readonly kind: 'exists' }
+  /** Sigue, y el secreto es el suyo. `prepared`, si nadie ha empezado a anotarlo; si no, `null`. */
+  | { readonly kind: 'exists'; readonly prepared: PreparedMatch | null }
   /** Ya no está (caducado o borrado), o el secreto no vale: no se puede anotar. */
   | { readonly kind: 'gone' }
   /** Sin conexión, límite de consultas o servidor no disponible: no se sabe. */
@@ -107,14 +115,17 @@ export class LiveCloudClient {
 
   /** El relevo: este dispositivo pasa a anotar y recibe lo último que tiene la nube. */
   async takeControl(id: string, editKey: string, deviceId: string): Promise<ControlResult> {
-    const body: TakeControlRequest = { deviceId };
-    const response = await this.#request('POST', `/api/matches/${id}/control`, editKey, body);
-    if (!response) return { kind: 'failed' };
-    if (response.ok) {
-      const record = await readJson<CloudMatchRecord>(response);
-      return record ? { kind: 'taken', record } : { kind: 'failed' };
-    }
-    return rejection(response.status) ?? { kind: 'failed' };
+    return controlResult(await this.#control(id, editKey, { deviceId }));
+  }
+
+  /** Como `takeControl`, pero solo si nadie ha empezado a anotar el partido. */
+  async startMatch(id: string, editKey: string, deviceId: string): Promise<StartResult> {
+    const response = await this.#control(id, editKey, { deviceId, onlyIfUnstarted: true });
+    return response?.status === 409 ? { kind: 'already-started' } : controlResult(response);
+  }
+
+  #control(id: string, editKey: string, body: TakeControlRequest): Promise<Response | null> {
+    return this.#request('POST', `/api/matches/${id}/control`, editKey, body);
   }
 
   /** Borra el partido de la nube: su código y su enlace dejan de servir. */
@@ -133,7 +144,10 @@ export class LiveCloudClient {
   async checkMatch(id: string, editKey: string): Promise<CheckResult> {
     const response = await this.#request('GET', `/api/matches/${id}`, editKey);
     if (!response) return { kind: 'unknown' };
-    if (response.ok) return { kind: 'exists' };
+    if (response.ok) {
+      const check = await readJson<MatchCheck>(response);
+      return check ? { kind: 'exists', prepared: check.match ?? null } : { kind: 'unknown' };
+    }
     return { kind: response.status === 403 ? 'gone' : 'unknown' };
   }
 
@@ -212,6 +226,15 @@ export class LiveCloudClient {
       return null;
     }
   }
+}
+
+async function controlResult(response: Response | null): Promise<ControlResult> {
+  if (!response) return { kind: 'failed' };
+  if (response.ok) {
+    const record = await readJson<CloudMatchRecord>(response);
+    return record ? { kind: 'taken', record } : { kind: 'failed' };
+  }
+  return rejection(response.status) ?? { kind: 'failed' };
 }
 
 function rejection(status: number) {

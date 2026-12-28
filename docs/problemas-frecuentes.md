@@ -179,6 +179,12 @@ Los partidos con dorsales, cambios o fallos de saque necesitan el programa **1.6
 
 Si al importarlo por código faltan los sets anteriores o el resultado no cuadra, el programa es anterior al **1.7.0**. Descarga la última versión e impórtalo otra vez. Si no puedes actualizar, descarga el partido en el móvil donde se anotó (**Partidos anteriores**) e importa ese ZIP.
 
+## No se abre el partido que ha preparado mi club
+
+- **«Hace falta conexión a internet…»**: la primera vez, el partido se pide a la nube. Conéctate y pulsa **Reintentar**. Una vez empezado, se puede anotar sin conexión.
+- **«Este enlace no sirve…»**: el enlace está cortado o el partido se ha borrado. Vuelve a abrirlo desde la aplicación del club.
+- **Sale «Tomar el control» en lugar del formulario**: otra persona ya ha empezado a anotarlo. Toma el control solo si vas a seguir tú.
+
 ## No me deja empezar un partido ya comenzado
 
 El aviso dice qué no cuadra y marca los campos.

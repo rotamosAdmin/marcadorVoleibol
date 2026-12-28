@@ -597,6 +597,26 @@ main.live-main {
   line-height: 1.1;
 }
 
+/* Un partido preparado por un club: el formulario, que se desplaza, en lugar de la pantalla de anotar. */
+.live.live--form {
+  display: block;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right))
+    max(var(--space-4), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+  overflow: visible;
+  user-select: auto;
+  -webkit-user-select: auto;
+}
+
+.live-start__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 /* Avisos a pantalla completa (partido no encontrado, cargando) y tomar el control (L4). */
 .live-message {
   display: grid;

@@ -44,6 +44,7 @@ flowchart LR
 | Web | Pantalla de anotar | `#/anotar/<id>` | [3.3](#33-pantalla-de-anotar) |
 | Web | Estadísticas del partido | `#/anotar/<id>/estadisticas` o `#/ver/<código>/estadisticas` | [3.3](#estadísticas-del-partido) |
 | Web | Tomar el control | `#/anotar/<id>?k=<clave>` | [3.5](#35-relevo-tomar-el-control) |
+| Web | Partido preparado por el club | `#/anotar/<id>?k=<clave>`, si nadie lo ha empezado | [3.5](#partido-preparado-por-el-club) |
 | Web | Seguir un partido | `#/ver/<código>` o `/v/<código>` | [3.6](#36-seguir-un-partido) |
 | Web y Windows | Biblioteca de patrocinadores | `#/patrocinadores` | [3.8](#38-biblioteca-de-patrocinadores) |
 | Windows | Inicio (proyectos) | `#/disputado` | [4.2](#42-inicio) |
@@ -392,7 +393,7 @@ El **Compartir** del enlace para seguir manda el mensaje «Sigue el partido *Loc
 
 ### 3.5 Relevo: tomar el control
 
-Solo anota un dispositivo a la vez. Quien abre el enlace de edición en otro ve:
+Solo anota un dispositivo a la vez. Quien abre en otro el enlace de edición de un partido ya empezado ve:
 
 | Tomar el control | Tras el relevo | Dispositivo anterior |
 |---|---|---|
@@ -401,7 +402,22 @@ Solo anota un dispositivo a la vez. Quien abre el enlace de edición en otro ve:
 - **Tomar el control** continúa desde lo que tiene la nube. **Cancelar** vuelve a la portada.
 - Al entrar se indica la hora del último cambio en la nube, para comprobar que no falta nada.
 - El dispositivo anterior pasa a solo lectura, avisa de los cambios sin enviar que se descartan y ofrece **Seguir el partido** o **Volver a tomar el control**.
-- Un enlace incorrecto o de un partido borrado se explica en la misma pantalla.
+- Un enlace incorrecto o de un partido borrado se explica al abrirlo, sin ofrecer **Tomar el control**.
+- La primera vez que se abre el enlace en un dispositivo hace falta conexión; sin ella se explica y se puede **Reintentar**.
+
+#### Partido preparado por el club
+
+La aplicación de un club puede crear el partido y dar su enlace de edición. Mientras nadie lo haya empezado, el enlace abre el [formulario de partido nuevo](#32-anotar-un-partido-en-directo-formulario) con los datos del club puestos, sin la lista de partidos anteriores.
+
+| Formulario con los datos puestos | Otra persona se adelanta | Sin conexión |
+|---|---|---|
+| <img src="capturas/web-51-partido-preparado.png" width="250" alt="Formulario con los equipos puestos"> | <img src="capturas/web-52-otra-persona-se-adelanta.png" width="250" alt="Tomar el control cuando otra persona ya ha empezado"> | <img src="capturas/web-53-partido-preparado-sin-conexion.png" width="250" alt="Aviso de que hace falta conexión, con Reintentar"> |
+
+- Salen puestos los nombres, los colores, a cuántos sets se juega y **Jugar todos los sets**. Todo se puede cambiar. Se elige quién saca, la rotación y, si hace falta, [El partido ya ha empezado](#partido-ya-comenzado).
+- **Empezar a anotar** da el control a este dispositivo y abre la pantalla de anotar, con el mismo código y el mismo enlace. Necesita conexión: sin ella lo avisa, conserva lo escrito y se puede volver a pulsar.
+- **‹ Volver** no cambia nada: el partido sigue sin empezar y otra persona puede abrirlo igual.
+- Si otra persona empieza mientras tanto, al pulsar **Empezar a anotar** no se borra lo que lleva anotado: sale **Tomar el control**, con «Otra persona ha empezado a anotar este partido.».
+- Quien ya lo anota y vuelve a abrir el enlace en el mismo dispositivo va directamente a la pantalla de anotar.
 
 ### 3.6 Seguir un partido
 

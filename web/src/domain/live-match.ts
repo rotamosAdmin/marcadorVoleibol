@@ -196,6 +196,33 @@ export function createLiveMatch(input: NewLiveMatch, now = new Date()): LiveMatc
   return addEvent(match, { type: 'set_start', videoTimeMs: null, payload: setStart }, now);
 }
 
+/**
+ * El partido preparado por un club, con lo elegido en el formulario (D4 de `integrar-con-rotamos`):
+ * conserva el id, el secreto, el código y el identificador del primer evento, y sube la revisión para
+ * que se envíe. Si `record` ya no es el recién creado (se empezó en otra pestaña de este dispositivo),
+ * se sigue desde él, sin tener en cuenta el formulario: no se borra lo anotado.
+ */
+export function startPreparedMatch(
+  id: string,
+  editKey: string,
+  record: CloudMatchRecord,
+  input: NewLiveMatch,
+  now = new Date(),
+): LiveMatch {
+  const prepared = fromCloudRecord(id, editKey, record);
+  const chosen = createLiveMatch(input, now);
+  if (prepared.revision > chosen.revision) return prepared;
+  const [first] = prepared.events;
+  return {
+    ...chosen,
+    id,
+    events: chosen.events.map((event, index) => (index === 0 && first ? { ...event, id: first.id } : event)),
+    revision: prepared.revision + 1,
+    sent: prepared.sent,
+    cloud: prepared.cloud,
+  };
+}
+
 /** Reglas por defecto de un formato: las de los partidos guardados antes de poder cambiarlas. */
 export function defaultLiveRules(bestOf: BestOf): MatchRules {
   return { bestOf, sets: defaultSetRules(bestOf) };

@@ -89,6 +89,11 @@ export default defineConfig(
     rules: { 'no-restricted-imports': onlyFrom('services', [...layers.services, 'server']) },
   },
   {
+    // Igual el enlace de un partido preparado por un club, que depende de lo que responda la API.
+    files: ['src/app/live-prepared-start.test.ts'],
+    rules: { 'no-restricted-imports': onlyFrom('app', [...layers.app, 'server']) },
+  },
+  {
     // Las pruebas de `domain/` pueden medir el tiempo.
     files: ['src/domain/**/*.test.ts'],
     languageOptions: { globals: { performance: 'readonly' } },
