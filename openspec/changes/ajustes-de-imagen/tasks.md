@@ -13,13 +13,13 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1; el 4, del 2 y 
 
 ## 2. Renderer: automático y previsualización
 
-- [ ] 2.1 Medir 24 momentos repartidos de la grabación (D5)
-- [ ] 2.2 Regla pura que propone los ajustes a partir de las medidas; pruebas con grabación oscura, clara, apagada, cálida, correcta y con suelo de color fuerte (D5)
-- [ ] 2.3 `suggest_adjustments` en el puente; prueba de extremo a extremo con un vídeo oscurecido a propósito
-- [ ] 2.4 Previsualización de 30 segundos (D6): marcador, capas y patrocinadores en su instante, sonido sincronizado, cerca del final y vídeo corto; medir el coste de las barras de desplazamiento con un inicio tardío
-- [ ] 2.5 Pedir, consultar, cancelar y servir la previsualización, a la vez que la cola y sin quitar el vídeo del reproductor; borrado al sustituirla, al cerrar y al volver a abrir (D6)
+- [x] 2.1 Medir 24 momentos repartidos de la grabación (D5)
+- [x] 2.2 Regla pura que propone los ajustes a partir de las medidas; pruebas con grabación oscura, clara, apagada, cálida, correcta y con suelo de color fuerte (D5)
+- [x] 2.3 `suggest_adjustments` en el puente; prueba de extremo a extremo con un vídeo oscurecido a propósito
+- [x] 2.4 Previsualización de 30 segundos (D6): marcador, capas y patrocinadores en su instante, sonido sincronizado, cerca del final y vídeo corto; medir el coste de las barras de desplazamiento con un inicio tardío
+- [x] 2.5 Pedir, consultar, cancelar y servir la previsualización, a la vez que la cola y sin quitar el vídeo del reproductor; borrado al sustituirla, al cerrar y al volver a abrir (D6)
 - [ ] 2.6 A mano, con grabaciones reales (4K de cámara y una de móvil): ajustar las constantes de D2 y D5, y anotar en `design.md` lo que tardan el automático, la previsualización y la generación con ajustes
-- [ ] 2.7 `pytest`, `ruff` y lo que ejecute CI en `renderer/`
+- [x] 2.7 `pytest`, `ruff` y lo que ejecute CI en `renderer/`
 
 ## 3. Web: grupo «Imagen»
 

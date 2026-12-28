@@ -11,7 +11,8 @@ from typing import Protocol
 
 from .build_info import app_info
 from .image_adjustments import parse_adjustments
-from .preflight import check_limit, check_video, video_frame
+from .preflight import check_limit, check_video, suggest_adjustments, video_frame
+from .preview_job import PreviewJobs
 from .storage import Storage
 from .video_job import VideoJobs
 from .windows_files import write_safely
@@ -34,11 +35,13 @@ class Bridge:
         self,
         storage: Storage,
         jobs: VideoJobs,
+        previews: PreviewJobs,
         host: Host,
         open_path: Callable[[Path], object] = os.startfile,
     ):
         self._storage = storage
         self._jobs = jobs
+        self._previews = previews
         self._host = host
         self._open_path = open_path
 
@@ -103,6 +106,10 @@ class Bridge:
         `ajustes-de-imagen`). `image` is a JPEG in base64."""
         return video_frame(_path(video), ms)
 
+    def suggest_adjustments(self, video):
+        """`{errors, adjustments}`: those proposed for the recording as it is, all at 0 if it needs none."""
+        return suggest_adjustments(_path(video))
+
     def prepare_video(
         self,
         project_id,
@@ -118,14 +125,14 @@ class Bridge:
     ):
         """`content`: the ZIP of the project, in base64. `name`: of the result, or `None`. `max_bytes`: the
         size limit, or `None`; `short_side`: the smaller size accepted, or `None`; `image`: the adjustments
-        of the recording, from -100 to 100, or `None`."""
+        of the recording, from -100 to 100, or `None`. A preview being generated is stopped."""
         if not isinstance(project_id, str):
             raise ValueError("Invalid project identifier")
         if name is not None and not isinstance(name, str):
             raise ValueError("Invalid name")
-        if short_side is not None and (isinstance(short_side, bool) or not isinstance(short_side, int)):
-            raise ValueError("Invalid short side")
+        _check_short_side(short_side)
         package = base64.b64decode(content, validate=True)
+        self._previews.stop()
         return self._jobs.prepare(
             project_id,
             package,
@@ -138,6 +145,28 @@ class Bridge:
             short_side,
             parse_adjustments(image),
         )
+
+    # --- Preview (D6 of `ajustes-de-imagen`) ---
+
+    def start_preview(
+        self, content, video, ms, quality, max_bytes=None, mode="fast", short_side=None, image=None
+    ):
+        """30 seconds from `ms`, outside the queue; the others, as in `prepare_video`. Returns its id. Only
+        the last one asked for exists: the page has to let go of the previous one before."""
+        _check_short_side(short_side)
+        package = base64.b64decode(content, validate=True)
+        return self._previews.start(
+            package, _path(video), ms, quality, max_bytes, mode, short_side, parse_adjustments(image)
+        )
+
+    def preview_status(self, preview_id):
+        """`{state, phase, fraction, remainingSeconds, startMs, url, error}`; `state` is "running", "done",
+        with the `url` to play it, "failed" or "cancelled". `None` if it is no longer there."""
+        return self._previews.status(_text(preview_id))
+
+    def cancel_preview(self, preview_id):
+        """Stops it or, if it is ready, deletes it. `False` if it is no longer there."""
+        return self._previews.cancel(_text(preview_id))
 
     # --- Queue of videos (C8) ---
 
@@ -186,6 +215,11 @@ class Bridge:
 
     def close_window(self):
         self._host.close()
+
+
+def _check_short_side(value: object) -> None:
+    if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
+        raise ValueError("Invalid short side")
 
 
 def _text(value: object) -> str:

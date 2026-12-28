@@ -202,3 +202,14 @@ def test_playing_another_video(server, folder):
     # A new address each time, so that the window loads it again.
     assert old != new
     assert get(server, new.removeprefix(f"http://{server.host}"))[1] == b"second"
+
+
+def test_the_preview_does_not_replace_the_video(server, folder):
+    assert get(server, f"/{server.code}/preview")[0].status == 404
+    video, preview = folder / "Peñón.mp4", folder / "preview.mp4"
+    video.write_bytes(b"video")
+    preview.write_bytes(b"preview")
+    playing, first = server.play(video), server.play_preview(preview)
+    assert server.is_own(first) and server.play_preview(preview) != first
+    assert get(server, playing.removeprefix(f"http://{server.host}"))[1] == b"video"
+    assert get(server, first.removeprefix(f"http://{server.host}"))[1] == b"preview"

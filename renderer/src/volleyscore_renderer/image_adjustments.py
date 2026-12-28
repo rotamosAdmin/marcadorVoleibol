@@ -10,10 +10,10 @@ from dataclasses import asdict, dataclass, fields
 
 LIMIT = 100
 # How far each one goes at its limit.
-_BRIGHTNESS_STOPS = 0.8
-_SHADOWS_UP, _SHADOWS_DOWN = 2.0, 0.9
-_CONTRAST = 0.5
-_TEMPERATURE_U, _TEMPERATURE_V = -12, 8
+BRIGHTNESS_STOPS = 0.8
+SHADOWS_UP, _SHADOWS_DOWN = 2.0, 0.9
+CONTRAST_GAIN = 0.5
+TEMPERATURE_U, TEMPERATURE_V = -12, 8
 # Limited range.
 _BLACK, _WHITE = 16, 235
 _COLOR_MIN, _COLOR_MAX, _GRAY = 16, 240, 128
@@ -79,13 +79,13 @@ class _Curve:
 def _curve(adjustments: ImageAdjustments) -> _Curve:
     shadows, temperature = adjustments.shadows / LIMIT, adjustments.temperature / LIMIT
     return _Curve(
-        power=2 ** -(_BRIGHTNESS_STOPS * adjustments.brightness / LIMIT),
+        power=2 ** -(BRIGHTNESS_STOPS * adjustments.brightness / LIMIT),
         # With these limits the curve never goes down.
-        shadows=shadows * (_SHADOWS_UP if shadows > 0 else _SHADOWS_DOWN),
-        contrast=1 + _CONTRAST * adjustments.contrast / LIMIT,
+        shadows=shadows * (SHADOWS_UP if shadows > 0 else _SHADOWS_DOWN),
+        contrast=1 + CONTRAST_GAIN * adjustments.contrast / LIMIT,
         saturation=1 + adjustments.saturation / LIMIT,
-        shift_u=_TEMPERATURE_U * temperature,
-        shift_v=_TEMPERATURE_V * temperature,
+        shift_u=TEMPERATURE_U * temperature,
+        shift_v=TEMPERATURE_V * temperature,
     )
 
 

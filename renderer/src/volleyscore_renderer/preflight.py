@@ -11,9 +11,18 @@ from threading import Lock
 from .errors import RendererError
 from .ffmpeg_tools import FFmpegTools, find_ffmpeg
 from .project_package import ProjectPackage, read_package
-from .size_limit import LimitEstimate, Option, estimate_limit, format_size, parse_limit
+from .size_limit import (
+    LimitEstimate,
+    Option,
+    SizeLimit,
+    estimate_limit,
+    format_size,
+    parse_limit,
+    smaller_short_sides,
+)
 from .video_frame import read_frame
 from .video_info import VideoInfo, original_bytes, probe_video
+from .video_measure import suggest_adjustments as measure_and_suggest
 
 _log = logging.getLogger(__name__)
 _MAX_LISTED = 10
@@ -176,6 +185,36 @@ def video_frame(path: Path, ms: int) -> dict:
         return {"errors": [str(error)], "frame": None}
     image = base64.b64encode(frame.jpeg).decode("ascii")
     return {"errors": [], "frame": {"image": image, "matrix": frame.matrix}}
+
+
+def suggest_adjustments(path: Path) -> dict:
+    """The adjustments proposed for the recording, all at 0 if it needs none; `errors` if it cannot be
+    analyzed."""
+    try:
+        adjustments = measure_and_suggest(_probe_cached(path), find_ffmpeg())
+    except RendererError as error:
+        _log.warning("%s (video: %s)", error, path)
+        return {"errors": [str(error)], "adjustments": None}
+    return {"errors": [], "adjustments": adjustments.details()}
+
+
+def estimate_choice(
+    checks: Preflight, limit: SizeLimit | None, short_side: int | None
+) -> LimitEstimate | None:
+    """What will happen with the limit chosen, if any, once both the package and the video can be read. Raises
+    `ValueError` if `short_side` is not one that can be proposed."""
+    if limit is None or checks.video is None or checks.package is None:
+        return None
+    if short_side is not None and short_side not in smaller_short_sides(checks.video):
+        raise ValueError("Not a size that can be proposed for this video")
+    return estimate_limit(
+        checks.video,
+        limit.max_bytes,
+        checks.package.intro.duration_ms,
+        short_side,
+        checks.package.closing_ms,
+        original_bytes=original_bytes(checks.video),
+    )
 
 
 def too_small(estimate: LimitEstimate) -> str:

@@ -80,6 +80,28 @@ interface VideoFrameCheck {
   } | null;
 }
 
+/** Los ajustes propuestos para la grabación; todos a 0 si no necesita ninguno. */
+interface SuggestedAdjustments {
+  readonly errors: readonly string[];
+  readonly adjustments: ImageAdjustments | null;
+}
+
+/** Una previsualización de 30 segundos. */
+interface VideoPreview {
+  readonly state: 'running' | 'done' | 'failed' | 'cancelled';
+  /** `null`, como los dos siguientes, si aún no se sabe. */
+  readonly phase: string | null;
+  /** De 0 a 1. */
+  readonly fraction: number | null;
+  readonly remainingSeconds: number | null;
+  /** Dónde empieza: antes de lo pedido si quedaban menos de 30 segundos. `null` si aún no se sabe. */
+  readonly startMs: number | null;
+  /** Desde donde verla, cuando está lista. */
+  readonly url: string | null;
+  /** Solo si ha fallado. */
+  readonly error: string | null;
+}
+
 type VideoJobState = 'waiting' | 'running' | 'done' | 'failed' | 'cancelled';
 
 /** Un vídeo de la cola: esperando, en marcha o ya terminado. */
@@ -202,6 +224,7 @@ export interface PythonApi {
     closing_ms: number,
   ): Promise<SizeLimitCheck>;
   video_frame(video: string, ms: number): Promise<VideoFrameCheck>;
+  suggest_adjustments(video: string): Promise<SuggestedAdjustments>;
   prepare_video(
     id: string,
     base64: string,
@@ -214,6 +237,18 @@ export interface PythonApi {
     short_side: number | null,
     image: ImageAdjustments | null,
   ): Promise<PreparedVideo>;
+  start_preview(
+    base64: string,
+    video: string,
+    ms: number,
+    quality: string,
+    max_bytes: number | null,
+    mode: LimitMode,
+    short_side: number | null,
+    image: ImageAdjustments | null,
+  ): Promise<string>;
+  preview_status(id: string): Promise<VideoPreview | null>;
+  cancel_preview(id: string): Promise<boolean>;
   enqueue_video(id: string): Promise<number>;
   video_queue(): Promise<VideoQueue>;
   cancel_video(job_id: string): Promise<boolean>;

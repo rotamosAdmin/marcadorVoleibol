@@ -34,6 +34,15 @@ BALANCED = Quality("balanced", "faster", 20, 0.2)
 HIGH = Quality("high", "medium", 18, 0.28)
 QUALITIES = (FAST, BALANCED, HIGH)
 
+
+def parse_quality(name: str) -> Quality:
+    """The one chosen in the interface. Raises `ValueError` if there is no such one."""
+    for quality in QUALITIES:
+        if quality.name == name:
+            return quality
+    raise ValueError("Unknown quality")
+
+
 # --- Size limit ---
 
 # For the MP4 container and the small deviations of the encoder (D1).

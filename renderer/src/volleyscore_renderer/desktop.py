@@ -11,6 +11,7 @@ from .bridge import Bridge
 from .errors import RendererError
 from .install import bundled
 from .local_server import LocalServer
+from .preview_job import PreviewJobs
 from .storage import Storage
 from .video_job import VideoJobs
 
@@ -43,7 +44,9 @@ class DesktopWindow:
     def __init__(self, data_folder: Path, hidden: bool = False):
         self.server = LocalServer(interface_folder())
         self.jobs = VideoJobs(data_folder / "cola")
-        bridge = Bridge(Storage(data_folder), self.jobs, self)
+        # After the queue, which deletes the temporary folders left by the last time.
+        self.previews = PreviewJobs(self.server.play_preview)
+        bridge = Bridge(Storage(data_folder), self.jobs, self.previews, self)
         self._page_ready = False
         self._can_close = False
         self.window = webview.create_window(
@@ -65,8 +68,11 @@ class DesktopWindow:
         try:
             webview.start(started, gui="edgechromium")
         finally:
-            self.jobs.close()
-            self.server.close()
+            try:
+                self.previews.close()
+            finally:
+                self.jobs.close()
+                self.server.close()
 
     @property
     def handle(self) -> int | None:

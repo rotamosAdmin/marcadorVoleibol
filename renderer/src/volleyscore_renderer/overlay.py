@@ -5,7 +5,7 @@ the sponsor pieces (S4 of `patrocinadores-en-el-video`).
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 
 from .errors import RendererError
@@ -39,6 +39,17 @@ class LayerImage:
     from_ms: int
     to_ms: int
     fade_ms: int
+    # Its first milliseconds that are not drawn, always after it has faded in and before it fades out.
+    skipped_ms: int = 0
+
+    @property
+    def first_ms(self) -> int:
+        return self.from_ms + self.skipped_ms
+
+    def since(self, ms: int) -> "LayerImage":
+        """Without most of what comes before `ms`."""
+        skipped = min(ms, self.to_ms - self.fade_ms) - self.from_ms
+        return replace(self, skipped_ms=skipped) if skipped >= max(1, self.fade_ms) else self
 
 
 @dataclass(frozen=True)
@@ -61,7 +72,7 @@ class Overlay:
         """One input per layer: its image repeated while it lasts."""
         args: list[str] = []
         for layer in self.layers:
-            duration = _seconds(layer.to_ms - layer.from_ms)
+            duration = _seconds(layer.to_ms - layer.first_ms)
             args += ["-loop", "1", "-framerate", str(self.layer_rate), "-t", duration, "-i", layer.name]
         return tuple(args)
 
@@ -69,6 +80,14 @@ class Overlay:
     def sponsor_args(self) -> tuple[str, ...]:
         """One input per sponsor piece, after the layers."""
         return tuple(arg for piece in self.sponsors for arg in piece.input_args)
+
+    def between(self, from_ms: int, to_ms: int) -> "Overlay":
+        """The same, for a part of the recording: the layers, whose image is repeated for every frame, do not
+        do it from the start, which would take much longer than the part itself."""
+        layers = tuple(
+            layer.since(from_ms) for layer in self.layers if layer.from_ms < to_ms and layer.to_ms > from_ms
+        )
+        return replace(self, layers=layers)
 
 
 def prepare_overlay(package: ProjectPackage, video: VideoInfo, folder: Path) -> Overlay:
@@ -183,14 +202,14 @@ def _layers_filter(layers: tuple[LayerImage, ...], first_input: int, source: str
         start, end, fade = _seconds(layer.from_ms), _seconds(layer.to_ms), _seconds(layer.fade_ms)
         fade_out = _seconds(layer.to_ms - layer.fade_ms)
         label = f"[layer{number}]"
-        fades = (
-            f",fade=t=in:st={start}:d={fade}:alpha=1,fade=t=out:st={fade_out}:d={fade}:alpha=1"
-            if layer.fade_ms
-            else ""
-        )
+        fades = ""
+        if layer.fade_ms:
+            if not layer.skipped_ms:
+                fades = f",fade=t=in:st={start}:d={fade}:alpha=1"
+            fades += f",fade=t=out:st={fade_out}:d={fade}:alpha=1"
         parts.append(
             f"[{first_input + number}:v]format=rgba,settb=1/90000,"
-            f"setpts=PTS-STARTPTS+{layer.from_ms * _TICKS_PER_MS}{fades}{label}"
+            f"setpts=PTS-STARTPTS+{layer.first_ms * _TICKS_PER_MS}{fades}{label}"
         )
         target = output if number == len(layers) - 1 else f"[layered{number}]"
         parts.append(

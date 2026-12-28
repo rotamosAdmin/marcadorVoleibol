@@ -44,7 +44,7 @@ def make_bridge(folder, chosen=None, asked=None):
             asked.append(name)
         return chosen
 
-    return Bridge(Storage(folder), None, SimpleNamespace(ask_where_to_save=ask))
+    return Bridge(Storage(folder), None, None, SimpleNamespace(ask_where_to_save=ask))
 
 
 def test_the_interface_knows_the_same_functions():
@@ -256,9 +256,10 @@ def test_dialogs(opened, tmp_path):
 def test_the_video_stops_with_the_window(opened, monkeypatch):
     done = []
     monkeypatch.setattr(desktop.webview, "start", lambda *args, **options: done.append("window"))
+    monkeypatch.setattr(opened.desktop.previews, "close", lambda: done.append("previews"))
     monkeypatch.setattr(opened.desktop.jobs, "close", lambda: done.append("jobs"))
     opened.desktop.run()
-    assert done == ["window", "jobs"]
+    assert done == ["window", "previews", "jobs"]
 
 
 def test_log(tmp_path):

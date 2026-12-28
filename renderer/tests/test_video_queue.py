@@ -16,6 +16,7 @@ from volleyscore_renderer import keep_awake, render_job
 from volleyscore_renderer.bridge import Bridge
 from volleyscore_renderer.errors import JobCancelled, RendererError
 from volleyscore_renderer.image_adjustments import NO_ADJUSTMENTS, ImageAdjustments
+from volleyscore_renderer.preview_job import PreviewJobs
 from volleyscore_renderer.render_job import GENERATING, Progress, RenderResult, space_shortage
 from volleyscore_renderer.size_limit import SizeLimit
 from volleyscore_renderer.storage import Storage
@@ -1053,7 +1054,7 @@ def test_resume_cleans_after_a_real_render(cola, package, video, folder, monkeyp
 @pytest.fixture
 def api(tmp_path, jobs):
     opened = []
-    bridge = Bridge(Storage(tmp_path / "data"), jobs, SimpleNamespace(), opened.append)
+    bridge = Bridge(Storage(tmp_path / "data"), jobs, PreviewJobs(str), SimpleNamespace(), opened.append)
     bridge.opened = opened
     return bridge
 

@@ -11,6 +11,7 @@ import pytest
 from volleyscore_renderer import render_job
 from volleyscore_renderer.bridge import Bridge
 from volleyscore_renderer.errors import RendererError
+from volleyscore_renderer.preview_job import PreviewJobs
 from volleyscore_renderer.storage import Storage
 from volleyscore_renderer.video_job import VideoJobs
 from volleyscore_renderer.windows_files import output_name
@@ -68,7 +69,7 @@ def jobs(tmp_path):
 
 @pytest.fixture
 def api(tmp_path, jobs, host, opened):
-    return Bridge(Storage(tmp_path / "data"), jobs, host, opened.append)
+    return Bridge(Storage(tmp_path / "data"), jobs, PreviewJobs(str), host, opened.append)
 
 
 @pytest.fixture
