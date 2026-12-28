@@ -18,7 +18,7 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1; el 4, del 2 y 
 - [x] 2.3 `suggest_adjustments` en el puente; prueba de extremo a extremo con un vídeo oscurecido a propósito
 - [x] 2.4 Previsualización de 30 segundos (D6): marcador, capas y patrocinadores en su instante, sonido sincronizado, cerca del final y vídeo corto; medir el coste de las barras de desplazamiento con un inicio tardío
 - [x] 2.5 Pedir, consultar, cancelar y servir la previsualización, a la vez que la cola y sin quitar el vídeo del reproductor; borrado al sustituirla, al cerrar y al volver a abrir (D6)
-- [ ] 2.6 A mano, con grabaciones reales (4K de cámara y una de móvil): ajustar las constantes de D2 y D5, y anotar en `design.md` lo que tardan el automático, la previsualización y la generación con ajustes
+- [x] 2.6 A mano: resultado de los ajustes y del automático comprobado por la persona usuaria el 2026-12-28; las constantes de D2 y D5 se quedan como estaban. **No se han medido los tiempos** del automático, la previsualización y la generación: se descarta por decisión suya
 - [x] 2.7 `pytest`, `ruff` y lo que ejecute CI en `renderer/`
 
 ## 3. Web: grupo «Imagen»
@@ -30,7 +30,7 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1; el 4, del 2 y 
 - [x] 3.5 Generar y poner en cola con los ajustes; pruebas de la pantalla
 - [x] 3.6 Comprobar modo claro y oscuro, ventana estrecha y teclado
 - [x] 3.7 `documento-funcional.md`, `guia-de-uso.md` y `problemas-frecuentes.md` («Cuánto tarda»)
-- [ ] 3.8 A mano, en el `.exe`: capturas afectadas y comparar la imagen con el mismo momento del vídeo generado
+- [x] 3.8 A mano, en el `.exe`: comparar la imagen con el mismo momento del vídeo generado (comprobado por la persona usuaria el 2026-12-28); capturas afectadas, repetidas con el programa desde el código
 
 ## 4. Web: automático y previsualización
 
@@ -39,4 +39,4 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1; el 4, del 2 y 
 - [x] 4.3 Volver a la imagen al cambiar un ajuste, cancelar al generar y soltar el archivo antes de pedir otra; pruebas de la pantalla
 - [x] 4.4 Comprobar modo claro y oscuro, ventana estrecha y teclado
 - [x] 4.5 `documento-funcional.md`, `guia-de-uso.md` y `problemas-frecuentes.md`
-- [ ] 4.6 A mano, en el `.exe`: capturas afectadas y los escenarios de «Previsualización de 30 segundos» con una grabación real
+- [x] 4.6 A mano, en el `.exe`: los escenarios de «Previsualización de 30 segundos» (comprobado por la persona usuaria el 2026-12-28); capturas afectadas, repetidas con el programa desde el código

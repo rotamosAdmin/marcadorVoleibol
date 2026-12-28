@@ -1,6 +1,6 @@
 # Documento funcional de Marcador
 
-Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.4.0** (22 dic 2026).
+Describe cada pantalla, diálogo y aviso de las dos aplicaciones de Marcador en su **versión 1.5.0** (28 dic 2026).
 
 Las capturas están en [`capturas/`](capturas/). Los equipos, nombres y el vídeo que aparecen en ellas son inventados.
 
@@ -1000,11 +1000,15 @@ El grupo aparece cuando hay un vídeo elegido que se puede leer, aunque todavía
 | **Usar los últimos** | Copia los ajustes del último proyecto, distinto de este, en que se cambiaron (cada set es un proyecto). Cambiarlos después no afecta al otro. No aparece si no hay de dónde copiar |
 | **Restablecer** | Pone todos a 0 |
 
+![Grupo «Imagen» con los ajustes de «Automático»](capturas/exe-82-video-imagen.png)
+
 ##### Previsualización de 30 segundos
 
 Está disponible cuando se puede pulsar **Generar vídeo**; los ajustes, la imagen y **Automático** funcionan aunque falte algo. Si quedan menos de 30 segundos hasta el final, son los últimos 30; si el vídeo dura menos, entero. Con **Peso máximo** y el modo **Lento** es una aproximación, porque se genera en un solo paso.
 
 Mientras se genera, en lugar del botón se ven el avance, el tiempo que queda y **Cancelar**. No ocupa un puesto en la cola ni espera a que acabe el vídeo que se esté generando, y no deja archivos en la carpeta de destino. Al terminar, se reproduce donde estaba la imagen, se puede repetir y **Volver a la imagen** la quita. También se vuelve a la imagen al cambiar un ajuste o pulsar **Automático**, **Usar los últimos** o **Restablecer**. Generar el vídeo, salir de **Vídeo** o cerrar el programa la detienen; si falla, se avisa y los ajustes se conservan.
+
+![Previsualización de 30 segundos](capturas/exe-83-video-previsualizacion.png)
 
 Si no se puede leer la imagen de un momento, se avisa («No se puede leer la imagen de ese momento.») y los ajustes se pueden cambiar igualmente. El programa recuerda los ajustes de cada proyecto en ese equipo; no entran en la copia de seguridad ni en el ZIP, y un proyecto nuevo o duplicado empieza sin ellos. Cada vídeo puesto en cola se genera con los que tenía entonces.
 
