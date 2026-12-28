@@ -4,14 +4,14 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1. Entre el 1 y e
 
 ## 1. Dominio, nube e importación
 
-- [ ] 1.1 `initialState` opcional en `LiveMatch` y `CloudMatch`, `liveLog` y crear un partido desde un punto de partida (D1); prueba de que un partido desde el principio se guarda igual que antes
-- [ ] 1.2 Validación con `validateInitialState`; pruebas de set ganado, partido decidido, todos los sets, set que no existe y amistoso empatado
-- [ ] 1.3 Cambiar el punto de partida sin nada anotado, y solo los sets anteriores con algo anotado (D3); pruebas con dorsales puestos y con un partido que habría terminado
-- [ ] 1.4 Rotación desde un set empezado: pruebas de saque propio y del rival
-- [ ] 1.5 Lector de la nube: aceptar, rechazar lo incoherente (D1) y leer los partidos anteriores
-- [ ] 1.6 La nube rechaza un envío que pierde el punto de partida (D6); pruebas de contrato
-- [ ] 1.7 Importar en Windows el partido entero, el set en que se empezó y uno posterior, con y sin resultados anteriores
-- [ ] 1.8 `docs/despliegue.md` y, si cambia algo del paquete, `docs/formato-proyecto.md`
+- [x] 1.1 `initialState` opcional en `LiveMatch` y `CloudMatch`, `liveLog` y crear un partido desde un punto de partida (D1); prueba de que un partido desde el principio se guarda igual que antes
+- [x] 1.2 Validación con `validateInitialState`; pruebas de set ganado, partido decidido, todos los sets, set que no existe y amistoso empatado
+- [x] 1.3 Cambiar el punto de partida sin nada anotado, y solo los sets anteriores con algo anotado (D3); pruebas con dorsales puestos y con un partido que habría terminado
+- [x] 1.4 Rotación desde un set empezado: pruebas de saque propio y del rival
+- [x] 1.5 Lector de la nube: aceptar, rechazar lo incoherente (D1) y leer los partidos anteriores
+- [x] 1.6 La nube rechaza un envío que pierde el punto de partida (D6); pruebas de contrato
+- [x] 1.7 Importar en Windows el partido entero, el set en que se empezó y uno posterior, con y sin resultados anteriores
+- [x] 1.8 `docs/despliegue.md` y, si cambia algo del paquete, `docs/formato-proyecto.md`
 
 ## 2. Formulario y ajustes
 

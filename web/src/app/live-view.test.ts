@@ -201,3 +201,35 @@ it('se puede ocultar en los ajustes y el dispositivo lo recuerda', async () => {
   const reopened = await openScoring(match);
   expect(buttons(reopened.view, '.live-fault').map((button) => button.hidden)).toEqual([true, true]);
 });
+
+it('en un partido ya comenzado, los ajustes no guardan reglas que no admiten su punto de partida', async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+  const { teams } = newMatch();
+  const match = createLiveMatch({
+    teams,
+    bestOf: 3,
+    firstServe: 'A',
+    initialState: {
+      setNumber: 2,
+      previousSets: { kind: 'won', won: { A: 1, B: 0 } },
+      score: { A: 20, B: 10 },
+      serving: 'A',
+      timeouts: { A: 0, B: 0 },
+    },
+  });
+  const { view } = await openScoring(withReadCode(match, 'K7M4QX'));
+  view.querySelector<HTMLButtonElement>('.live-settings-button')!.click();
+  const points = (set: number) => document.querySelector<HTMLInputElement>(`[aria-label="Set ${set}: puntos"]`)!;
+  // El set 1 ya se jugó, aunque no se sepan sus puntos.
+  expect([points(1).disabled, points(2).disabled]).toEqual([true, false]);
+  points(2).value = '15';
+  document.querySelector<HTMLButtonElement>('.live-settings [type="submit"]')!.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(document.querySelector('.live-settings')?.textContent).toContain('20-10 el set ya estaría terminado');
+});

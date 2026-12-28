@@ -5,6 +5,7 @@ import {
   isStillLive,
   liveMatchName,
   overviewLiveMatch,
+  projectFromSavedMatch,
   projectsFromLiveMatch,
   sameLiveSource,
   setLabel,
@@ -19,7 +20,7 @@ import {
 } from './live-match';
 import { LINEUP, lineup, serviceError, substitution } from './match-log.testing';
 import { currentState, replay } from './match-state';
-import type { MatchEvent, TeamId } from './project';
+import type { InitialState, MatchEvent, PreviousSets, Project, TeamId } from './project';
 import { validateInitialState } from './volleyball-rules';
 
 const at = (time: string) => new Date(`2026-12-09T${time}Z`);
@@ -297,5 +298,97 @@ describe('rotación', () => {
     expect(project!.events).toEqual(match.events);
     expect(project!.teams.A.players).toEqual([]);
     expect(replay(project!).flatMap(({ issues }) => issues)).toEqual([]);
+  });
+});
+
+describe('partido ya comenzado', () => {
+  const from = (previousSets: PreviousSets): InitialState => ({
+    setNumber: 2,
+    previousSets,
+    score: { A: 8, B: 5 },
+    serving: 'A',
+    timeouts: { A: 1, B: 0 },
+  });
+  const KNOWN: PreviousSets = { kind: 'results', results: [{ A: 25, B: 21 }] };
+  const UNKNOWN: PreviousSets = { kind: 'won', won: { A: 1, B: 0 } };
+  /** Empezado en el set 2 a 8-5; lo gana el visitante 10-25 y el set 3 va 1-0. */
+  const started = (previousSets: PreviousSets) => {
+    const match = createLiveMatch({
+      teams: start().teams,
+      bestOf: 5,
+      firstServe: 'A',
+      initialState: from(previousSets),
+    });
+    return play(startNextSet(winSet(match, 'B', 20, 2), 'B'), 'A');
+  };
+  const valid = (project: Project) => {
+    expect(validateInitialState(project.rules, project.initialState)).toEqual([]);
+    expect(replay(project).flatMap(({ issues }) => issues)).toEqual([]);
+  };
+
+  it.each([
+    ['con resultados', KNOWN],
+    ['sin resultados', UNKNOWN],
+  ])('entero, %s: conserva el punto de partida', (_, previousSets) => {
+    const match = started(previousSets);
+    const [project] = projectsFromLiveMatch(record(match), { kind: 'match' });
+    expect(project!.initialState).toEqual(from(previousSets));
+    expect(project!.events).toEqual(match.events);
+    expect(currentState(project!).setsWon).toEqual({ A: 1, B: 1 });
+    valid(project!);
+    // El ZIP descargado del móvil lleva lo mismo.
+    expect(projectFromSavedMatch(match).initialState).toEqual(from(previousSets));
+  });
+
+  it.each([
+    ['con resultados', KNOWN],
+    ['sin resultados', UNKNOWN],
+  ])('el set en que se empezó, %s: con su tanteo y sus tiempos muertos', (_, previousSets) => {
+    const [project] = projectsFromLiveMatch(record(started(previousSets)), { kind: 'sets', setNumbers: [2] });
+    expect(project!.initialState).toEqual(from(previousSets));
+    expect(replay(project!)[0]!.state).toMatchObject({
+      setsWonBefore: { A: 1, B: 0 },
+      set: { score: { A: 8, B: 5 }, timeouts: { A: 1, B: 0 } },
+    });
+    expect(currentState(project!)).toMatchObject({ closed: true, setWinner: 'B' });
+    valid(project!);
+  });
+
+  it.each<[string, PreviousSets, PreviousSets]>([
+    ['con resultados', KNOWN, { kind: 'results', results: [{ A: 25, B: 21 }, { A: 10, B: 25 }] }],
+    ['sin resultados', UNKNOWN, { kind: 'won', won: { A: 1, B: 1 } }],
+  ])('un set posterior, %s: a 0-0 con 1-1 en sets', (_, previousSets, expected) => {
+    const [project] = projectsFromLiveMatch(record(started(previousSets)), { kind: 'sets', setNumbers: [3] });
+    expect(project!.initialState).toEqual({
+      setNumber: 3,
+      previousSets: expected,
+      score: { A: 0, B: 0 },
+      serving: 'B',
+      timeouts: { A: 0, B: 0 },
+    });
+    expect(currentState(project!)).toMatchObject({ setsWonBefore: { A: 1, B: 1 }, set: { score: { A: 1, B: 0 } } });
+    valid(project!);
+  });
+
+  it('solo ofrece los sets anotados', () => {
+    const overview = overviewLiveMatch(record(started(KNOWN)));
+    expect(overview.sets.map(({ setNumber }) => setNumber)).toEqual([2, 3]);
+    expect(overview.setsWon).toEqual({ A: 1, B: 1 });
+    expect(() => projectsFromLiveMatch(record(started(KNOWN)), { kind: 'sets', setNumbers: [1] })).toThrow(
+      'El partido no tiene set 1.',
+    );
+  });
+
+  it('un amistoso con sets empatados que no se conocen', () => {
+    let match = createLiveMatch({
+      teams: start().teams,
+      bestOf: 'friendly',
+      firstServe: 'A',
+      initialState: { ...from({ kind: 'won', won: { A: 1, B: 0 } }), setNumber: 3 },
+    });
+    match = startNextSet(closeSet(play(match, 'B')), 'B');
+    const [project] = projectsFromLiveMatch(record(match), { kind: 'sets', setNumbers: [4] });
+    expect(project!.initialState).toMatchObject({ setNumber: 4, previousSets: { kind: 'won', won: { A: 2, B: 0 } } });
+    valid(project!);
   });
 });
