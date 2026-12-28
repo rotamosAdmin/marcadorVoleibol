@@ -1,7 +1,7 @@
 import type { LiveTeam } from '../domain/live-match';
 import type { MatchShare } from '../domain/match-share';
-import { formatDuration, type SetStats, type StatsColumn } from '../domain/match-stats';
-import type { PerTeam, TeamId } from '../domain/project';
+import { formatDuration, matchTotals, type RotationRow, type SetStats, type StatsColumn } from '../domain/match-stats';
+import type { PerTeam, Score, TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
 import { element } from '../util/element';
 import { backIcon, clockIcon, shareUpIcon, stopwatchIcon } from './icons';
@@ -11,15 +11,32 @@ const TEAMS = ['A', 'B'] as const;
 /**
  * Pantalla «Estadísticas» (D2): barra con «Volver» y compartir, cabecera con fecha, hora, duración y
  * resultado, y una tarjeta con todos los sets. La cronología de cada set se desliza en horizontal
- * mientras su tanteo final queda fijo. Un set sin datos solo lleva su número y su tanteo.
+ * mientras su tanteo final queda fijo. Un set sin datos solo lleva su número y su tanteo. Si se han
+ * registrado, cada set lleva sus fallos de saque y su rotación, y «Partido» los suma.
  */
 export function matchStatsScreen(share: MatchShare, backHref: string, onShare: () => void): HTMLElement {
+  const { sets } = share.stats;
+  const totals = matchTotals(sets);
+  const withErrors = totals.serviceErrors !== undefined;
+  // Con un solo set, lo suyo es lo del partido: se ve abierto y sin repetirlo debajo.
+  const single = sets.length === 1;
+  const total =
+    !single && (totals.serviceErrors || totals.rotation)
+      ? element(
+          'section',
+          { className: 'stats-card stats-total' },
+          element('h2', { className: 'stats-set-title' }, 'Partido'),
+          ...(totals.serviceErrors ? [serviceErrors(totals.serviceErrors, share)] : []),
+          ...rotationTables(totals, share),
+        )
+      : null;
   return element(
     'section',
     { className: 'stats', ariaLabel: 'Estadísticas del partido' },
     bar(backHref, onShare),
     head(share),
-    element('div', { className: 'stats-card' }, ...share.stats.sets.map((set) => setBlock(set, share.teams))),
+    element('div', { className: 'stats-card' }, ...sets.map((set) => setBlock(set, share, withErrors, single))),
+    ...(total ? [total] : []),
   );
 }
 
@@ -85,7 +102,9 @@ function scoreBox(text: string, color: string, className = ''): HTMLElement {
   return box;
 }
 
-function setBlock(set: SetStats, teams: PerTeam<LiveTeam>): HTMLElement {
+/** `withErrors`: el partido tiene fallos de saque, y el set dice los suyos aunque sean cero. */
+function setBlock(set: SetStats, share: MatchShare, withErrors: boolean, open: boolean): HTMLElement {
+  const { teams } = share;
   const title = element(
     'h2',
     { className: 'stats-set-title' },
@@ -123,7 +142,84 @@ function setBlock(set: SetStats, teams: PerTeam<LiveTeam>): HTMLElement {
     },
     timeline(set, teams),
   );
-  return element('section', { className: 'stats-set' }, title, element('div', { className: 'stats-set-body' }, final, strip));
+  const section = element('section', { className: 'stats-set' }, title, element('div', { className: 'stats-set-body' }, final, strip));
+  if (withErrors) section.append(serviceErrors(set.serviceErrors ?? { A: 0, B: 0 }, share));
+  const tables = rotationTables(set, share);
+  if (tables.length > 0) {
+    const summary = element('summary', {}, 'Rotación y saque', element('span', { className: 'visually-hidden' }, `, set ${set.number}`));
+    section.append(element('details', { className: 'stats-rotation', open }, summary, ...tables));
+  }
+  return section;
+}
+
+/** «Fallos de saque» y, de cada equipo, su nombre y cuántos en su color. */
+function serviceErrors(errors: Score, { teams }: MatchShare): HTMLElement {
+  return element(
+    'p',
+    { className: 'stats-errors' },
+    element('span', { className: 'stats-errors-label' }, 'Fallos de saque'),
+    ...TEAMS.map((team) =>
+      element(
+        'span',
+        { className: 'stats-errors-team' },
+        element('span', { className: 'stats-team' }, teams[team].name),
+        scoreBox(String(errors[team]), teams[team].color),
+      ),
+    ),
+  );
+}
+
+/** Columnas de la tabla de rotación, agrupadas en «En su rotación» y «Al saque». */
+const ROTATION_COLUMNS: readonly { key: keyof RotationRow; label: string; name: string }[] = [
+  { key: 'won', label: 'Gan.', name: 'Ganados en su rotación' },
+  { key: 'lost', label: 'Perd.', name: 'Perdidos en su rotación' },
+  { key: 'serveWon', label: 'Gan.', name: 'Ganados al saque' },
+  { key: 'serveLost', label: 'Perd.', name: 'Perdidos al saque' },
+  { key: 'bestStreak', label: 'Racha', name: 'Mejor racha al saque' },
+  { key: 'serveErrors', label: 'Fallos', name: 'Fallos de saque' },
+];
+
+/** Una tabla por equipo con rotación: una fila por dorsal en la posición 1. */
+function rotationTables({ rotation }: Pick<SetStats, 'rotation'>, { teams, playerNames }: MatchShare): HTMLElement[] {
+  return TEAMS.flatMap((team) => {
+    const rows = rotation?.[team];
+    if (!rows) return [];
+    const { name, color } = teams[team];
+    const swatch = element('span', { className: 'stats-swatch', ariaHidden: 'true' });
+    swatch.style.background = color;
+    const groups = element(
+      'tr',
+      {},
+      element('th', { scope: 'col', rowSpan: 2, className: 'stats-player' }, 'Dorsal'),
+      element('th', { scope: 'colgroup', colSpan: 2 }, 'En su rotación'),
+      element('th', { scope: 'colgroup', colSpan: 4 }, 'Al saque'),
+    );
+    const headings = element(
+      'tr',
+      {},
+      ...ROTATION_COLUMNS.map(({ label, name: full }) =>
+        element('th', { scope: 'col', abbr: full, ariaLabel: full }, label),
+      ),
+    );
+    const body = rows.map((row) => {
+      const playerName = playerNames?.[team].get(row.number);
+      return element(
+        'tr',
+        {},
+        element('th', { scope: 'row', className: 'stats-player' }, playerName ? `${row.number} ${playerName}` : String(row.number)),
+        ...ROTATION_COLUMNS.map(({ key }) => element('td', {}, String(row[key]))),
+      );
+    });
+    const table = element(
+      'table',
+      { className: 'stats-rotation-table numeric' },
+      element('caption', {}, swatch, name),
+      element('thead', {}, groups, headings),
+      element('tbody', {}, ...body),
+    );
+    // Con nombres largos puede no caber: se desliza, también con el teclado.
+    return [element('div', { className: 'stats-rotation-scroll', role: 'group', tabIndex: 0, ariaLabel: `Rotación de ${name}` }, table)];
+  });
 }
 
 /** Una tabla de dos filas, una por equipo: cada columna es un punto, un tiempo muerto o una corrección. */

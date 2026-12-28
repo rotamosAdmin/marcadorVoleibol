@@ -173,6 +173,8 @@ Un punto mal anotado no obliga a empezar de nuevo:
 
 Pulsa **Estadísticas** en **Marcador** para ver las de un set o las del partido entero, como en el móvil, y compartirlas en imagen o PDF (el programa pregunta dónde guardarlas).
 
+Si el partido trae fallos de saque o dorsales, verás los fallos de cada equipo y, en **Rotación y saque**, los puntos ganados y perdidos con cada dorsal en la posición 1 y con su saque. Para que salga el nombre junto al dorsal, ponlo en la alineación de **Equipos**.
+
 Si llevas un proyecto por set, abre el del último set y elige **Partido entero**: el programa pregunta qué proyecto tiene cada set anterior y ya propone el que encaja, el que tiene los mismos equipos y el resultado que indicaste al empezar. Si para algún set no tienes proyecto, deja **Sin datos**: ese set saldrá con su resultado, sin cronología ni duración. Elegir no cambia ningún proyecto, y no se guarda: la próxima vez se vuelve a proponer.
 
 ### Anotar sin el vídeo

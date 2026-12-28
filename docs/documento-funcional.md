@@ -270,6 +270,16 @@ Con **Se juega › Amistoso** no hay número de sets fijo ni set decisivo: todos
 
 Cuando la cronología de un set no cabe, se desliza en horizontal con el dedo mientras el tanteo final sigue a la vista; con el ratón, con la barra de desplazamiento. Los sets se recorren con el desplazamiento vertical de la página. Con el móvil en vertical caben menos puntos y se desliza igual. Los lectores de pantalla leen cada set como una tabla de dos filas, y cada reloj como «Tiempo muerto de» y el equipo.
 
+**Fallos de saque y rotación.** Solo si el partido los tiene registrados; sin ellos, la pantalla es la de siempre. La web todavía no los anota: llegan en partidos [importados](#importar-proyecto) que ya los traen.
+
+<img src="capturas/web-50-estadisticas-rotacion.png" width="250" alt="Fallos de saque y rotación del partido entero">
+
+- **Fallos de saque.** Si hay alguno en el partido, debajo de la cronología de cada set van los de cada equipo, con su nombre y la cifra en su color, aunque en ese set sean cero.
+- **Rotación y saque.** Si se han puesto dorsales, cada set lleva un apartado plegado **Rotación y saque**, con una tabla por equipo con rotación. Cada fila es el dorsal que estaba en la posición 1: en **En su rotación**, los puntos ganados y perdidos, sacando o recibiendo; en **Al saque**, los ganados, los perdidos, la mejor racha de ganados seguidos y los fallos. La racha se corta al perder un punto, al cambiar de set o si cambia quien saca. No cuentan los puntos anotados sin dorsales ni las correcciones del marcador.
+- **Partido.** Con varios sets, una segunda tarjeta, debajo, suma los fallos y las tablas; la mejor racha es la mayor de los sets. Con un solo set no sale, y su apartado se ve abierto.
+
+La imagen y el PDF no llevan estos datos.
+
 #### Compartir imagen, PDF e historial
 
 **Compartir**, en la ventana de fin de partido y en **Estadísticas**, abre una hoja con tres opciones y, separado, **Cancelar** (o un toque fuera de la hoja). En el móvil sube desde abajo; en el ordenador va centrada.
@@ -751,6 +761,7 @@ Con el vídeo empezado en el set 2 o después, se pueden corregir los sets anter
 - **Duraciones.** Cada set se mide en el vídeo, de su primer punto a su cierre. Si a alguno de los dos le falta el tiempo y el proyecto se importó por código, se mide con la hora real a la que se anotaron, como en el móvil; si no, el set sale sin duración. Con todo el partido en un proyecto, la duración total va del primer punto al cierre del último set, descansos incluidos; al combinar proyectos, es la suma de los sets. Si falta la de algún set, no hay duración total.
 - **Set sin datos.** Sale con su número y su tanteo en los colores de cada equipo y «Sin datos», sin duración ni cronología; si el estado inicial solo guarda cuántos sets ganó cada equipo, sin tanteo. El resultado del partido sigue siendo el correcto.
 - Si el vídeo empezó a mitad de set, su cronología empieza con ese tanteo en gris, sin inventar los puntos anteriores.
+- [Fallos de saque y rotación](#estadísticas-del-partido), como en el directo y también al combinar proyectos. Junto a cada dorsal va su nombre si está en la alineación de **Equipos** («14 Ane»).
 
 ![Estadísticas con un set sin datos](capturas/exe-81-estadisticas-set-sin-datos.png)
 

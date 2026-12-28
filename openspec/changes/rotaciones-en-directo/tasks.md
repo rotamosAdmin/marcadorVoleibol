@@ -34,11 +34,11 @@ Cada grupo es una incidencia y un PR. Los grupos 2, 4 y 5 dependen del 1; el 3, 
 
 ## 4. Estadísticas
 
-- [ ] 4.1 Fallos de saque por equipo, y rotación y saque por dorsal, por set y en el partido (D7); pruebas con los escenarios de «Estadísticas de rotación y saque»
-- [ ] 4.2 Mostrarlos en la pantalla de estadísticas, sin tablas vacías si no hay datos; pruebas al anotar y al seguir un partido terminado
-- [ ] 4.3 En el estudio, nombres de «Equipos» y sets de varios proyectos; pruebas
+- [x] 4.1 Fallos de saque por equipo, y rotación y saque por dorsal, por set y en el partido (D7); pruebas con los escenarios de «Estadísticas de rotación y saque»
+- [x] 4.2 Mostrarlos en la pantalla de estadísticas, sin tablas vacías si no hay datos; pruebas al anotar y al seguir un partido terminado
+- [x] 4.3 En el estudio, nombres de «Equipos» y sets de varios proyectos; pruebas
 - [ ] 4.4 Comprobar móvil en vertical y horizontal, ventana del programa, claro y oscuro, y lectores de pantalla
-- [ ] 4.5 `documento-funcional.md`, `guia-de-uso.md` y capturas
+- [x] 4.5 `documento-funcional.md`, `guia-de-uso.md` y capturas
 
 ## 5. Cronología en Windows
 
