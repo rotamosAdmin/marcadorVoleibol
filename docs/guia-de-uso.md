@@ -56,6 +56,12 @@ Instalada, la web se abre desde la pantalla de inicio sin la barra del navegador
 - **Android (Chrome) y ordenador (Chrome o Edge)**: abre [marcador.rotamos.es](https://marcador.rotamos.es) y pulsa **Instalar**, en el pie de la portada, junto a la versión. Confirma y aparece «Marcador» con el icono de Rotamos. Si no ves **Instalar**, es que el navegador no lo ofrece o ya está instalada.
 - **iPhone y iPad (Safari)**: pulsa **Instalar** para ver los pasos: **Compartir** y **Añadir a pantalla de inicio**. Hazlo antes de anotar: la aplicación instalada tiene su propio almacenamiento y no ve los partidos anotados en Safari.
 
+### Anotar un partido preparado por tu club
+
+Si la aplicación de tu club te da el enlace para anotar, ábrelo con conexión. Los equipos, los colores y los sets ya están puestos: revísalos, elige quién saca y pulsa **Empezar a anotar**. Si el partido ya va empezado, enciende **El partido ya ha empezado**.
+
+Mientras no pulses **Empezar a anotar** puedes volver atrás y dejar que lo anote otra persona. Si alguien se ha adelantado, verás **Tomar el control**: púlsalo solo si vas a seguir tú, porque esa persona dejará de poder anotar.
+
 ### Empezar con el partido ya comenzado
 
 Si llegas tarde, enciende **El partido ya ha empezado** en **Anotar un partido en directo**. Indica el set, los puntos, los tiempos muertos ya pedidos, los sets anteriores y quién saca ahora, y pulsa **Empezar a anotar**. Si no sabes cómo acabaron los sets anteriores, elige **Solo cuántos ganó cada equipo**: podrás poner los puntos después.

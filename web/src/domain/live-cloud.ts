@@ -135,11 +135,14 @@ export interface MatchCheck {
   /** Algún dispositivo ha empezado a anotarlo. Es `false` en los que ha creado la aplicación de un club. */
   readonly started: boolean;
   /** Los datos para empezarlo; solo si no ha empezado. */
-  readonly match?: {
-    readonly teams: PerTeam<LiveTeam>;
-    readonly bestOf: BestOf;
-    readonly playAllSets?: boolean;
-  };
+  readonly match?: PreparedMatch;
+}
+
+/** Lo que ya trae puesto el formulario de un partido que nadie ha empezado (`integrar-con-rotamos`). */
+export interface PreparedMatch {
+  readonly teams: PerTeam<LiveTeam>;
+  readonly bestOf: BestOf;
+  readonly playAllSets?: boolean;
 }
 
 /** `DELETE /api/matches/<id>` (D7): solo lo puede borrar el dispositivo que tiene el control. */

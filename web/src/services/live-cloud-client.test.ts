@@ -120,9 +120,9 @@ describe('comprobar un partido guardado (D6)', () => {
     let seen: { url: string; init: RequestInit } | undefined;
     const result = await new LiveCloudClient(async (url, init) => {
       seen = { url, init };
-      return new Response(null, { status: 204 });
+      return new Response('{"started":true}');
     }, 'https://volleyscore.test').checkMatch('id-1', 'secreto');
-    expect(result).toEqual({ kind: 'exists' });
+    expect(result).toEqual({ kind: 'exists', prepared: null });
     expect(seen?.url).toBe('https://volleyscore.test/api/matches/id-1');
     expect(seen?.init.method).toBe('GET');
     expect(seen?.init.headers).toEqual({ 'X-Edit-Key': 'secreto' });
@@ -131,6 +131,10 @@ describe('comprobar un partido guardado (D6)', () => {
 
   it('403: ya no está o el secreto no vale', async () => {
     expect(await client(() => new Response('{}', { status: 403 })).checkMatch('id', 'k')).toEqual({ kind: 'gone' });
+  });
+
+  it('una respuesta cortada no se sabe', async () => {
+    expect(await client(() => new Response('{"star')).checkMatch('id', 'k')).toEqual({ kind: 'unknown' });
   });
 
   it.each([429, 500, 503])('%i no se sabe', async (status) => {
@@ -166,12 +170,12 @@ describe('partido creado por la aplicación de un club', () => {
     expect(created.status).toBe(201);
 
     const cloud = new LiveCloudClient(respond, 'https://volleyscore.test');
-    expect(await cloud.checkMatch(id, key)).toEqual({ kind: 'exists' });
+    expect(await cloud.checkMatch(id, key)).toMatchObject({ kind: 'exists' });
     const taken = await cloud.takeControl(id, key, DEVICE);
     if (taken.kind !== 'taken') throw new Error(taken.kind);
     const match = scorePoint(fromCloudRecord(id, key, taken.record), 'B');
     expect(await cloud.send(match, DEVICE)).toMatchObject({ kind: 'saved', revision: 2 });
-    expect(await cloud.checkMatch(id, key)).toEqual({ kind: 'exists' });
+    expect(await cloud.checkMatch(id, key)).toEqual({ kind: 'exists', prepared: null });
   });
 });
 

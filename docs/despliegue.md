@@ -97,7 +97,7 @@ Responde 201, o 200 si ya existía; entonces no cambia nada, aunque los datos se
 }
 ```
 
-El partido queda sin empezar: ningún dispositivo lo anota hasta que alguien toma el control. En una versión de prueba, los enlaces llevan la dirección de esa versión.
+El partido queda sin empezar: ningún dispositivo lo anota hasta que alguien abre `editUrl`, que muestra el formulario con estos datos, y pulsa **Empezar a anotar**. En una versión de prueba, los enlaces llevan la dirección de esa versión.
 
 #### Consultar: `GET /api/partner/matches/<id>`
 

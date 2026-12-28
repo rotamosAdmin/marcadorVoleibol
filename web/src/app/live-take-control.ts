@@ -4,11 +4,21 @@ import type { LiveCloudClient } from '../services/live-cloud-client';
 import type { LiveMatchRepository } from '../storage/repositories';
 import { HOME_HASH, liveHash } from '../routes/routes';
 
+/** Un enlace de edición que la nube no reconoce. */
+export const INVALID_LINK =
+  'Este enlace no sirve: no es correcto o el partido ya no está disponible (se borran 30 días después del último cambio o al eliminarlos).';
+/** El control es de este dispositivo, pero el partido no se ha podido guardar en él. */
+export const TAKEN_NOT_SAVED =
+  'Tienes el control, pero no se ha podido guardar el partido en este dispositivo. Revisa que el navegador permita guardar datos e inténtalo de nuevo.';
+export const NOT_CONNECTED = 'No se ha podido conectar. Comprueba la conexión e inténtalo de nuevo.';
+
 export interface TakeControlOptions {
   readonly matchId: string;
   readonly editKey: string;
   /** El partido si ya estaba en este dispositivo (por ejemplo, porque perdió el control). */
   readonly local: LiveMatch | null;
+  /** Por qué se ofrece, si no se ha llegado aquí al abrir el enlace. */
+  readonly reason?: string;
   readonly cloud: LiveCloudClient;
   readonly deviceId: string;
   readonly live: LiveMatchRepository;
@@ -25,6 +35,7 @@ export function createTakeControl({
   matchId,
   editKey,
   local,
+  reason,
   cloud,
   deviceId,
   live,
@@ -47,8 +58,7 @@ export function createTakeControl({
           await live.save(match);
         } catch (error) {
           console.error('No se ha podido guardar el partido en el dispositivo', error);
-          problem.textContent =
-            'Tienes el control, pero no se ha podido guardar el partido en este dispositivo. Revisa que el navegador permita guardar datos e inténtalo de nuevo.';
+          problem.textContent = TAKEN_NOT_SAVED;
           take.disabled = false;
           return;
         }
@@ -59,11 +69,10 @@ export function createTakeControl({
         return;
       }
       case 'rejected':
-        problem.textContent =
-          'Este enlace no sirve: no es correcto o el partido ya no está disponible (se borran 30 días después del último cambio o al eliminarlos).';
+        problem.textContent = INVALID_LINK;
         return;
       case 'failed':
-        problem.textContent = 'No se ha podido conectar. Comprueba la conexión e inténtalo de nuevo.';
+        problem.textContent = NOT_CONNECTED;
         take.disabled = false;
         return;
     }
@@ -73,6 +82,7 @@ export function createTakeControl({
     'div',
     { className: 'live-message live-take' },
     element('h2', {}, title),
+    ...(reason ? [element('p', { role: 'alert' }, reason)] : []),
     element(
       'p',
       {},

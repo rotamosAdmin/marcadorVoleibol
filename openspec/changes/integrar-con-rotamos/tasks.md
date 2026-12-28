@@ -15,11 +15,11 @@ Cada grupo es una incidencia y un PR. El 2 depende del 1. Antes que el 1 va el g
 
 ## 2. Web: abrir un partido preparado
 
-- [ ] 2.1 Al abrir el enlace de edición, distinguir partido sin empezar, empezado y ya anotado en este dispositivo
-- [ ] 2.2 Formulario con los datos puestos; **Empezar a anotar** toma el control y envía lo elegido, incluidos saque y rotación (D4)
-- [ ] 2.3 Alguien se adelanta, sin conexión, enlace incorrecto y volver sin empezar; pruebas de la pantalla
+- [x] 2.1 Al abrir el enlace de edición, distinguir partido sin empezar, empezado y ya anotado en este dispositivo
+- [x] 2.2 Formulario con los datos puestos; **Empezar a anotar** toma el control y envía lo elegido, incluidos saque y rotación (D4)
+- [x] 2.3 Alguien se adelanta, sin conexión, enlace incorrecto y volver sin empezar; pruebas de la pantalla
 - [ ] 2.4 Comprobar modo claro y oscuro, móvil en vertical y horizontal, y teclado
-- [ ] 2.5 `documento-funcional.md`, `guia-de-uso.md`, `problemas-frecuentes.md` y capturas
+- [x] 2.5 `documento-funcional.md`, `guia-de-uso.md`, `problemas-frecuentes.md` y capturas
 
 ## 3. Prueba con Rotamos
 
