@@ -259,6 +259,97 @@
   font-weight: 600;
 }
 
+/* Fallos de saque y rotación (D7 de `rotaciones-en-directo`). */
+.stats-errors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-note);
+}
+
+.stats-errors-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.stats-errors-team {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.stats-rotation {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.stats-rotation summary {
+  min-height: var(--tap-min);
+  align-content: center;
+  cursor: pointer;
+  font-size: var(--font-note);
+  font-weight: 600;
+}
+
+.stats-rotation-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.stats-rotation-scroll + .stats-rotation-scroll {
+  margin-top: var(--space-3);
+}
+
+.stats-rotation-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.stats-rotation-table {
+  width: 100%;
+  max-width: 36rem;
+  border-collapse: collapse;
+  font-size: var(--font-note);
+  text-align: center;
+}
+
+.stats-rotation-table caption {
+  padding-bottom: var(--space-1);
+  font-weight: 700;
+  text-align: left;
+}
+
+.stats-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--space-2);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--text-tertiary);
+}
+
+.stats-rotation-table th,
+.stats-rotation-table td {
+  padding: var(--space-1) 2px;
+}
+
+.stats-rotation-table thead th {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.stats-rotation-table tbody tr {
+  border-top: var(--hairline) solid var(--separator);
+}
+
+.stats-rotation-table .stats-player {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  text-align: left;
+}
+
 /* En vertical, menos columnas a la vista: la cabecera se apila. */
 @media (max-width: 40rem) {
   .stats-head {

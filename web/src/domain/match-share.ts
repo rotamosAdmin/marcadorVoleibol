@@ -17,6 +17,8 @@ export interface MatchShare {
   /** Terminó con los mismos sets: se dice «Empate» y no hay ganador (D4). */
   readonly draw: boolean;
   readonly stats: MatchStats;
+  /** El nombre de cada dorsal, para las estadísticas del estudio; el directo no los tiene. */
+  readonly playerNames?: PerTeam<ReadonlyMap<number, string>>;
   /**
    * La cabecera, ya resuelta (`estadisticas-en-el-estudio`, D5): en el directo, la del primer punto; en
    * el estudio, la de «Partido». `null` si no se sabe.

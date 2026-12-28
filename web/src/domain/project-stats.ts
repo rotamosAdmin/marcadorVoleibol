@@ -156,10 +156,12 @@ function sameScore(a: Score, b: Score): boolean {
 export function projectShare(main: Project, { stats, result }: StudioStats, wholeMatch: boolean): MatchShare {
   const { date, time } = main.match;
   const team = ({ name, colors }: Project['teams']['A']) => ({ name, color: colors.primary });
+  const names = ({ players }: Project['teams']['A']) => new Map(players.map(({ number, name }) => [number, name]));
   const day = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
   return {
     teams: { A: team(main.teams.A), B: team(main.teams.B) },
     setsWon: result,
+    playerNames: { A: names(main.teams.A), B: names(main.teams.B) },
     draw: wholeMatch && currentState(main).finished && result.A === result.B,
     stats,
     date: day && day.split('-').reverse().join('/'),
