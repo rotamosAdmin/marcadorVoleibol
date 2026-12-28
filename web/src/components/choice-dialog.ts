@@ -17,7 +17,7 @@ export interface DialogExtras {
 
 /** Diálogo modal con varias respuestas. Cancelar (o Escape) es la respuesta por defecto. */
 export function choiceDialog<T extends string>(
-  message: string,
+  message: string | readonly Node[],
   options: readonly DialogOption<T>[],
   { title, cancelLabel = 'Cancelar', signal }: DialogExtras = {},
 ): Promise<T | 'cancel'> {
@@ -32,7 +32,7 @@ export function choiceDialog<T extends string>(
       'form',
       { method: 'dialog' },
       ...(title ? [element('h2', {}, title)] : []),
-      element('p', {}, message),
+      ...(typeof message === 'string' ? [element('p', {}, message)] : message),
       element('div', { className: 'actions' }, cancel, ...buttons),
     ),
   );

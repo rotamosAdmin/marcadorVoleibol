@@ -54,7 +54,7 @@ Si al abrir la web sale «Hay una versión nueva», pulsa **Actualizar** cuando 
 Instalada, la web se abre desde la pantalla de inicio sin la barra del navegador, y el navegador conserva mejor sus datos (los partidos anotados y el histórico).
 
 - **Android (Chrome) y ordenador (Chrome o Edge)**: abre [marcador.rotamos.es](https://marcador.rotamos.es) y pulsa **Instalar**, en el pie de la portada, junto a la versión. Confirma y aparece «Marcador» con el icono de Rotamos. Si no ves **Instalar**, es que el navegador no lo ofrece o ya está instalada.
-- **iPhone (Safari)**: no hay botón. Pulsa **Compartir** y **Añadir a pantalla de inicio**. Hazlo antes de anotar: la aplicación instalada tiene su propio almacenamiento y no ve los partidos anotados en Safari.
+- **iPhone y iPad (Safari)**: pulsa **Instalar** para ver los pasos: **Compartir** y **Añadir a pantalla de inicio**. Hazlo antes de anotar: la aplicación instalada tiene su propio almacenamiento y no ve los partidos anotados en Safari.
 
 ### Anotar con todos los sets
 
