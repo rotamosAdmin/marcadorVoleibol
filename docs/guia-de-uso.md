@@ -233,9 +233,19 @@ En **Cuándo se ve**, justo debajo de **Formato**, se decide si el marcador apar
 3. En **Nombre del vídeo** se propone el del partido; puedes escribir otro. Si ya hay un vídeo con ese nombre en la carpeta, no se reemplaza: el nuevo se guarda con un número, como `Final (1).mp4`.
 4. En **Calidad**, deja **Equilibrada** salvo que tengas prisa (**Rápida**) o quieras la mejor (**Alta**).
 5. Si necesitas que el vídeo no pase de un peso (para subirlo a una plataforma o enviarlo), escribe el **Peso máximo** y elige la unidad; mira [Cuándo usar el peso máximo](#cuándo-usar-el-peso-máximo).
-6. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar. Si la alineación está activada pero vacía, se avisa encima del botón y no se incluye.
+6. Si la grabación se ve oscura, apagada o con un tono raro, despliega **Imagen**; mira [Mejorar la imagen](#mejorar-la-imagen). Si no, no toques nada.
+7. Pulsa **Generar vídeo**. Si está desactivado, encima se explica qué falta. Si hay algo que debas saber antes, como que falta espacio, se pregunta si quieres continuar. Si la alineación está activada pero vacía, se avisa encima del botón y no se incluye.
 
 Se ve el avance y el tiempo que queda, y se puede cancelar. Mientras tanto puedes cambiar de sección o de proyecto, y el avance sigue a la vista en la barra de abajo; lo que edites no aparecerá en ese vídeo. Si cierras el programa, se cancela.
+
+### Mejorar la imagen
+
+1. En **Vídeo**, despliega **Imagen**. Se ve un momento del partido; para elegir otro, mueve la barra de debajo o escribe el **Momento** (por ejemplo, `12:30`).
+2. Mueve **Brillo**, **Contraste**, **Sombras**, **Saturación** o **Temperatura**: la imagen cambia al momento. Con **Original** y **Ajustada** comparas el antes y el después.
+3. Comprueba un par de momentos distintos, porque los ajustes se aplican a todo el vídeo.
+4. En el siguiente set, pulsa **Usar los últimos** para no repetirlos. **Restablecer** los quita todos.
+
+Solo cambia la grabación: el marcador, la portada y los patrocinadores salen con sus colores. Generar con ajustes tarda más.
 
 ### Generar varios sets seguidos
 

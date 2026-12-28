@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
 import { duplicateProject } from '../domain/duplicate-project';
 import { DEFAULT_PRESENTATION } from '../domain/presentation';
+import { NO_ADJUSTMENTS } from '../domain/image-adjustments';
 import { DEFAULT_SHORTCUTS } from '../domain/shortcuts';
 import { exportProject } from '../format/export-project';
 import {
@@ -235,6 +236,7 @@ describe('vídeo de cada proyecto', () => {
     maxBytes: null,
     unit: 'GB',
     mode: 'fast',
+    image: NO_ADJUSTMENTS,
   };
   const openVideos = async () => new VideoSettings(await openSettings());
 
@@ -276,6 +278,40 @@ describe('vídeo de cada proyecto', () => {
   it('ajustes anteriores, sin peso máximo, se leen sin él', async () => {
     settings = '{"videos":{"a":{"video":"C:\\\\a.mp4","folder":null,"quality":"high","name":null}}}';
     expect((await openVideos()).get('a')).toEqual({ ...NOTHING, video: 'C:\\a.mp4', quality: 'high' });
+  });
+
+  it('recuerda los ajustes de imagen de cada proyecto', async () => {
+    const videos = await openVideos();
+    const image = { ...NO_ADJUSTMENTS, brightness: 30, temperature: -10 };
+    await videos.set('a', { image });
+    const reopened = await openVideos();
+    expect(reopened.get('a').image).toEqual(image);
+    expect(reopened.get('b').image).toEqual(NO_ADJUSTMENTS);
+  });
+
+  it('ofrece los ajustes del último proyecto distinto en que se cambiaron', async () => {
+    const videos = await openVideos();
+    const first = { ...NO_ADJUSTMENTS, brightness: 30 };
+    const second = { ...NO_ADJUSTMENTS, contrast: 20 };
+    expect(videos.lastImage('a')).toBeNull();
+    await videos.set('a', { image: first });
+    expect(videos.lastImage('a')).toBeNull();
+    expect(videos.lastImage('b')).toEqual(first);
+    // Restablecer no los sustituye.
+    await videos.set('a', { image: NO_ADJUSTMENTS });
+    expect((await openVideos()).lastImage('b')).toEqual(first);
+    await videos.set('b', { image: second });
+    expect(videos.lastImage('b')).toEqual(first);
+    expect((await openVideos()).lastImage('a')).toEqual(second);
+    expect(videos.lastImage('c')).toEqual(second);
+  });
+
+  it.each([
+    '{"lastImages":3}',
+    '{"lastImages":[null,{"projectId":3},{"projectId":"a","image":{"brightness":500}}]}',
+  ])('últimos ajustes dañados: %s', async (content) => {
+    settings = content;
+    expect((await openVideos()).lastImage('b')).toBeNull();
   });
 
   it('no pasa a la copia de un proyecto', async () => {
@@ -337,6 +373,7 @@ it('para generar se pasa el ZIP en base64', async () => {
     maxBytes: null,
     mode: 'fast',
     shortSide: null,
+    image: null,
   } as const;
   await createDesktop(api).prepareVideo('a', zip, options);
   expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast', 'Set 1', null, 'fast', null, null);
@@ -352,6 +389,7 @@ it('con peso máximo se pasan el peso, el modo y la resolución aceptada', async
     maxBytes: 2_000_000_000,
     mode: 'slow',
     shortSide: 1080,
+    image: { ...NO_ADJUSTMENTS, brightness: 30 },
   } as const;
   await createDesktop(api).prepareVideo('a', new Blob([]), options);
   expect(prepare).toHaveBeenCalledWith(
@@ -364,7 +402,7 @@ it('con peso máximo se pasan el peso, el modo y la resolución aceptada', async
     2_000_000_000,
     'slow',
     1080,
-    null,
+    { ...NO_ADJUSTMENTS, brightness: 30 },
   );
 });
 

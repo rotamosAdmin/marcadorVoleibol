@@ -983,6 +983,23 @@ Genera el MP4 con el marcador.
 | **Generar vídeo** | Desactivado mientras falte algo; encima se explica qué. Si ya se está generando otro vídeo (de este proyecto o de otro), el botón dice **Poner en cola**: ver [Varios vídeos seguidos](#varios-vídeos-seguidos) |
 | **Ver la cola** | Aparece mientras haya algún trabajo, de este proyecto o de otro, y abre el panel [Trabajos pendientes](#trabajos-pendientes) |
 
+#### Imagen
+
+Ajustes opcionales de luz y color de la grabación, en un grupo **Imagen** entre **Vídeo del partido** y **Vídeo con marcador**. Solo cambian la grabación: el marcador, las pantallas y los patrocinadores conservan sus colores. Sin ajustes, el vídeo se genera como siempre.
+
+El grupo aparece cuando hay un vídeo elegido que se puede leer, aunque todavía falte algo para generar. Empieza plegado y su cabecera dice **Sin ajustes** o **Con ajustes**.
+
+| Elemento | Notas |
+|---|---|
+| **Imagen del partido** | Un momento de la grabación con los ajustes puestos, que cambia mientras se mueve un control, sin generar nada. Si la ventana es ancha, queda a la izquierda de los controles; si es estrecha, encima. Se ve también con formatos que el reproductor de **Marcador** no admite |
+| **Momento** | El tiempo del vídeo que se ve: se escribe (`12:30` o `1230`) o se elige con la barra de debajo. De partida, el del primer evento con tiempo y, si no hay, un tercio de la grabación. No se guarda |
+| **Original** / **Ajustada** | Para comparar. Al tocar cualquier ajuste se vuelve a **Ajustada** |
+| **Brillo**, **Contraste**, **Sombras**, **Saturación** y **Temperatura** | De −100 a +100, con 0 (sin tocar) de partida. **Sombras** aclara u oscurece sobre todo las zonas oscuras; **Temperatura** hacia el positivo da un tono más cálido y hacia el negativo, más frío |
+| **Usar los últimos** | Copia los ajustes del último proyecto, distinto de este, en que se cambiaron (cada set es un proyecto). Cambiarlos después no afecta al otro. No aparece si no hay de dónde copiar |
+| **Restablecer** | Pone todos a 0 |
+
+Si no se puede leer la imagen de un momento, se avisa («No se puede leer la imagen de ese momento.») y los ajustes se pueden cambiar igualmente. El programa recuerda los ajustes de cada proyecto en ese equipo; no entran en la copia de seguridad ni en el ZIP, y un proyecto nuevo o duplicado empieza sin ellos. Cada vídeo puesto en cola se genera con los que tenía entonces.
+
 #### Peso máximo
 
 Para que el vídeo no pase de un peso dado (por ejemplo, el límite de una plataforma o de un correo). El programa ajusta la compresión, descuenta el audio y deja un margen del 5 %; no hace falta saber de formatos. El campo admite coma o punto (`1,5`), la unidad se elige a su derecha y vacío significa «sin peso máximo»; el programa recuerda lo escrito, la unidad y el modo para ese proyecto en ese equipo, y no entra en la copia de seguridad ni en el ZIP.

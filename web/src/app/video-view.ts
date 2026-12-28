@@ -1,9 +1,11 @@
 import { choiceDialog } from '../components/choice-dialog';
+import { createImagePanel } from '../components/image-panel';
 import { openQueuePanel } from '../components/queue-panel';
 import { element } from '../util/element';
 import { listGroup, row, segmented, segmentedRow } from '../components/field';
 import { filmIcon, folderIcon } from '../components/icons';
 import { checkEvents } from '../domain/event-issues';
+import { hasAdjustments } from '../domain/image-adjustments';
 import { coverOverProblem, presentationWarnings, shownScreens } from '../domain/presentation';
 import { activeDesign } from '../domain/designs';
 import type { TextMeasurer } from '../domain/scoreboard-svg';
@@ -192,6 +194,16 @@ function createGenerator(
     render();
   });
 
+  const imagePanel = createImagePanel({
+    desktop,
+    signal,
+    initial: saved.image,
+    lastImage: () => videos.lastImage(project.id),
+    onChange: (image) => remember({ image }),
+    startMs: () =>
+      (store.state.project ?? project).events.find((event) => event.videoTimeMs !== null)?.videoTimeMs ?? null,
+  });
+
   const missing = element('ul', { className: 'warnings' });
   const showProblemEvents = element(
     'a',
@@ -338,6 +350,11 @@ function createGenerator(
     if (chooseVideo.textContent !== label) chooseVideo.replaceChildren(filmIcon(), label);
     folderPath.textContent = targetFolder() ?? 'La del vídeo.';
     chooseFolder.disabled = !video;
+    // Con que se pueda leer: no hace falta que se pueda generar.
+    imagePanel.show(
+      video && check?.found && check.durationMs !== null ? { path: video, durationMs: check.durationMs } : null,
+    );
+    imagePanel.refresh();
   };
 
   const renderLimit = () => {
@@ -447,7 +464,7 @@ function createGenerator(
 
   /** Su puesto en la cola: 1 si empieza ya. `null` si no se puede o el usuario no quiere seguir. */
   const prepareAndEnqueue = async (): Promise<number | null> => {
-    const { video, quality, name } = videos.get(project.id);
+    const { video, quality, name, image } = videos.get(project.id);
     const folder = targetFolder();
     if (!video || !folder) return null;
     const typed = typedLimit();
@@ -464,6 +481,7 @@ function createGenerator(
       maxBytes,
       mode: mode.value,
       shortSide,
+      image: hasAdjustments(image) ? image : null,
     });
     if (prepared.id === null) {
       error.textContent = prepared.errors.join('\n');
@@ -558,6 +576,7 @@ function createGenerator(
       videoError,
       videoWarnings,
     ),
+    imagePanel.node,
     element(
       'div',
       {},

@@ -124,6 +124,111 @@
   font-size: var(--font-note);
 }
 
+/* ── Grupo «Imagen» ──────────────────────────────────────────────────────────────────────────── */
+
+/* Plegado de partida; el título hace de botón y dice si hay ajustes. */
+.image-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  margin: 0;
+  cursor: pointer;
+}
+
+.image-panel > summary::after {
+  content: '▾';
+  content: '▾' / '';
+}
+
+.image-panel[open] > summary::after {
+  content: '▴';
+  content: '▴' / '';
+}
+
+.image-panel__state {
+  color: var(--text-secondary);
+}
+
+.image-panel .ios-list {
+  container-type: inline-size;
+}
+
+/* La imagen encima de los controles; con ancho para los dos, a su izquierda. */
+.image-panel__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 40rem) {
+  .image-panel__body {
+    grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+  }
+}
+
+.image-panel__view {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.image-panel .stage {
+  align-content: center;
+  min-height: 9rem;
+  padding: var(--space-2);
+}
+
+.image-panel canvas {
+  max-width: 100%;
+  max-height: 60vh;
+}
+
+.image-panel__view > .error {
+  margin: 0;
+}
+
+.image-panel__view > .error:empty {
+  display: none;
+}
+
+.image-panel__view > .ios-row {
+  padding: 0 var(--space-1);
+}
+
+/* El momento, a la derecha de su etiqueta y con las cifras del mismo ancho. */
+.video-view .image-panel__view > .ios-row > input {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.image-panel input[type='range'] {
+  width: 100%;
+  min-height: var(--tap-min);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.image-panel__controls {
+  min-width: 0;
+}
+
+/* Nombre y valor en una línea y el control debajo, a todo el ancho. */
+.image-slider {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.image-slider__value {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.image-panel__controls .actions {
+  justify-content: flex-start;
+}
+
 /* ── Panel «Trabajos pendientes» ─────────────────────────────────────────────────────────────── */
 
 /* Una hoja lateral a la derecha; en una pantalla estrecha sube desde abajo, como el resto de hojas. */

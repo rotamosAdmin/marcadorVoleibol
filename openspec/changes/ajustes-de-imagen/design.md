@@ -82,7 +82,7 @@ El archivo se guarda en una carpeta temporal con el prefijo de siempre: se borra
 
 ### D7. Lo elegido y la cola
 
-`VideoChoice` gana `image`, con lectura tolerante: lo que falte o no valga es 0. Otra clave de los ajustes guarda los últimos valores distintos de 0 y su proyecto, para «Usar los últimos».
+`VideoChoice` gana `image`, con lectura tolerante: lo que falte o no valga es 0. Otra clave de los ajustes (`lastImages`) guarda los últimos valores distintos de 0 de los dos últimos proyectos en que se cambiaron, para que «Usar los últimos» siga ofreciendo los de otro proyecto después de tocar los propios.
 
 `prepare_video` recibe los ajustes; `RenderJob` y `Order` los llevan. En `cola.json` son un campo opcional y la versión no sube: una cola guardada antes se recupera sin ajustes.
 
@@ -91,7 +91,7 @@ El archivo se guarda en una carpeta temporal con el prefijo de siempre: se borra
 Un grupo «Imagen» entre «Vídeo del partido» y «Vídeo con marcador», plegado de partida, con «Sin ajustes» o «Con ajustes» en su cabecera. Usa los componentes y colores actuales: filas de `listGroup`, control segmentado, botones `button--tinted` y el escenario de vista previa.
 
 - Ventana ancha: imagen a la izquierda y deslizadores a la derecha. Estrecha: imagen encima.
-- Bajo la imagen, el momento y el control «Original» / «Ajustada».
+- Bajo la imagen, el momento (un campo de tiempo y una barra) y el control «Original» / «Ajustada».
 - Cada deslizador lleva su nombre y su valor en cifras tabulares, y se maneja con el teclado.
 - «Automático», «Usar los últimos» y «Restablecer» en una fila; «Previsualizar 30 segundos» debajo, con su avance y «Cancelar».
 - La previsualización ocupa el sitio de la imagen, con sus controles y un botón para volver a la imagen.

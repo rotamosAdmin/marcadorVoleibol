@@ -42,6 +42,8 @@ Depende del ordenador y del vídeo. Como referencia, para un partido de 90 minut
 
 Con la grabación de una cámara real, y sobre todo en 4K, puede tardar bastante más: el programa estima lo que queda.
 
+Con ajustes en **Imagen** (brillo, contraste, sombras, saturación o temperatura), generar tarda más: en una prueba corta en Full HD, alrededor de un tercio. Con todos a 0 tarda lo de siempre.
+
 Con **Peso máximo**, el modo **Rápido** tarda lo mismo que sin máximo. El **Lento** tarda unas 1,6 veces más (en las pruebas, 3 min 35 s frente a 2 min 14 s para tres minutos de móvil en Full HD), porque primero analiza el vídeo entero («Analizando el vídeo») y luego lo genera («Generando el vídeo»). En 4K de cámara casi todo el tiempo se va en descomprimir el vídeo original: un set de 25 minutos puede tardar de 3 a 4 horas, sea cual sea el modo.
 
 Conviene dejar el ordenador enchufado. Mientras genera, no se suspende por inactividad (ver [El portátil se suspende al cerrar la tapa](#el-portátil-se-suspende-al-cerrar-la-tapa)). Se puede seguir usando, aunque irá más lento.

@@ -23,13 +23,13 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1; el 4, del 2 y 
 
 ## 3. Web: grupo «Imagen»
 
-- [ ] 3.1 La fórmula en TypeScript, probada con los casos compartidos (D4)
-- [ ] 3.2 `VideoSettings` con los ajustes y los últimos usados, con lectura tolerante, y `services/desktop.ts` (D7)
-- [ ] 3.3 Grupo «Imagen» plegable con deslizadores, «Usar los últimos» y «Restablecer» (D8)
-- [ ] 3.4 Imagen con ajustes en `canvas`, elección del momento y «Original» / «Ajustada» (D4, D8)
-- [ ] 3.5 Generar y poner en cola con los ajustes; pruebas de la pantalla
-- [ ] 3.6 Comprobar modo claro y oscuro, ventana estrecha y teclado
-- [ ] 3.7 `documento-funcional.md`, `guia-de-uso.md` y `problemas-frecuentes.md` («Cuánto tarda»)
+- [x] 3.1 La fórmula en TypeScript, probada con los casos compartidos (D4)
+- [x] 3.2 `VideoSettings` con los ajustes y los últimos usados, con lectura tolerante, y `services/desktop.ts` (D7)
+- [x] 3.3 Grupo «Imagen» plegable con deslizadores, «Usar los últimos» y «Restablecer» (D8)
+- [x] 3.4 Imagen con ajustes en `canvas`, elección del momento y «Original» / «Ajustada» (D4, D8)
+- [x] 3.5 Generar y poner en cola con los ajustes; pruebas de la pantalla
+- [x] 3.6 Comprobar modo claro y oscuro, ventana estrecha y teclado
+- [x] 3.7 `documento-funcional.md`, `guia-de-uso.md` y `problemas-frecuentes.md` («Cuánto tarda»)
 - [ ] 3.8 A mano, en el `.exe`: capturas afectadas y comparar la imagen con el mismo momento del vídeo generado
 
 ## 4. Web: automático y previsualización
