@@ -633,12 +633,13 @@ describe('eliminar', () => {
 });
 
 describe('comprobar un partido guardado (D6)', () => {
-  it('204 con su secreto; 403 con un secreto falso o si el partido no existe', async () => {
+  it('200 con su secreto; 403 con un secreto falso o si el partido no existe', async () => {
     const key = newEditKey();
     const match = newMatch();
     await created(match, key);
     const found = await check(match.id, key);
-    expect(found.status).toBe(204);
+    expect(found.status).toBe(200);
+    expect(await found.json()).toEqual({ started: true });
     expect(found.headers.get('Cache-Control')).toBe('no-store');
     expect((await check(match.id, newEditKey())).status).toBe(403);
     expect((await check(newMatch().id, key)).status).toBe(403);

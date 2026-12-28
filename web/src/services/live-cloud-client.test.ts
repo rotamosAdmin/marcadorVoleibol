@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { toCloudMatch } from '../domain/live-cloud';
+import { newEditKey, toCloudMatch } from '../domain/live-cloud';
 import { createLiveMatch } from '../domain/live-match';
+import { fromCloudRecord, scorePoint } from '../domain/live-match';
+import { liveApi } from '../server/live-api';
+import { routeLiveApi } from '../server/live-router';
+import { Clock, MemoryLimits, MemoryStore } from '../server/memory-store';
 import { LiveCloudClient } from './live-cloud-client';
 
 const DEVICE = '11111111-1111-4111-8111-111111111111';
@@ -136,6 +140,38 @@ describe('comprobar un partido guardado (D6)', () => {
   it('sin red no se sabe', async () => {
     const result = await client(() => Promise.reject(new TypeError('Failed to fetch'))).checkMatch('id', 'k');
     expect(result).toEqual({ kind: 'unknown' });
+  });
+});
+
+describe('partido creado por la aplicación de un club', () => {
+  it('un cliente que no lo distingue lo encuentra, toma el control y anota', async () => {
+    const clock = new Clock();
+    const token = 'credencial';
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+    const tokenHash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    const api = liveApi({
+      store: new MemoryStore(clock),
+      limits: new MemoryLimits(clock),
+      partners: [{ name: 'cv-marea', tokenHash }],
+    });
+    const respond = (url: string, init: RequestInit) =>
+      routeLiveApi(api, new Request(url, init), { origin: '1.2.3.4' });
+    const id = crypto.randomUUID();
+    const key = newEditKey();
+    const created = await respond('https://volleyscore.test/api/partner/matches', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'X-Edit-Key': key },
+      body: JSON.stringify({ id, teams: { A: { name: 'CV Marea' }, B: { name: 'CV Norte' } }, bestOf: 5 }),
+    });
+    expect(created.status).toBe(201);
+
+    const cloud = new LiveCloudClient(respond, 'https://volleyscore.test');
+    expect(await cloud.checkMatch(id, key)).toEqual({ kind: 'exists' });
+    const taken = await cloud.takeControl(id, key, DEVICE);
+    if (taken.kind !== 'taken') throw new Error(taken.kind);
+    const match = scorePoint(fromCloudRecord(id, key, taken.record), 'B');
+    expect(await cloud.send(match, DEVICE)).toMatchObject({ kind: 'saved', revision: 2 });
+    expect(await cloud.checkMatch(id, key)).toEqual({ kind: 'exists' });
   });
 });
 

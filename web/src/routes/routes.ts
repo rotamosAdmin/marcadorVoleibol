@@ -106,10 +106,8 @@ export function parseHash(hash: string): Route {
 
 export const LIVE_NEW_HASH = '#/anotar';
 
-/** Con `editKey`, el enlace de edición, que se pasa a quien toma el relevo. */
-export function liveHash(matchId: string, editKey?: string): string {
-  return `#/anotar/${matchId}` + (editKey ? `?k=${editKey}` : '');
-}
+// En `domain/` porque también lo escribe el servidor, para las aplicaciones de los clubes.
+export { liveHash } from '../domain/live-cloud';
 
 export function followHash(code: string): string {
   return `#/ver/${code}`;

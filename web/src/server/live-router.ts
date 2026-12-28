@@ -22,6 +22,14 @@ const ROUTES: readonly {
     methods: { POST: (api, request, client, id) => api.takeControl(request, client, id) },
   },
   {
+    pattern: /^\/api\/partner\/matches\/?$/,
+    methods: { POST: (api, request) => api.createPartnerMatch(request) },
+  },
+  {
+    pattern: /^\/api\/partner\/matches\/([^/]+)\/?$/,
+    methods: { GET: (api, request, _client, id) => api.readPartnerMatch(request, id) },
+  },
+  {
     pattern: /^\/api\/live\/([^/]+)\/?$/,
     methods: { GET: (api, request, client, code) => api.readSummary(request, client, code), OPTIONS: preflight },
   },

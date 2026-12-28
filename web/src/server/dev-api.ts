@@ -1,15 +1,18 @@
 // Adaptador de `npm run dev`, que no tiene las funciones de Vercel: `vite.config.ts` sirve `/api/` con
 // este middleware. Usa las mismas rutas y el mismo envoltorio que `vercel.ts`, con una base de datos en
-// memoria que se vacía al parar el servidor.
+// memoria que se vacía al parar el servidor. Lee `PARTNER_TOKENS` del entorno, como en Vercel.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { liveApi, type Client } from './live-api';
 import { route } from './live-router';
 import { Clock, MemoryLimits, MemoryStore } from './memory-store';
+import { parsePartners } from './partners';
 import { networkOf } from './rate-limits';
 
 export function devLiveApi() {
   const clock = new Clock();
-  const api = liveApi({ store: new MemoryStore(clock), limits: new MemoryLimits(clock) });
+  const store = new MemoryStore(clock);
+  const limits = new MemoryLimits(clock);
+  const partners = parsePartners(process.env.PARTNER_TOKENS);
   return (incoming: IncomingMessage, outgoing: ServerResponse, next: (error?: unknown) => void) => {
     if (!incoming.url?.startsWith('/api/')) return next();
     handle(incoming, outgoing).catch(next);
@@ -32,6 +35,9 @@ export function devLiveApi() {
       headers,
       ...(method === 'GET' || method === 'HEAD' ? {} : { body: Buffer.concat(chunks) }),
     });
+    // El puerto puede cambiar: los enlaces llevan la dirección con la que se ha llamado.
+    const webUrl = `http://${incoming.headers.host ?? 'localhost'}`;
+    const api = liveApi({ store, limits, partners, webUrl });
     const response = await route(() => api, request, clientOfSocket(incoming.socket.remoteAddress));
     outgoing.statusCode = response.status;
     response.headers.forEach((value, name) => outgoing.setHeader(name, value));

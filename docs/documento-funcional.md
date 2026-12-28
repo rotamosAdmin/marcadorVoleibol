@@ -339,7 +339,7 @@ La imagen toma el tema al abrir la hoja: cambiarlo después no altera una imagen
 
 Se sigue anotando y se muestra «Sin conexión». Los cambios quedan guardados y se envían solos al volver la red. Una red que no responde (conectada pero sin dejar pasar nada) se trata igual: si la nube no contesta en 10 segundos, sale «Sin conexión» y se reintenta.
 
-También sale si la nube rechaza el partido por un límite de uso, y se reintenta solo. Los límites son de 10 partidos nuevos por hora y 900 envíos o relevos por hora desde una misma conexión (un dispositivo envía como mucho uno por punto), 60 partidos nuevos al día en toda la web y 96 KB por partido (uno de cinco sets ocupa unos 45 KB). Las direcciones IPv6 de una misma red cuentan como una sola conexión.
+También sale si la nube rechaza el partido por un límite de uso, y se reintenta solo. Los límites son de 10 partidos nuevos por hora y 900 envíos o relevos por hora desde una misma conexión (un dispositivo envía como mucho uno por punto), 50 partidos nuevos al día en toda la web (los que crea la aplicación de un club se cuentan aparte) y 96 KB por partido (uno de cinco sets ocupa unos 45 KB). Las direcciones IPv6 de una misma red cuentan como una sola conexión.
 
 <img src="capturas/web-13-anotar-sin-conexion.png" width="280" alt="Aviso de sin conexión">
 

@@ -10,16 +10,27 @@ import {
   EDIT_KEY_HEADER,
   isCloudId,
   isEditKey,
+  liveHash,
   newReadCode,
   normalizeReadCode,
+  PUBLIC_WEB_URL,
+  toCloudMatch,
   type CloudMatch,
   type CloudMatchRecord,
+  type MatchCheck,
   type MatchConflict,
   type MatchSaved,
 } from '../domain/live-cloud';
+import { DEFAULT_TEAM_COLORS } from '../domain/create-project';
+import { createLiveMatch } from '../domain/live-match';
 import { summarizeLiveMatch } from '../domain/live-summary';
+import { historyLink } from '../domain/match-share';
+import { partnerMatchState, type PartnerMatchLinks, type PartnerMatchRequest, type PartnerMatchState } from '../domain/partner-match';
+import type { TeamId } from '../domain/project';
 import { parseCloudMatch } from '../format/cloud-match';
+import { parsePartnerMatch } from '../format/partner-match';
 import type { LiveStore } from './live-store';
+import type { Partner } from './partners';
 import { EVERYONE, type RateLimits } from './rate-limits';
 
 /** Se borra 30 días después de la última modificación (`live-sharing`, «Borrado automático»). */
@@ -38,7 +49,11 @@ const CORS = { 'Access-Control-Allow-Origin': '*' };
 interface EditRecord {
   /** SHA-256 del secreto, en hexadecimal. */
   readonly keyHash: string;
-  readonly deviceId: string;
+  /**
+   * El que anota; `null` si nadie ha empezado: solo en los partidos creados por la aplicación de un club
+   * (D3 de `integrar-con-rotamos`).
+   */
+  readonly deviceId: string | null;
   readonly code: string;
   readonly revision: number;
 }
@@ -56,6 +71,10 @@ export interface LiveApiOptions {
   readonly store: LiveStore;
   readonly limits: RateLimits;
   readonly newCode?: () => string;
+  /** Aplicaciones de los clubes; sin ninguna, sus rutas responden 401 y lo demás no cambia. */
+  readonly partners?: readonly Partner[];
+  /** Dirección de la web, para los enlaces que se dan a los clubes. */
+  readonly webUrl?: string;
 }
 
 export type LiveApi = ReturnType<typeof liveApi>;
@@ -69,7 +88,13 @@ export interface Client {
   readonly origin: string;
 }
 
-export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions) {
+export function liveApi({
+  store,
+  limits,
+  newCode = newReadCode,
+  partners = [],
+  webUrl = PUBLIC_WEB_URL,
+}: LiveApiOptions) {
   /** Guarda el partido con su resumen y renueva la caducidad, si nadie lo ha cambiado antes. */
   const save = (id: string, before: string | null, edit: EditRecord, match: CloudMatch) => {
     const record: CloudMatchRecord = { code: edit.code, match };
@@ -87,11 +112,53 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
     });
   };
 
+  /**
+   * Crea el partido si no existe. Si ya se creó (se perdió la respuesta, se reintenta o se pide dos
+   * veces a la vez), con el mismo secreto da el que hay. Devuelve la respuesta si no se puede.
+   */
+  const createOnce = async (
+    id: string,
+    keyHash: string,
+    dailyLimit: 'createAll' | 'partnerCreateAll',
+    { deviceId, match }: { readonly deviceId: string | null; readonly match: CloudMatch },
+  ): Promise<{ readonly edit: EditRecord; readonly status: 200 | 201 } | Response> => {
+    let counted = false;
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      const raw = await store.get(keys.edit(id));
+      if (raw !== null) {
+        const edit = JSON.parse(raw) as EditRecord;
+        return edit.keyHash === keyHash ? { edit, status: 200 } : forbidden();
+      }
+      // Solo cuenta para el tope global lo que de verdad se va a crear.
+      if (!counted && !(await limits.hit(dailyLimit, EVERYONE))) return tooManyRequests();
+      counted = true;
+      const edit: EditRecord = { keyHash, deviceId, code: newCode(), revision: match.revision };
+      if (await save(id, null, edit, match)) return { edit, status: 201 };
+    }
+    return busy();
+  };
+
+  /** El nombre del club al que pertenece la credencial; `null` si no es de ninguno. No gasta comandos. */
+  const authorizePartner = async (request: Request): Promise<string | null> => {
+    const token = /^Bearer +(\S+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1];
+    if (!token) return null;
+    const tokenHash = await sha256(token);
+    let name: string | null = null;
+    // Se comparan todas, y enteras: el tiempo no dice si se ha acertado una parte.
+    for (const partner of partners) if (sameHash(partner.tokenHash, tokenHash)) name = partner.name;
+    return name;
+  };
+
   /** El registro de edición si el secreto es el suyo; `null` si no, exista o no el partido. */
   const authorize = async (id: string, keyHash: string) => {
     const raw = await store.get(keys.edit(id));
     const edit = raw === null ? null : (JSON.parse(raw) as EditRecord);
     return edit?.keyHash === keyHash ? { raw: raw!, edit } : null;
+  };
+
+  const readRecord = async (code: string): Promise<CloudMatchRecord | null> => {
+    const log = await store.get(keys.log(code));
+    return log === null ? null : (JSON.parse(log) as CloudMatchRecord);
   };
 
   /**
@@ -117,29 +184,54 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
       const document = parseDocument(body);
       const id = isObject(body) && isObject(body.match) ? body.match.id : undefined;
       if (!document || !isCloudId(id)) return badRequest();
-      let counted = false;
-      for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-        const raw = await store.get(keys.edit(id));
-        if (raw !== null) {
-          // Ya se creó (se perdió la respuesta, o se reintenta): con el mismo secreto, se da su código.
-          const edit = JSON.parse(raw) as EditRecord;
-          if (edit.keyHash !== keyHash) return forbidden();
-          return json<MatchSaved>({ code: edit.code, revision: edit.revision });
-        }
-        // Solo cuenta para el tope global lo que de verdad se va a crear.
-        if (!counted && !(await limits.hit('createAll', EVERYONE))) return tooManyRequests();
-        counted = true;
-        const edit: EditRecord = {
-          keyHash,
-          deviceId: document.deviceId,
-          code: newCode(),
-          revision: document.match.revision,
-        };
-        if (await save(id, null, edit, document.match)) {
-          return json<MatchSaved>({ code: edit.code, revision: edit.revision }, 201);
-        }
-      }
-      return busy();
+      const created = await createOnce(id, keyHash, 'createAll', document);
+      if (created instanceof Response) return created;
+      const { edit, status } = created;
+      return json<MatchSaved>({ code: edit.code, revision: edit.revision }, status);
+    },
+
+    /**
+     * `POST /api/partner/matches` (D1 y D3 de `integrar-con-rotamos`): un partido sin empezar, que nadie
+     * anota todavía, y sus enlaces. Repetirla da los mismos.
+     */
+    async createPartnerMatch(request: Request): Promise<Response> {
+      const partner = await authorizePartner(request);
+      if (partner === null) return unauthorized();
+      const keyHash = await editKeyHash(request);
+      if (!keyHash) return forbidden();
+      if (!(await limits.hit('partner', partner))) return tooManyRequests();
+      const body = await readBody(request);
+      if (body === TOO_LARGE) return tooLarge();
+      const wanted = parseRequest(body);
+      if (!wanted) return badRequest();
+      const match = preparedMatch(wanted);
+      const created = await createOnce(wanted.id, keyHash, 'partnerCreateAll', { deviceId: null, match });
+      if (created instanceof Response) return created;
+      const { edit, status } = created;
+      return json<PartnerMatchLinks>(
+        {
+          code: edit.code,
+          editUrl: `${webUrl}/${liveHash(wanted.id, request.headers.get(EDIT_KEY_HEADER)!)}`,
+          followUrl: historyLink(webUrl, edit.code),
+        },
+        status,
+      );
+    },
+
+    /**
+     * `GET /api/partner/matches/<id>`: cómo va el partido (D5 de `integrar-con-rotamos`). Solo lee: no
+     * cambia quién lo anota ni renueva la caducidad.
+     */
+    async readPartnerMatch(request: Request, id: string): Promise<Response> {
+      const partner = await authorizePartner(request);
+      if (partner === null) return unauthorized();
+      const keyHash = await editKeyHash(request);
+      if (!keyHash || !isCloudId(id)) return forbidden();
+      if (!(await limits.hit('partner', partner))) return tooManyRequests();
+      const edit = (await authorize(id, keyHash))?.edit;
+      const record = edit && (await readRecord(edit.code));
+      if (!record) return forbidden();
+      return json<PartnerMatchState>(partnerMatchState(record, edit.deviceId !== null));
     },
 
     /** `PUT /api/matches/<id>`: el registro entero, del dispositivo que anota (L3). */
@@ -174,30 +266,46 @@ export function liveApi({ store, limits, newCode = newReadCode }: LiveApiOptions
     },
 
     /**
-     * `GET /api/matches/<id>` con el secreto (D6): 204 si el partido sigue en la nube y el secreto es
-     * el suyo; 403 si no o si no existe. Cuenta como un envío, no como una lectura por código: así
+     * `GET /api/matches/<id>` con el secreto (D6): 200 si el partido sigue en la nube y el secreto es
+     * el suyo; 403 si no o si no existe. Dice si alguien ha empezado a anotarlo y, si no, los datos para
+     * empezarlo (D3 de `integrar-con-rotamos`). Cuenta como un envío, no como una lectura por código: así
      * comprobar los partidos guardados no bloquea las lecturas del dispositivo.
      */
     async checkMatch(request: Request, client: Client, id: string): Promise<Response> {
       const keyHash = await editKeyHash(request);
       if (!keyHash || !isCloudId(id)) return forbidden();
       if (!(await limits.hit('write', client.origin))) return tooManyRequests();
-      if (!(await authorize(id, keyHash))) return forbidden();
-      return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+      const edit = (await authorize(id, keyHash))?.edit;
+      if (!edit) return forbidden();
+      if (edit.deviceId !== null) return json<MatchCheck>({ started: true });
+      const record = await readRecord(edit.code);
+      if (!record) return forbidden();
+      const { teams, bestOf, rules } = record.match;
+      return json<MatchCheck>({
+        started: false,
+        match: { teams, bestOf, ...(rules.playAllSets && { playAllSets: true }) },
+      });
     },
 
-    /** `POST /api/matches/<id>/control`: el relevo. Devuelve lo último que tiene la nube. */
+    /**
+     * `POST /api/matches/<id>/control`: el relevo. Devuelve lo último que tiene la nube. Con
+     * `onlyIfUnstarted`, 409 si ya lo anota otro dispositivo (D4 de `integrar-con-rotamos`); si es este
+     * mismo, se perdió la respuesta y se repite.
+     */
     async takeControl(request: Request, client: Client, id: string): Promise<Response> {
       const keyHash = await editKeyHash(request);
       if (!keyHash || !isCloudId(id)) return forbidden();
       if (!(await limits.hit('write', client.origin))) return tooManyRequests();
       const body = await readBody(request);
-      const deviceId = isObject(body) ? body.deviceId : undefined;
+      const { deviceId, onlyIfUnstarted } = isObject(body) ? body : {};
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
         const found = await authorize(id, keyHash);
         if (!found) return forbidden();
         if (!isCloudId(deviceId)) return badRequest();
         const { raw, edit } = found;
+        if (onlyIfUnstarted === true && edit.deviceId !== null && edit.deviceId !== deviceId) {
+          return json<MatchConflict>({ reason: 'device', revision: edit.revision }, 409);
+        }
         const log = await store.get(keys.log(edit.code));
         if (log === null) return forbidden();
         const saved = await store.commit({
@@ -278,6 +386,23 @@ function parseDocument(body: unknown): { deviceId: string; match: CloudMatch } |
   }
 }
 
+/** Lo que pide la aplicación de un club; `null` si no es válido. */
+function parseRequest(body: unknown): PartnerMatchRequest | null {
+  try {
+    return parsePartnerMatch(body);
+  } catch {
+    return null;
+  }
+}
+
+/** El partido que pide la aplicación de un club, listo para empezar. El saque se elige al empezar. */
+function preparedMatch({ teams, bestOf, playAllSets = false }: PartnerMatchRequest): CloudMatch {
+  const team = (id: TeamId) => ({ name: teams[id].name, color: teams[id].color ?? DEFAULT_TEAM_COLORS[id].primary });
+  return toCloudMatch(
+    createLiveMatch({ teams: { A: team('A'), B: team('B') }, bestOf, playAllSets, firstServe: 'A' }),
+  );
+}
+
 /** Lo que da `readBody` si el cuerpo pasa de `MAX_BODY_BYTES`. */
 const TOO_LARGE = Symbol('too-large');
 
@@ -301,9 +426,20 @@ async function readBody(request: Request): Promise<unknown> {
 /** Resumen del secreto de la cabecera; `null` si falta o no tiene la forma de L4. */
 async function editKeyHash(request: Request): Promise<string | null> {
   const key = request.headers.get(EDIT_KEY_HEADER);
-  if (key === null || !isEditKey(key)) return null;
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  return key === null || !isEditKey(key) ? null : sha256(key);
+}
+
+/** SHA-256 en hexadecimal. */
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Compara dos resúmenes en un tiempo que no depende de en qué se diferencian. */
+function sameHash(a: string, b: string): boolean {
+  let difference = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -325,6 +461,8 @@ const error = (status: number, code: string, headers: Record<string, string> = {
   });
 
 const badRequest = () => error(400, 'invalid');
+/** La credencial no es de ningún club dado de alta. */
+const unauthorized = () => error(401, 'unauthorized', { 'WWW-Authenticate': 'Bearer' });
 /** Secreto incorrecto o partido inexistente: la misma respuesta, para no revelar cuál. */
 const forbidden = () => error(403, 'forbidden');
 const notFound = () => error(404, 'not_found', CORS);

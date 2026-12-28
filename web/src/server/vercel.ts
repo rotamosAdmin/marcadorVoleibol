@@ -1,10 +1,12 @@
 // Adaptador de Vercel: lo único que depende de la plataforma. Da las credenciales de Upstash (las pone
-// la integración del Marketplace), el origen de cada petición y el registro de errores. Se empaqueta
+// la integración del Marketplace) y las de los clubes, el origen de cada petición y el registro de errores. Se empaqueta
 // en `api/_lib/server.mjs` (`npm run build:api`) y cada fichero de `api/` reexporta `handle` con los
 // métodos de su ruta.
 import { Redis } from '@upstash/redis';
+import { PUBLIC_WEB_URL } from '../domain/live-cloud';
 import { liveApi, type Client, type LiveApi } from './live-api';
 import { route } from './live-router';
+import { parsePartners } from './partners';
 import { networkOf } from './rate-limits';
 import { redisStore } from './redis-store';
 import { upstashLimits } from './upstash-limits';
@@ -20,8 +22,15 @@ function liveApiFromEnv(): LiveApi {
     // El almacén compara los valores guardados tal cual; los límites esperan la conversión por defecto.
     store: redisStore(new Redis({ url, token, automaticDeserialization: false })),
     limits: upstashLimits(new Redis({ url, token })),
+    partners: parsePartners(process.env.PARTNER_TOKENS),
+    webUrl: webUrlOf(process.env),
   });
   return api;
+}
+
+/** La web de los enlaces que reciben los clubes: la publicada o, en una versión de prueba, la suya. */
+export function webUrlOf({ VERCEL_ENV, VERCEL_URL }: Readonly<Record<string, string | undefined>>): string {
+  return VERCEL_ENV === 'preview' && VERCEL_URL ? `https://${VERCEL_URL}` : PUBLIC_WEB_URL;
 }
 
 /**
