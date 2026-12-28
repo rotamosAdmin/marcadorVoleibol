@@ -7,7 +7,7 @@ import pytest
 
 from volleyscore_renderer.local_server import CONTENT_POLICY, LocalServer
 
-APP_INFO_TS = Path(__file__).resolve().parents[2] / "web/src/domain/app-info.ts"
+LIVE_CLOUD_TS = Path(__file__).resolve().parents[2] / "web/src/domain/live-cloud.ts"
 
 VIDEO = bytes(range(256)) * 4000
 
@@ -56,7 +56,7 @@ def test_the_pages_have_a_content_policy(server):
 
 
 def test_the_policy_lets_it_import_from_the_published_web():
-    published = re.search(r"\|\| '(https://[^']+)'", APP_INFO_TS.read_text(encoding="utf-8"))[1]
+    published = re.search(r"PUBLIC_WEB_URL = '(https://[^']+)'", LIVE_CLOUD_TS.read_text(encoding="utf-8"))[1]
     assert f"connect-src 'self' {published} " in CONTENT_POLICY
 
 
