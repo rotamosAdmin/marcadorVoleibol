@@ -1,5 +1,12 @@
 Programa para Windows 10 y 11 de 64 bits que permite anotar un partido de voleibol, diseñar su marcador y añadirlo al vídeo. No necesita Python ni FFmpeg.
 
+## Novedades de la 1.5.0
+
+- **Ajustes de imagen** en «Vídeo»: brillo, contraste, sombras, saturación y temperatura de la grabación, sin tocar los colores del marcador. «Automático» los propone, la imagen cambia al momento y se puede comparar con la original. «Usar los últimos» copia los del proyecto anterior.
+- **Previsualizar 30 segundos**: el vídeo con los ajustes, el marcador y el sonido, antes de generarlo entero.
+- **Cierres inesperados**: si el programa o el ordenador se apagan mientras se genera, al volver a abrir se borra lo que quedó a medias y el vídeo vuelve a la cola.
+- **Avisos y lectura**: avisos de error más precisos, y mejor contraste y uso con lectores de pantalla.
+
 ## Novedades de la 1.4.0
 
 - **Estadísticas en el estudio**: «Marcador» ofrece «Estadísticas» de un set o del partido entero, con duraciones, resultado y cronología, que se pueden compartir como imagen o PDF. Si el partido está repartido en un proyecto por set, se elige qué proyecto tiene cada set anterior.

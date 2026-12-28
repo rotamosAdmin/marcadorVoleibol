@@ -36,7 +36,7 @@ Los ajustes se convierten en una función por canal, que FFmpeg calcula una vez 
 3. Contraste: `y = 0,5 + (y − 0,5) · (1 + 0,5 · contraste)`, recortado a 0-1.
 4. Color: `u = 128 + (u − 128) · (1 + saturación) − 12 · temperatura`, `v = 128 + (v − 128) · (1 + saturación) + 8 · temperatura`, recortados a 16-240.
 
-Las constantes son de partida: se ajustan con grabaciones reales en la tarea 2.6. La forma no cambia.
+Las constantes eran de partida; tras las comprobaciones a mano del 2026-12-28 se quedan como están. No se han medido los tiempos con grabaciones reales (tarea 2.6).
 
 Alternativas descartadas: `eq` con `colortemperature`, por lento y porque no se puede reproducir igual en la pantalla. El desplazamiento de `u` y `v` tiñe un poco el negro en valores extremos; se acepta y por eso su recorrido es corto.
 
