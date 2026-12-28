@@ -1,0 +1,42 @@
+# Tasks
+
+Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1; el 4, del 2 y del 3. Los grupos 3 y 4 actualizan la documentación y las capturas en su mismo PR.
+
+## 1. Renderer: aplicar los ajustes y dar una imagen
+
+- [ ] 1.1 `ImageAdjustments` y su fórmula en un módulo puro, con validación (D1, D2); pruebas de que 0 no cambia nada y de que la curva de luz nunca se invierte
+- [ ] 1.2 Fichero de casos compartido entre Python y TypeScript, con su prueba en Python (D4)
+- [ ] 1.3 Filtro en la cadena de la grabación (D3); pruebas: sin ajustes, la misma orden que antes; con ajustes, marcador, pantallas y patrocinadores con los mismos colores; grabaciones de rango completo y de 10 bits
+- [ ] 1.4 `RenderJob`, `VideoJobs.prepare`, `Order`, `cola.json` y `prepare_video` con los ajustes (D7); pruebas de reanudar y de una cola antigua
+- [ ] 1.5 `video_frame(video, ms)` en el puente (D4); pruebas con vídeo girado, momento fuera del vídeo y archivo ilegible
+- [ ] 1.6 `pytest`, `ruff` y lo que ejecute CI en `renderer/`; actualizar los módulos en `renderer/README.md`
+
+## 2. Renderer: automático y previsualización
+
+- [ ] 2.1 Medir 24 momentos repartidos de la grabación (D5)
+- [ ] 2.2 Regla pura que propone los ajustes a partir de las medidas; pruebas con grabación oscura, clara, apagada, cálida, correcta y con suelo de color fuerte (D5)
+- [ ] 2.3 `suggest_adjustments` en el puente; prueba de extremo a extremo con un vídeo oscurecido a propósito
+- [ ] 2.4 Previsualización de 30 segundos (D6): marcador, capas y patrocinadores en su instante, sonido sincronizado, cerca del final y vídeo corto; medir el coste de las barras de desplazamiento con un inicio tardío
+- [ ] 2.5 Pedir, consultar, cancelar y servir la previsualización, a la vez que la cola y sin quitar el vídeo del reproductor; borrado al sustituirla, al cerrar y al volver a abrir (D6)
+- [ ] 2.6 A mano, con grabaciones reales (4K de cámara y una de móvil): ajustar las constantes de D2 y D5, y anotar en `design.md` lo que tardan el automático, la previsualización y la generación con ajustes
+- [ ] 2.7 `pytest`, `ruff` y lo que ejecute CI en `renderer/`
+
+## 3. Web: grupo «Imagen»
+
+- [ ] 3.1 La fórmula en TypeScript, probada con los casos compartidos (D4)
+- [ ] 3.2 `VideoSettings` con los ajustes y los últimos usados, con lectura tolerante, y `services/desktop.ts` (D7)
+- [ ] 3.3 Grupo «Imagen» plegable con deslizadores, «Usar los últimos» y «Restablecer» (D8)
+- [ ] 3.4 Imagen con ajustes en `canvas`, elección del momento y «Original» / «Ajustada» (D4, D8)
+- [ ] 3.5 Generar y poner en cola con los ajustes; pruebas de la pantalla
+- [ ] 3.6 Comprobar modo claro y oscuro, ventana estrecha y teclado
+- [ ] 3.7 `documento-funcional.md`, `guia-de-uso.md` y `problemas-frecuentes.md` («Cuánto tarda»)
+- [ ] 3.8 A mano, en el `.exe`: capturas afectadas y comparar la imagen con el mismo momento del vídeo generado
+
+## 4. Web: automático y previsualización
+
+- [ ] 4.1 «Automático» con su estado, «La imagen ya está bien.» y el aviso de fallo; ignorar el resultado si se cambia de vídeo
+- [ ] 4.2 «Previsualizar 30 segundos»: avance, cancelar, ver dentro del programa y volver a la imagen (D6, D8)
+- [ ] 4.3 Volver a la imagen al cambiar un ajuste, cancelar al generar y soltar el archivo antes de pedir otra; pruebas de la pantalla
+- [ ] 4.4 Comprobar modo claro y oscuro, ventana estrecha y teclado
+- [ ] 4.5 `documento-funcional.md`, `guia-de-uso.md` y `problemas-frecuentes.md`
+- [ ] 4.6 A mano, en el `.exe`: capturas afectadas y los escenarios de «Previsualización de 30 segundos» con una grabación real
