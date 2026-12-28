@@ -12,7 +12,7 @@ import {
   rulesFromFields,
   type FormatFields,
 } from './format-rules';
-import { EMPTY_FIELDS } from './sets-check';
+import { EMPTY_FIELDS } from '../components/sets-check';
 
 const official = (bestOf: BestOf): MatchRules => ({ bestOf, sets: defaultSetRules(bestOf) });
 const set = (targetPoints: number, minLead = 2, maxTimeouts = 2) => ({ targetPoints, minLead, maxTimeouts });

@@ -1,6 +1,6 @@
 import { element } from '../util/element';
-import { numberInput, readNumber, segmented, segmentedRow } from '../components/field';
-import type { PerTeam, PreviousSets, Score, Team, TeamId } from '../domain/project';
+import { numberInput, readNumber, segmented, segmentedRow } from './field';
+import type { PerTeam, PreviousSets, Score, TeamId } from '../domain/project';
 import { scoreKey } from './sets-check';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
@@ -20,7 +20,7 @@ export interface PreviousSetsFields {
  * registra en `fields` con su clave, para marcar los que fallan; `name` distingue el grupo de opciones.
  */
 export function createPreviousSetsFields(
-  teams: PerTeam<Team>,
+  teams: PerTeam<{ readonly name: string }>,
   previousSets: PreviousSets,
   fields: Map<string, HTMLInputElement>,
   name = 'previous',

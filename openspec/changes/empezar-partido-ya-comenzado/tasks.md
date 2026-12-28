@@ -17,13 +17,13 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1. Entre el 1 y e
 
 Requisito: publicado un programa de Windows con el grupo 1, y el grupo 3 fusionado.
 
-- [ ] 2.1 Separar de `initial-state-form.ts` los campos de set, puntos y tiempos muertos, sin cambiar la pantalla de Windows
-- [ ] 2.2 «El partido ya ha empezado» en el formulario, con «Saca ahora» (D2); pruebas de la pantalla
-- [ ] 2.3 Errores: motivo, campos marcados y foco en el primero
-- [ ] 2.4 Ventana de los dorsales al empezar a mitad de set: texto y orden de las posiciones
-- [ ] 2.5 «Punto de partida» en los ajustes (D3); pruebas de las dos situaciones
+- [x] 2.1 Separar de `initial-state-form.ts` los campos de set, puntos y tiempos muertos, sin cambiar la pantalla de Windows
+- [x] 2.2 «El partido ya ha empezado» en el formulario, con «Saca ahora» (D2); pruebas de la pantalla
+- [x] 2.3 Errores: motivo, campos marcados y foco en el primero
+- [x] 2.4 Ventana de los dorsales al empezar a mitad de set: texto y orden de las posiciones
+- [x] 2.5 «Punto de partida» en los ajustes (D3); pruebas de las dos situaciones
 - [ ] 2.6 Comprobar 360 × 640 y 390 × 844, claro y oscuro, teclado y lector de pantalla
-- [ ] 2.7 `documento-funcional.md`, `guia-de-uso.md` (con cuándo conviene el relevo), `problemas-frecuentes.md` y capturas
+- [x] 2.7 `documento-funcional.md`, `guia-de-uso.md` (con cuándo conviene el relevo), `problemas-frecuentes.md` y capturas
 - [ ] 2.8 A mano, en un móvil: empezar en el set 2 a mitad, seguirlo desde otro y terminarlo
 
 ## 3. Seguir, resultado y estadísticas

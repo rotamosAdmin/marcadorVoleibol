@@ -948,6 +948,56 @@ main.live-main {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
+/*
+ * «El partido ya ha empezado», en el formulario y en los ajustes: los campos estrechos a la derecha, en
+ * columna con los de los sets anteriores, y sin rayas entre las filas.
+ */
+.started-match {
+  padding-bottom: var(--space-2);
+}
+
+.started-match .ios-row--field {
+  flex-wrap: nowrap;
+}
+
+.started-match .ios-row--field > .ios-row__label {
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.started-match .ios-row--field > input,
+.started-match .score-pair > input {
+  flex: none;
+  width: calc(5ch + var(--space-4));
+  text-align: center;
+  background: var(--bg-surface-secondary);
+}
+
+.live-settings .started-match :is(.ios-row--field, .score-pair) > input {
+  background: var(--bg-surface);
+}
+
+.started-match > .error {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-note);
+}
+
+.started-match > .error:empty {
+  position: absolute;
+  padding: 0;
+}
+
+.started-match > .error > span {
+  display: block;
+}
+
+.started-match [role='radiogroup'][aria-invalid='true'] {
+  box-shadow: 0 0 0 2px var(--status-live);
+}
+
 /* Partidos anteriores, plegados bajo el formulario del nuevo. */
 .live-matches summary {
   display: flex;

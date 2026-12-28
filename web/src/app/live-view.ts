@@ -32,6 +32,7 @@ import {
   correctServe,
   endMatch,
   formatCountdown,
+  hasScoring,
   isGone,
   redoLast,
   renameTeam,
@@ -412,10 +413,18 @@ function mount(
     const { phase, state, nextSet } = viewLiveMatch(keeper.match);
     const current = currentLineup(keeper.match, team);
     const starting = phase === 'between_sets' || (!current && untouched(state.set?.score));
+    const serves = servingTeam(keeper.match) === team;
     const answer = await lineupDialog({
       title: `Dorsales · set ${phase === 'between_sets' ? nextSet : (state.set?.setNumber ?? 1)}`,
       teamName: teams()[team].name,
       initial: current ?? proposedLineup(keeper.match, team),
+      // Con el set empezado se piden los del campo en ese momento, no los del principio del set.
+      ...(!starting &&
+        !current && {
+          note: serves
+            ? 'Como están ahora en el campo: en la 1, quien saca.'
+            : 'Como están ahora en el campo, antes de rotar: saca el rival.',
+        }),
       submitLabel: starting ? 'Empezar set' : 'Guardar',
       canDecline: !current,
       signal: rotationDialogs.signal,
@@ -433,14 +442,15 @@ function mount(
   /** Sets en que ya se han pedido solos los dorsales: cerrada la ventana, no vuelve a salir. */
   const askedLineups = new Set<string>();
 
-  /** Pide los dorsales antes de cada set: al abrir el partido a 0-0 y al acabar el descanso (D5). */
+  /** Pide los dorsales antes de cada set: al abrir el partido, aunque ya esté comenzado, y al acabar el descanso (D5). */
   const askLineupOnce = () => {
     const team = rotationTeam(keeper.match);
     // Con otra ventana abierta se espera a que se cierre.
     if (!team || asking || !canRotate() || !top.isConnected || document.querySelector('dialog[open]')) return;
     const { phase, state, nextSet } = viewLiveMatch(keeper.match);
     const between = phase === 'between_sets';
-    if (!between && (!untouched(state.set?.score) || currentLineup(keeper.match, team))) return;
+    const started = hasScoring(keeper.match) && !untouched(state.set?.score);
+    if (!between && (started || currentLineup(keeper.match, team))) return;
     const set = `${team}-${between ? nextSet : state.set?.setNumber}`;
     // Si se deshace el cierre del set y se vuelve a cerrar, se pregunta otra vez.
     const key = between ? `${set}-${keeper.match.events.at(-1)!.id}` : set;

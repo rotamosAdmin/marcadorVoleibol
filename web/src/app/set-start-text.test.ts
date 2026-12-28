@@ -4,7 +4,7 @@ import { appendEvent, createEvent } from '../domain/event-list';
 import { currentState } from '../domain/match-state';
 import type { InitialState, Project } from '../domain/project';
 import { proposeSet } from '../domain/volleyball-rules';
-import { checkSets, EMPTY_FIELDS, scoreKey } from './sets-check';
+import { checkSets, EMPTY_FIELDS, scoreKey } from '../components/sets-check';
 import {
   beforeFirstSet,
   formatBlocked,

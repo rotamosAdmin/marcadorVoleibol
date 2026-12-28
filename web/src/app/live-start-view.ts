@@ -1,8 +1,10 @@
 import { colorButton } from '../components/color-picker';
 import { element } from '../util/element';
 import { choice, listGroup, row, segmented, segmentedRow } from '../components/field';
-import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domain/live-match';
-import type { TeamId } from '../domain/project';
+import { createStartedMatch } from '../components/started-match';
+import { withPlayAllSets } from '../domain/create-project';
+import { createLiveMatch, DEFAULT_TEAM_NAMES, defaultLiveRules, matchStart, type NewLiveMatch } from '../domain/live-match';
+import type { MatchRules, TeamId } from '../domain/project';
 import { parseBestOf } from '../domain/volleyball-rules';
 import { requestPersistentStorage } from '../services/persistent-storage';
 import type { LiveOptionsStorage } from '../storage/live-options';
@@ -12,7 +14,10 @@ import { HOME_HASH, liveHash } from '../routes/routes';
 
 const DEFAULT_COLORS = { A: '#1d4ed8', B: '#b91c1c' } as const;
 
-/** Datos para empezar a anotar: nombres (opcionales), colores, al mejor de 3, de 5 o amistoso, quién saca (L1) y de quién se lleva la rotación. */
+/**
+ * Datos para empezar a anotar: nombres (opcionales), colores, al mejor de 3, de 5 o amistoso, quién saca (L1), de quién se
+ * lleva la rotación y, si el partido ya ha empezado, desde dónde (D2 de `empezar-partido-ya-comenzado`).
+ */
 export function createLiveStartView(
   live: LiveMatchRepository,
   options: LiveOptionsStorage,
@@ -55,7 +60,6 @@ export function createLiveStartView(
     allSetsRow.hidden = bestOf.value === 'friendly';
     if (allSetsRow.hidden) allSets.checked = false;
   };
-  bestOf.node.addEventListener('change', showAllSets);
   const firstServe = segmented<TeamId>(
     'Saca primero',
     'serve',
@@ -69,6 +73,29 @@ export function createLiveStartView(
   const serveRow = segmentedRow('Saca primero', firstServe);
   // Separado de «Se juega» por espacio, sin raya.
   serveRow.classList.add('live-start__spaced');
+
+  const names = () => ({
+    A: { name: local.name.value.trim() || DEFAULT_TEAM_NAMES.A },
+    B: { name: visitor.name.value.trim() || DEFAULT_TEAM_NAMES.B },
+  });
+  const rules = (): MatchRules => withPlayAllSets(defaultLiveRules(parseBestOf(bestOf.value)), allSets.checked);
+  const started = createStartedMatch({
+    teams: names(),
+    rules: rules(),
+    initial: matchStart('A'),
+    started: false,
+    name: 'live',
+    onToggle: (on) => {
+      const label = on ? 'Saca ahora' : 'Saca primero';
+      firstServe.node.querySelector('legend')!.textContent = label;
+      serveRow.firstElementChild!.textContent = label;
+    },
+  });
+  for (const { name } of [local, visitor]) name.addEventListener('input', () => started.setTeams(names()));
+  bestOf.node.addEventListener('change', () => {
+    showAllSets();
+    started.setRules(rules());
+  });
 
   // De qué equipo se lleva la rotación: se propone lo último elegido en el dispositivo (D4).
   const rotation = segmented<TeamId | 'none'>(
@@ -93,7 +120,7 @@ export function createLiveStartView(
     'form',
     { className: 'form', noValidate: true },
     listGroup('Equipos', ...local.fields, ...visitor.fields),
-    listGroup('Partido', segmentedRow('Se juega', bestOf), allSetsRow, serveRow, rotationRow),
+    listGroup('Partido', segmentedRow('Se juega', bestOf), allSetsRow, ...started.rows, serveRow, rotationRow),
     problem,
     submit,
   );
@@ -106,12 +133,14 @@ export function createLiveStartView(
     bestOf: parseBestOf(bestOf.value),
     ...(bestOf.value !== 'friendly' && allSets.checked && { playAllSets: true }),
     firstServe: firstServe.value,
+    ...(started.started && { initialState: { ...started.read(), serving: firstServe.value } }),
     ...(rotation.value !== 'none' && { rotation: { team: rotation.value } }),
   });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     problem.textContent = '';
+    if (started.started && !started.check(rules(), firstServe.value)) return;
     const input = read();
     options.save({ ...options.load(), rotationTeam: readRotation() });
     submit.disabled = true;

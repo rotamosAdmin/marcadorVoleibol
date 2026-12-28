@@ -12,7 +12,7 @@ import {
   type FormatField,
   type FormatFields,
 } from './format-rules';
-import { officialRulesText } from './sets-check';
+import { officialRulesText } from '../components/sets-check';
 
 const ERROR_ID = 'match-rules-error';
 
