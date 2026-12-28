@@ -202,6 +202,11 @@ function createGenerator(
     onChange: (image) => remember({ image }),
     startMs: () =>
       (store.state.project ?? project).events.find((event) => event.videoTimeMs !== null)?.videoTimeMs ?? null,
+    previewRequest: async (ms) => {
+      const video = videos.get(project.id).video!;
+      const choices = resultChoices();
+      return { zip: await projectPackage(), options: { video, ms, ...choices } };
+    },
   });
 
   const missing = element('ul', { className: 'warnings' });
@@ -354,7 +359,6 @@ function createGenerator(
     imagePanel.show(
       video && check?.found && check.durationMs !== null ? { path: video, durationMs: check.durationMs } : null,
     );
-    imagePanel.refresh();
   };
 
   const renderLimit = () => {
@@ -403,6 +407,8 @@ function createGenerator(
     showItems(missing, lacking);
     showItems(presentationList, presentationNotes);
     generate.disabled = preparing || lacking.length > 0 || !check;
+    // Con las mismas condiciones que para generar.
+    imagePanel.refresh(!generate.disabled);
     // Solo si cambia, para no quitarle un clic mientras se consulta el progreso.
     const label = queuing() ? 'Poner en cola' : 'Generar vídeo';
     if (generate.textContent !== label) generate.textContent = label;
@@ -462,27 +468,27 @@ function createGenerator(
     render();
   };
 
-  /** Su puesto en la cola: 1 si empieza ya. `null` si no se puede o el usuario no quiere seguir. */
-  const prepareAndEnqueue = async (): Promise<number | null> => {
-    const { video, quality, name, image } = videos.get(project.id);
-    const folder = targetFolder();
-    if (!video || !folder) return null;
+  /** Con qué se va a generar el resultado, según lo que hay en pantalla. */
+  const resultChoices = () => {
+    const { quality, image } = videos.get(project.id);
     const typed = typedLimit();
     const maxBytes = typed.kind === 'valid' ? typed.bytes : null;
     const proposal = currentEstimate()?.limit?.proposal;
     const shortSide = maxBytes !== null && resolution === 'lower' ? (proposal?.shortSide ?? null) : null;
-    // La última versión: el nombre ha podido cambiar.
-    const zip = await createPackage((await store.get(project.id)) ?? project);
-    const prepared = await desktop.prepareVideo(project.id, zip, {
-      video,
-      folder,
-      quality,
-      name,
-      maxBytes,
-      mode: mode.value,
-      shortSide,
-      image: hasAdjustments(image) ? image : null,
-    });
+    return { quality, maxBytes, mode: mode.value, shortSide, image: hasAdjustments(image) ? image : null };
+  };
+
+  // La última versión: el nombre ha podido cambiar.
+  const projectPackage = async () => createPackage((await store.get(project.id)) ?? project);
+
+  /** Su puesto en la cola: 1 si empieza ya. `null` si no se puede o el usuario no quiere seguir. */
+  const prepareAndEnqueue = async (): Promise<number | null> => {
+    const { video, name } = videos.get(project.id);
+    const folder = targetFolder();
+    if (!video || !folder) return null;
+    const choices = resultChoices();
+    const zip = await projectPackage();
+    const prepared = await desktop.prepareVideo(project.id, zip, { video, folder, name, ...choices });
     if (prepared.id === null) {
       error.textContent = prepared.errors.join('\n');
       return null;
@@ -504,6 +510,7 @@ function createGenerator(
   generate.addEventListener('click', async () => {
     let position: number | null = null;
     preparing = true;
+    imagePanel.cancelPreview();
     error.textContent = '';
     clearTimeout(queuedTimer);
     show(queued, '');

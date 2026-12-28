@@ -78,8 +78,20 @@ interface SuggestedAdjustments {
   readonly adjustments: ImageAdjustments | null;
 }
 
+/** Lo que se previsualiza; como en `prepareVideo`. */
+export interface PreviewOptions {
+  readonly video: string;
+  /** Desde dónde, en milisegundos. */
+  readonly ms: number;
+  readonly quality: Quality;
+  readonly maxBytes: number | null;
+  readonly mode: LimitMode;
+  readonly shortSide: number | null;
+  readonly image: ImageAdjustments | null;
+}
+
 /** Una previsualización de 30 segundos. */
-interface VideoPreview {
+export interface VideoPreview {
   readonly state: 'running' | 'done' | 'failed' | 'cancelled';
   /** `null`, como los dos siguientes, si aún no se sabe. */
   readonly phase: string | null;
@@ -168,6 +180,14 @@ export interface Desktop extends ProjectFiles, SettingsFile {
   ): Promise<PreparedVideo>;
   /** La grabación en `ms`, sin ajustes. */
   videoFrame(video: string, ms: number): Promise<VideoFrameCheck>;
+  /** Los ajustes que propone «Automático». */
+  suggestAdjustments(video: string): Promise<SuggestedAdjustments>;
+  /** Fuera de la cola; solo existe la última pedida. Devuelve su id. */
+  startPreview(zip: Blob, options: PreviewOptions): Promise<string>;
+  /** `null` si ya no está. */
+  previewStatus(id: string): Promise<VideoPreview | null>;
+  /** La detiene o, si está lista, la borra: antes hay que soltar el archivo. */
+  cancelPreview(id: string): Promise<boolean>;
   /**
    * Cuánto se notará un peso máximo y qué pesará; `introMs`, lo que duran las pantallas de presentación, y
    * `closingMs`, la final.
@@ -308,6 +328,11 @@ export function createDesktop(api: PythonApi): Desktop {
         image,
       ),
     videoFrame: (video, ms) => api.video_frame(video, ms),
+    suggestAdjustments: (video) => api.suggest_adjustments(video),
+    startPreview: async (zip, { video, ms, quality, maxBytes, mode, shortSide, image }) =>
+      api.start_preview(await encode(zip), video, ms, quality, maxBytes, mode, shortSide, image),
+    previewStatus: (id) => api.preview_status(id),
+    cancelPreview: (id) => api.cancel_preview(id),
     enqueueVideo: (id) => api.enqueue_video(id),
     videoQueue: () => api.video_queue(),
     cancelVideo: (jobId) => api.cancel_video(jobId),

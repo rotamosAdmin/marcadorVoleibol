@@ -995,8 +995,16 @@ El grupo aparece cuando hay un vídeo elegido que se puede leer, aunque todavía
 | **Momento** | El tiempo del vídeo que se ve: se escribe (`12:30` o `1230`) o se elige con la barra de debajo. De partida, el del primer evento con tiempo y, si no hay, un tercio de la grabación. No se guarda |
 | **Original** / **Ajustada** | Para comparar. Al tocar cualquier ajuste se vuelve a **Ajustada** |
 | **Brillo**, **Contraste**, **Sombras**, **Saturación** y **Temperatura** | De −100 a +100, con 0 (sin tocar) de partida. **Sombras** aclara u oscurece sobre todo las zonas oscuras; **Temperatura** hacia el positivo da un tono más cálido y hacia el negativo, más frío |
+| **Automático** | Mira momentos repartidos por toda la grabación, calcula los ajustes y los pone en los controles, donde se pueden retocar. Parte siempre de la grabación original, así que pulsarlo otra vez da lo mismo. Mientras calcula dice «Analizando…»; si la grabación no necesita nada, los deja a 0 y dice «La imagen ya está bien.», y si no puede analizarla, lo avisa y no cambia nada. Si entretanto se elige otro vídeo, el resultado no se aplica |
+| **Previsualizar 30 segundos** | Genera 30 segundos desde el **Momento**, con los ajustes, el marcador, los patrocinadores y el sonido, a la resolución y con la calidad del resultado, sin las pantallas de antes ni del final (mira [Previsualización](#previsualización-de-30-segundos)) |
 | **Usar los últimos** | Copia los ajustes del último proyecto, distinto de este, en que se cambiaron (cada set es un proyecto). Cambiarlos después no afecta al otro. No aparece si no hay de dónde copiar |
 | **Restablecer** | Pone todos a 0 |
+
+##### Previsualización de 30 segundos
+
+Está disponible cuando se puede pulsar **Generar vídeo**; los ajustes, la imagen y **Automático** funcionan aunque falte algo. Si quedan menos de 30 segundos hasta el final, son los últimos 30; si el vídeo dura menos, entero. Con **Peso máximo** y el modo **Lento** es una aproximación, porque se genera en un solo paso.
+
+Mientras se genera, en lugar del botón se ven el avance, el tiempo que queda y **Cancelar**. No ocupa un puesto en la cola ni espera a que acabe el vídeo que se esté generando, y no deja archivos en la carpeta de destino. Al terminar, se reproduce donde estaba la imagen, se puede repetir y **Volver a la imagen** la quita. También se vuelve a la imagen al cambiar un ajuste o pulsar **Automático**, **Usar los últimos** o **Restablecer**. Generar el vídeo, salir de **Vídeo** o cerrar el programa la detienen; si falla, se avisa y los ajustes se conservan.
 
 Si no se puede leer la imagen de un momento, se avisa («No se puede leer la imagen de ese momento.») y los ajustes se pueden cambiar igualmente. El programa recuerda los ajustes de cada proyecto en ese equipo; no entran en la copia de seguridad ni en el ZIP, y un proyecto nuevo o duplicado empieza sin ellos. Cada vídeo puesto en cola se genera con los que tenía entonces.
 

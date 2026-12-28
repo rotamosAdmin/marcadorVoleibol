@@ -5,7 +5,7 @@ import { appendEvent, createEvent } from '../domain/event-list';
 import { NO_ADJUSTMENTS, type ImageAdjustments } from '../domain/image-adjustments';
 import type { Project } from '../domain/project';
 import { proposeSet } from '../domain/volleyball-rules';
-import type { Desktop, VideoCheck, VideoFrameCheck, VideoQueue } from '../services/desktop';
+import type { Desktop, VideoCheck, VideoFrameCheck, VideoPreview, VideoQueue } from '../services/desktop';
 import { MemoryProjectRepository } from '../services/memory-repositories.testing';
 import { ProjectStore } from '../services/project-store';
 import { VideoQueueWatcher } from '../services/video-queue';
@@ -45,6 +45,20 @@ let check: VideoCheck;
 const videoFrame = vi.fn<Desktop['videoFrame']>();
 const prepareVideo = vi.fn<Desktop['prepareVideo']>();
 const enqueueVideo = vi.fn<Desktop['enqueueVideo']>();
+const suggestAdjustments = vi.fn<Desktop['suggestAdjustments']>();
+const startPreview = vi.fn<Desktop['startPreview']>();
+const previewStatus = vi.fn<Desktop['previewStatus']>();
+const cancelPreview = vi.fn<Desktop['cancelPreview']>();
+const chooseVideo = vi.fn<Desktop['chooseVideo']>();
+const PREVIEW: VideoPreview = {
+  state: 'done',
+  phase: null,
+  fraction: null,
+  remainingSeconds: null,
+  startMs: 75_000,
+  url: 'http://127.0.0.1/x/preview?1',
+  error: null,
+};
 
 const EMPTY_QUEUE: VideoQueue = { paused: false, jobs: [] };
 
@@ -69,6 +83,14 @@ beforeEach(async () => {
   videoFrame.mockReset().mockResolvedValue(FRAME);
   prepareVideo.mockReset().mockResolvedValue({ id: '1', errors: [], warnings: [] });
   enqueueVideo.mockReset().mockResolvedValue(1);
+  suggestAdjustments.mockReset().mockResolvedValue({ errors: [], adjustments: { ...NO_ADJUSTMENTS, brightness: 30 } });
+  startPreview.mockReset().mockResolvedValue('p1');
+  previewStatus.mockReset().mockResolvedValue(PREVIEW);
+  cancelPreview.mockReset().mockResolvedValue(true);
+  chooseVideo.mockReset().mockResolvedValue('C:\\otro.mp4');
+  // jsdom no reproduce vídeo.
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
   let content: string | null = null;
   videos = new VideoSettings(
     await DesktopSettings.load({
@@ -97,6 +119,11 @@ async function mount() {
     videoFrame,
     prepareVideo,
     enqueueVideo,
+    suggestAdjustments,
+    startPreview,
+    previewStatus,
+    cancelPreview,
+    chooseVideo,
     videoQueue: async () => EMPTY_QUEUE,
   } as unknown as Desktop;
   const queue = new VideoQueueWatcher(desktop);
@@ -278,5 +305,190 @@ describe('grupo «Imagen»', () => {
     await mount();
     await click('Generar vídeo');
     expect(prepareVideo.mock.calls[0]![2].image).toBeNull();
+  });
+});
+
+const player = () => panel().querySelector('video')!;
+const shown = (name: string) => !buttonNamed(panel(), name).hidden;
+const statusText = () => panel().querySelector('[role="status"]')!.textContent;
+const alerts = () => [...panel().querySelectorAll('[role="alert"]')].map((node) => node.textContent).join('');
+
+describe('«Automático»', () => {
+  it('pone los valores propuestos, que se pueden retocar', async () => {
+    await mount();
+    await click('Automático');
+    expect(suggestAdjustments).toHaveBeenCalledWith('C:\\set1.mp4');
+    expect(savedImage()).toEqual(image({ brightness: 30 }));
+    expect(slider('Brillo').value).toBe('30');
+    expect(statusText()).toBe('');
+    await move('Contraste', -10);
+    expect(savedImage()).toEqual(image({ brightness: 30, contrast: -10 }));
+  });
+
+  it('indica que está calculando y no se pide dos veces', async () => {
+    suggestAdjustments.mockReturnValue(new Promise(() => {}));
+    await mount();
+    await click('Automático');
+    await click('Automático');
+    expect(statusText()).toBe('Analizando…');
+    expect(buttonNamed(view, 'Automático').getAttribute('aria-disabled')).toBe('true');
+    expect(suggestAdjustments).toHaveBeenCalledOnce();
+  });
+
+  it('dice que la imagen ya está bien y deja todo a 0', async () => {
+    suggestAdjustments.mockResolvedValue({ errors: [], adjustments: NO_ADJUSTMENTS });
+    await mount();
+    await move('Brillo', 20);
+    await click('Automático');
+    expect(savedImage()).toEqual(NO_ADJUSTMENTS);
+    expect(statusText()).toBe('La imagen ya está bien.');
+    await move('Brillo', 5);
+    expect(statusText()).toBe('');
+  });
+
+  it('avisa si no se puede analizar y conserva los valores', async () => {
+    suggestAdjustments.mockRejectedValue(new Error('roto'));
+    await mount();
+    await move('Brillo', 20);
+    await click('Automático');
+    expect(alerts()).toBe('No se ha podido analizar la grabación.');
+    expect(savedImage()).toEqual(image({ brightness: 20 }));
+  });
+
+  it('no aplica el resultado si entretanto se cambia de vídeo', async () => {
+    let answer!: (value: Awaited<ReturnType<Desktop['suggestAdjustments']>>) => void;
+    suggestAdjustments.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await mount();
+    await click('Automático');
+    view.querySelector<HTMLButtonElement>('[data-testid="choose-video"]')!.click();
+    await settle();
+    answer({ errors: [], adjustments: image({ brightness: 30 }) });
+    await settle();
+    expect(savedImage()).toEqual(NO_ADJUSTMENTS);
+    expect(statusText()).toBe('');
+  });
+});
+
+describe('«Previsualizar 30 segundos»', () => {
+  const preview = async () => {
+    await open();
+    await click('Previsualizar 30 segundos');
+  };
+
+  it('pide el fragmento desde el momento elegido y lo muestra en el sitio de la imagen', async () => {
+    await mount();
+    await move('Brillo', 30);
+    await preview();
+    expect(startPreview.mock.calls[0]![1]).toEqual({
+      video: 'C:\\set1.mp4',
+      ms: 75_000,
+      quality: 'balanced',
+      maxBytes: null,
+      mode: 'fast',
+      shortSide: null,
+      image: image({ brightness: 30 }),
+    });
+    expect(player().hidden).toBe(false);
+    expect(player().getAttribute('src')).toBe(PREVIEW.url);
+    expect(panel().querySelector('canvas')!.classList).toContain('image-panel__replaced');
+    expect(enqueueVideo).not.toHaveBeenCalled();
+
+    await click('Volver a la imagen');
+    expect(player().hidden).toBe(true);
+    expect(player().hasAttribute('src')).toBe(false);
+    expect(panel().querySelector('canvas')!.classList).not.toContain('image-panel__replaced');
+    expect(cancelPreview).toHaveBeenCalledWith('p1');
+  });
+
+  it('muestra el avance y se puede cancelar', async () => {
+    previewStatus.mockResolvedValue({
+      ...PREVIEW,
+      state: 'running',
+      url: null,
+      phase: 'Generando el vídeo',
+      fraction: 0.4,
+      remainingSeconds: 30,
+    });
+    await mount();
+    await preview();
+    expect(panel().textContent).toContain('Generando el vídeo: 40 % · queda menos de 1 min');
+    expect(shown('Previsualizar 30 segundos')).toBe(false);
+    await click('Cancelar');
+    expect(cancelPreview).toHaveBeenCalledWith('p1');
+    expect(shown('Previsualizar 30 segundos')).toBe(true);
+    previewStatus.mockClear();
+    await settle();
+    expect(previewStatus).not.toHaveBeenCalled();
+  });
+
+  it('si se cancela mientras se pide, se detiene al saber cuál es', async () => {
+    let answer!: (id: string) => void;
+    startPreview.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await mount();
+    await preview();
+    await click('Cancelar');
+    answer('p1');
+    await settle();
+    expect(cancelPreview).toHaveBeenCalledWith('p1');
+    expect(previewStatus).not.toHaveBeenCalled();
+  });
+
+  it('vuelve a la imagen al cambiar un ajuste, y suelta el archivo antes de pedir otra', async () => {
+    await mount();
+    await preview();
+    await move('Contraste', 10);
+    expect(player().hidden).toBe(true);
+    expect(player().hasAttribute('src')).toBe(false);
+    expect(cancelPreview).toHaveBeenCalledWith('p1');
+
+    await click('Previsualizar 30 segundos');
+    startPreview.mockImplementation(async () => {
+      expect(player().hasAttribute('src')).toBe(false);
+      return 'p2';
+    });
+    await click('Previsualizar 30 segundos');
+    expect(startPreview).toHaveBeenCalledTimes(3);
+    expect(player().hidden).toBe(false);
+  });
+
+  it('al generar se detiene la que está a medias, y una lista se sigue viendo', async () => {
+    previewStatus.mockResolvedValue({ ...PREVIEW, state: 'running', url: null });
+    await mount();
+    await preview();
+    await click('Generar vídeo');
+    expect(cancelPreview).toHaveBeenCalledWith('p1');
+    expect(shown('Previsualizar 30 segundos')).toBe(true);
+
+    cancelPreview.mockClear();
+    previewStatus.mockResolvedValue(PREVIEW);
+    await click('Previsualizar 30 segundos');
+    await click('Generar vídeo');
+    expect(player().hidden).toBe(false);
+    expect(cancelPreview).not.toHaveBeenCalled();
+  });
+
+  it('avisa si falla y vuelve a la imagen', async () => {
+    previewStatus.mockResolvedValue({ ...PREVIEW, state: 'failed', url: null, error: 'Sin espacio.' });
+    await mount();
+    await preview();
+    expect(alerts()).toBe('No se ha podido generar la previsualización. Sin espacio.');
+    expect(shown('Previsualizar 30 segundos')).toBe(true);
+    expect(player().hidden).toBe(true);
+  });
+
+  it('no está disponible si falta algo para generar, pero «Automático» sí', async () => {
+    check = { ...CHECK, errors: ['No vale.'] };
+    await mount();
+    expect(buttonNamed(view, 'Previsualizar 30 segundos').disabled).toBe(true);
+    await click('Automático');
+    expect(savedImage()).toEqual(image({ brightness: 30 }));
+  });
+
+  it('se borra al salir de «Vídeo»', async () => {
+    await mount();
+    await preview();
+    controller.abort();
+    expect(cancelPreview).toHaveBeenCalledWith('p1');
+    expect(player().hasAttribute('src')).toBe(false);
   });
 });

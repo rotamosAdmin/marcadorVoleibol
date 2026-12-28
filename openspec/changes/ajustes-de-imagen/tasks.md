@@ -34,9 +34,9 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1; el 4, del 2 y 
 
 ## 4. Web: automático y previsualización
 
-- [ ] 4.1 «Automático» con su estado, «La imagen ya está bien.» y el aviso de fallo; ignorar el resultado si se cambia de vídeo
-- [ ] 4.2 «Previsualizar 30 segundos»: avance, cancelar, ver dentro del programa y volver a la imagen (D6, D8)
-- [ ] 4.3 Volver a la imagen al cambiar un ajuste, cancelar al generar y soltar el archivo antes de pedir otra; pruebas de la pantalla
-- [ ] 4.4 Comprobar modo claro y oscuro, ventana estrecha y teclado
-- [ ] 4.5 `documento-funcional.md`, `guia-de-uso.md` y `problemas-frecuentes.md`
+- [x] 4.1 «Automático» con su estado, «La imagen ya está bien.» y el aviso de fallo; ignorar el resultado si se cambia de vídeo
+- [x] 4.2 «Previsualizar 30 segundos»: avance, cancelar, ver dentro del programa y volver a la imagen (D6, D8)
+- [x] 4.3 Volver a la imagen al cambiar un ajuste, cancelar al generar y soltar el archivo antes de pedir otra; pruebas de la pantalla
+- [x] 4.4 Comprobar modo claro y oscuro, ventana estrecha y teclado
+- [x] 4.5 `documento-funcional.md`, `guia-de-uso.md` y `problemas-frecuentes.md`
 - [ ] 4.6 A mano, en el `.exe`: capturas afectadas y los escenarios de «Previsualización de 30 segundos» con una grabación real
