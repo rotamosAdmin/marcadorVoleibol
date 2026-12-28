@@ -43,6 +43,10 @@ Una aplicación autorizada MUST poder consultar, con el secreto del partido, si 
 - **WHEN** se consulta un partido terminado
 - **THEN** figuran el resultado en sets, los puntos de cada set y, en un amistoso igualado, que no hay ganador
 
+#### Scenario: Empezado a mitad
+- **WHEN** se consulta un partido que se empezó a anotar en el set 2 sin saber los puntos del primero
+- **THEN** el resultado en sets es el correcto, el set 1 figura sin puntos y se indica desde dónde se anotó
+
 #### Scenario: Partido borrado
 - **WHEN** se consulta un partido eliminado o caducado
 - **THEN** se rechaza igual que un secreto incorrecto

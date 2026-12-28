@@ -1,6 +1,6 @@
 # Tasks
 
-Cada grupo es una incidencia y un PR. El 2 depende del 1. El 3 necesita, además, las incidencias de Rotamos.
+Cada grupo es una incidencia y un PR. El 2 depende del 1. Antes que el 1 va el grupo 1 de `empezar-partido-ya-comenzado`, y antes que el 2, su grupo 2. El 3 necesita, además, las incidencias de Rotamos.
 
 ## 1. API para las aplicaciones de los clubes
 

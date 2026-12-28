@@ -60,6 +60,8 @@ Alternativa descartada: mostrar siempre «Tomar el control». Habla de otro disp
 
 En el marcador un dorsal no identifica a nadie, pero dentro de Rotamos sí: allí está ligado a una persona, a menudo menor. Mientras Rotamos no tenga una pantalla que los use, no se le envían.
 
+Un partido puede haberse empezado a anotar ya comenzado (cambio `empezar-partido-ya-comenzado`). Entonces la respuesta lleva `startedAt` (`set` y `score`), los sets anteriores van en `sets` con sus puntos o, si no se saben, con `score: null`, y `timeline` empieza en ese set.
+
 Un cambio del contrato solo añade campos opcionales.
 
 ### D6. Límites
