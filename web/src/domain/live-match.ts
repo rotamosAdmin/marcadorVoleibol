@@ -219,6 +219,17 @@ export function scorePoint(match: LiveMatch, team: TeamId, now = new Date()): Li
   return addEvent(match, { type: 'point', team, videoTimeMs: null, payload: {} }, now);
 }
 
+/**
+ * Fallo de saque de `team`: un punto para el rival, con la marca, en un solo paso (D1). Solo en juego
+ * y si saca ese equipo.
+ */
+export function serviceFault(match: LiveMatch, team: TeamId, now = new Date()): LiveMatch {
+  const { phase, state } = viewLiveMatch(match);
+  if (phase !== 'playing' || state.set?.serving !== team) return match;
+  const rival = team === 'A' ? 'B' : 'A';
+  return addEvent(match, { type: 'point', team: rival, videoTimeMs: null, payload: { serviceError: true } }, now);
+}
+
 /** Corrige quién saca; los puntos siguientes parten de ahí. */
 export function correctServe(match: LiveMatch, team: TeamId, now = new Date()): LiveMatch {
   const { phase, state } = viewLiveMatch(match);

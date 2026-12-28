@@ -4,6 +4,7 @@ import { element } from '../util/element';
 import {
   backIcon,
   clockIcon,
+  faultIcon,
   expandIcon,
   gearIcon,
   redoIcon,
@@ -30,6 +31,7 @@ import {
   redoLast,
   renameTeam,
   scorePoint,
+  serviceFault,
   servingTeam,
   setBreakCountdown,
   startNextSet,
@@ -52,6 +54,7 @@ import { LiveMatchKeeper } from '../services/live-match-keeper';
 import { LiveSync } from '../services/live-sync';
 import { preloadShareAssets } from '../services/share-files';
 import { deviceId } from '../storage/device-id';
+import type { LiveOptionsStorage } from '../storage/live-options';
 import type { LiveThemeStorage } from '../storage/live-theme';
 import type { LiveMatchRepository } from '../storage/repositories';
 import { createShareDialog, syncLabel } from './live-share';
@@ -70,6 +73,7 @@ const TEAMS = ['A', 'B'] as const;
 export function createLiveView(
   live: LiveMatchRepository,
   theme: LiveThemeStorage,
+  options: LiveOptionsStorage,
   matchId: string,
   editKey: string | null,
   signal: AbortSignal,
@@ -87,7 +91,7 @@ export function createLiveView(
     const keeper = new LiveMatchKeeper(live, match);
     // Del «Histórico»: la nube ya no lo tiene, no hay nada que enviar.
     const sync = isGone(match) ? null : new LiveSync(keeper, cloud, device);
-    root.replaceChildren(...mount(keeper, sync, themeToggle, signal, notice));
+    root.replaceChildren(...mount(keeper, sync, options, themeToggle, signal, notice));
     sync?.start(signal);
   };
 
@@ -133,12 +137,15 @@ function mount(
   keeper: LiveMatchKeeper,
   /** `null` en un partido del «Histórico»: no se envía nada. */
   sync: LiveSync | null,
+  optionsStorage: LiveOptionsStorage,
   themeToggle: HTMLButtonElement,
   signal: AbortSignal,
   handOver: string,
 ): HTMLElement[] {
   /** Nombres y colores pueden cambiar mientras se anota. */
   const teams = () => keeper.match.teams;
+  /** Lo elegido en el dispositivo; se guarda al cambiarlo en los ajustes. */
+  let options = optionsStorage.load();
   /** Del «Histórico»: se ve, pero no se anota ni se comparte su enlace. */
   const gone = sync === null;
   /** Desde aquí no se anota: lo anota otro dispositivo o es del «Histórico». */
@@ -179,8 +186,11 @@ function mount(
     gearIcon(),
   );
   settings.addEventListener('click', async () => {
-    const saved = await settingsDialog(keeper.match, signal);
-    if (saved) change((match) => applySettings(match, saved.settings, saved.overshoot));
+    const saved = await settingsDialog(keeper.match, options, signal);
+    if (!saved) return;
+    options = saved.options;
+    optionsStorage.save(options);
+    change((match) => applySettings(match, saved.settings, saved.overshoot));
   });
   themeToggle.classList.add('live-top-button');
   // Pantalla completa, solo en la franja del móvil en horizontal (CSS) y donde el navegador la permite:
@@ -221,7 +231,7 @@ function mount(
   const messages = element('div', { className: 'live-messages' }, status, warning, notice);
 
   // Cada zona (D6): cabecera con el nombre y el indicador de saque, el área de punto y, debajo, el
-  // tiempo muerto. Nada va dentro del área de punto, para que tocarlo no sume un punto.
+  // tiempo muerto y el fallo de saque. Nada va dentro del área de punto, para que tocarlo no sume un punto.
   const zone = (team: TeamId) => {
     const name = element('button', { type: 'button', className: 'live-name' });
     name.addEventListener('click', async () => {
@@ -244,21 +254,29 @@ function mount(
       element('div', { className: 'live-team-head' }, name, serve),
       score,
     );
-    // En marcha: «Tiempo muerto · <nombre> · 00:25»; si no cabe, se acorta el nombre.
-    const timeoutName = element('span', { className: 'live-timeout-name' });
+    // En marcha solo se ve el tiempo, para que quepa junto a «Fallo de saque» (D5).
+    const timeoutLabel = element('span', {}, 'Tiempo muerto');
     const timeoutTime = element('span', {});
     const timeout = element(
       'button',
       { type: 'button', className: 'button button--tinted live-timeout numeric' },
       clockIcon(),
-      element('span', {}, 'Tiempo muerto'),
-      timeoutName,
+      timeoutLabel,
       timeoutTime,
     );
     timeout.addEventListener('click', () => void requestTimeout(team));
 
-    const section = element('section', { className: 'live-team' }, card, timeout);
-    return { section, card, name, score, points, marks, serve, timeout, timeoutName, timeoutTime };
+    const fault = element(
+      'button',
+      { type: 'button', className: 'button button--tinted live-fault' },
+      faultIcon(),
+      element('span', {}, 'Fallo de saque'),
+    );
+    fault.addEventListener('click', () => change((match) => serviceFault(match, team)));
+
+    const extras = element('div', { className: 'live-team-actions' }, timeout, fault);
+    const section = element('section', { className: 'live-team' }, card, extras);
+    return { section, card, name, score, points, marks, serve, timeout, timeoutLabel, timeoutTime, fault };
   };
   const zones: PerTeam<ReturnType<typeof zone>> = { A: zone('A'), B: zone('B') };
 
@@ -497,13 +515,17 @@ function mount(
     const lost = frozen();
     const playing = !lost && viewLiveMatch(keeper.match).phase === 'playing';
     const timeout = timeoutCountdown(keeper.match);
+    const serving = servingTeam(keeper.match);
     for (const team of TEAMS) {
-      const { timeout: button, timeoutName, timeoutTime } = zones[team];
+      const { timeout: button, timeoutLabel, timeoutTime, fault } = zones[team];
+      fault.hidden = !options.serviceError;
+      // Con la cuenta atrás en marcha se puede pulsar: el juego puede reanudarse con un fallo.
+      fault.disabled = !playing || serving !== team;
       const left = timeout?.team === team ? Math.min(timeout.endsAt - now, timeout.durationMs) : 0;
       const running = playing && left > 0;
-      const name = running ? ` · ${teams()[team].name}` : '';
-      const time = running ? ` · ${formatCountdown(left)}` : '';
-      if (timeoutName.textContent !== name) timeoutName.textContent = name;
+      const time = running ? formatCountdown(left) : '';
+      // Oculto a la vista, pero los lectores de pantalla siguen diciendo de qué es el tiempo.
+      timeoutLabel.classList.toggle('visually-hidden', running);
       if (timeoutTime.textContent !== time) timeoutTime.textContent = time;
       button.classList.toggle('running', running);
       button.disabled = !playing || running;

@@ -59,13 +59,13 @@ function createOtherView(
   signal: AbortSignal,
   context: AppContext,
 ): HTMLElement {
-  const { live, liveTheme } = context;
+  const { live, liveTheme, liveOptions } = context;
   switch (route.kind) {
     case 'live-new':
       if (live) return createLiveStartView(live, signal);
       break;
     case 'live':
-      if (live) return createLiveView(live, liveTheme, route.matchId, route.editKey, signal);
+      if (live) return createLiveView(live, liveTheme, liveOptions, route.matchId, route.editKey, signal);
       break;
     case 'follow':
       if (live) return createFollowView(liveTheme, route.code, signal);

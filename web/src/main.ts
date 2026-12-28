@@ -34,6 +34,7 @@ import { DesktopSettings } from './storage/desktop-settings';
 import { IndexedDbLiveMatchRepository } from './storage/live-match-repository';
 import { IndexedDbProjectRepository } from './storage/project-repository';
 import { IndexedDbSponsorRepository } from './storage/sponsor-repository';
+import { browserLiveOptions } from './storage/live-options';
 import { browserLiveTheme } from './storage/live-theme';
 import { browserShortcuts, desktopShortcuts } from './storage/shortcut-storage';
 import { VideoSettings } from './storage/video-settings';
@@ -78,7 +79,7 @@ async function start(): Promise<void> {
   const liveTheme = browserLiveTheme;
   // El evento llega al cargar, antes de que la portada exista: se escucha desde el principio. El ejecutable no instala nada.
   const install = desktop ? null : createInstallPrompt(browserInstallHost());
-  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, sponsors, live, liveTheme, install });
+  if (root) startApp(root, store, { desktop, shortcuts, videos, player, queue, sponsors, live, liveTheme, liveOptions: browserLiveOptions, install });
 
   const supported = 'serviceWorker' in navigator;
   if (shouldRegisterServiceWorker({ desktop: desktop !== null, production: import.meta.env.PROD, supported })) {

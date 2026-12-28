@@ -14,11 +14,11 @@ Cada grupo es una incidencia y un PR. Los grupos 2, 4 y 5 dependen del 1; el 3, 
 
 ## 2. Anotar: fallo de saque
 
-- [ ] 2.1 Función de dominio que suma el punto al rival con la marca, solo en juego; pruebas con deshacer, rehacer y punto de set
-- [ ] 2.2 Botón «Fallo de saque» junto a «Tiempo muerto», habilitado solo para quien saca, y la cuenta atrás sin el nombre (D5); pruebas de la pantalla
-- [ ] 2.3 «Fallo de saque» en los ajustes, recordado en el dispositivo; prueba
+- [x] 2.1 Función de dominio que suma el punto al rival con la marca, solo en juego; pruebas con deshacer, rehacer y punto de set
+- [x] 2.2 Botón «Fallo de saque» junto a «Tiempo muerto», habilitado solo para quien saca, y la cuenta atrás sin el nombre (D5); pruebas de la pantalla
+- [x] 2.3 «Fallo de saque» en los ajustes, recordado en el dispositivo; prueba
 - [ ] 2.4 Comprobar 390 × 844 y 360 × 640 en vertical y horizontal, claro y oscuro, equipo de color claro y teclado
-- [ ] 2.5 `documento-funcional.md`, `guia-de-uso.md` y capturas afectadas
+- [x] 2.5 `documento-funcional.md`, `guia-de-uso.md` y capturas afectadas
 
 ## 3. Anotar: rotación
 

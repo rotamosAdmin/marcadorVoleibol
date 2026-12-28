@@ -17,6 +17,7 @@ import {
 import { withPlayAllSets } from '../domain/create-project';
 import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/project';
 import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../domain/volleyball-rules';
+import type { LiveOptions } from '../storage/live-options';
 import { choiceDialog } from './choice-dialog';
 import { colorButton } from './color-picker';
 import { element } from '../util/element';
@@ -87,10 +88,16 @@ export interface SettingsResult {
   readonly settings: LiveSettings;
   /** Solo importa si las reglas nuevas ya están superadas en el set en curso. */
   readonly overshoot: OvershootChoice;
+  /** Lo que es del dispositivo y no del partido. */
+  readonly options: LiveOptions;
 }
 
-/** Ajustes del partido: equipos, formato y reglas de cada set. `null` si se cancela. */
-export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<SettingsResult | null> {
+/** Ajustes del partido: equipos, formato, reglas de cada set y lo que se muestra. `null` si se cancela. */
+export function settingsDialog(
+  match: LiveMatch,
+  options: LiveOptions,
+  signal: AbortSignal,
+): Promise<SettingsResult | null> {
   const teamFields = (team: TeamId) => {
     const side = SIDES[team];
     const name = element('input', {
@@ -252,6 +259,8 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
     setBreakMs: wholeNumber(setBreakInput) * 60_000,
   });
 
+  const serviceError = element('input', { type: 'checkbox', checked: options.serviceError });
+
   const problem = element('p', { className: 'error', role: 'alert' });
 
   const save = async (): Promise<SettingsResult | null> => {
@@ -287,7 +296,11 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
       if (answer === 'cancel') return null;
       overshoot = answer;
     }
-    return { settings: { teams: { A: teams.A.read(), B: teams.B.read() }, rules, pauses: pausesValue }, overshoot };
+    return {
+      settings: { teams: { A: teams.A.read(), B: teams.B.read() }, rules, pauses: pausesValue },
+      overshoot,
+      options: { serviceError: serviceError.checked },
+    };
   };
 
   return sheet(
@@ -303,7 +316,13 @@ export function settingsDialog(match: LiveMatch, signal: AbortSignal): Promise<S
         { className: 'ios-group' },
         element('legend', { className: 'ios-group__title' }, 'Partido'),
         bestOf.node,
-        element('div', { className: 'ios-list live-settings__all' }, allSetsRow, allSetsError),
+        element(
+          'div',
+          { className: 'ios-list live-settings__all' },
+          allSetsRow,
+          allSetsError,
+          choice(serviceError, 'Fallo de saque'),
+        ),
       ),
       setsFold,
       pauses,

@@ -72,6 +72,9 @@ export const volleyballIcon = (): SVGSVGElement =>
 
 export const clockIcon = (): SVGSVGElement => icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 
+/** Un aspa en un círculo: el fallo de saque. */
+export const faultIcon = (): SVGSVGElement => icon('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>');
+
 /** Cronómetro: la duración de un partido o de un set. */
 export const stopwatchIcon = (): SVGSVGElement =>
   icon('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9.5 2h5M12 2v3"/>');
