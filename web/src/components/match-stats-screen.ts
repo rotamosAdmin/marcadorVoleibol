@@ -1,6 +1,6 @@
 import type { LiveTeam } from '../domain/live-match';
 import type { MatchShare } from '../domain/match-share';
-import { formatDuration, matchTotals, type RotationRow, type SetStats, type StatsColumn } from '../domain/match-stats';
+import { formatDuration, matchTotals, startNote, type RotationRow, type SetStats, type StatsColumn } from '../domain/match-stats';
 import type { PerTeam, Score, TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
 import { element } from '../util/element';
@@ -110,6 +110,7 @@ function setBlock(set: SetStats, share: MatchShare, withErrors: boolean, open: b
     { className: 'stats-set-title' },
     `Set ${set.number}`,
     ...(set.durationMs !== null ? [iconText(stopwatchIcon(), formatDuration(set.durationMs), 'Duración')] : []),
+    ...(set.startScore ? [element('span', { className: 'stats-start' }, startNote(set.startScore))] : []),
   );
   // Los tanteos finales, uno encima de otro, quedan fuera de la franja que se desliza.
   const final = element(
@@ -229,13 +230,14 @@ function timeline(set: SetStats, teams: PerTeam<LiveTeam>): HTMLTableElement {
       'tr',
       {},
       element('th', { scope: 'row', className: 'visually-hidden' }, teams[team].name),
-      ...set.columns.map((column) => cell(column, team, teams)),
+      ...set.columns.map((column, index) => cell(column, team, teams, index === 0 && set.startScore !== undefined)),
     ),
   );
   return element('table', { className: 'stats-table' }, element('tbody', {}, ...rows));
 }
 
-function cell(column: StatsColumn, team: TeamId, teams: PerTeam<LiveTeam>): HTMLTableCellElement {
+/** `start`: es el tanteo de partida, no una corrección hecha al anotar. */
+function cell(column: StatsColumn, team: TeamId, teams: PerTeam<LiveTeam>, start: boolean): HTMLTableCellElement {
   const td = element('td', {});
   switch (column.kind) {
     case 'point':
@@ -260,7 +262,10 @@ function cell(column: StatsColumn, team: TeamId, teams: PerTeam<LiveTeam>): HTML
       td.append(
         element(
           'span',
-          { className: 'stats-correction numeric', ariaLabel: `Marcador corregido a ${column.score[team]}` },
+          {
+            className: 'stats-correction numeric',
+            ariaLabel: `${start ? 'Tanteo de partida:' : 'Marcador corregido a'} ${column.score[team]}`,
+          },
           String(column.score[team]),
         ),
       );

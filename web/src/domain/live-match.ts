@@ -143,6 +143,11 @@ export interface LiveView {
   readonly state: MatchState;
   /** Sets terminados, en orden, incluido el actual si está cerrado. */
   readonly results: readonly SetResult[];
+  /**
+   * Número del primer set de `results` (o del primero que entre, si aún no hay ninguno): mayor que 1
+   * si el partido empezó ya comenzado y de los anteriores solo se sabe quién los ganó (D4).
+   */
+  readonly firstSet: number;
   /** Número del siguiente set, si se puede empezar. */
   readonly nextSet: number | null;
   /** Se puede cerrar el set en juego: ganado o, en un amistoso, con algún punto (D2). */
@@ -314,10 +319,12 @@ export function viewLiveMatch(match: ScoredMatch): LiveView {
         : 'between_sets';
   const current = closed && setResult ? [setResult] : [];
   const open = phase === 'playing' || phase === 'set_won';
+  const results = [...state.resultsBefore, ...current];
   return {
     phase,
     state,
-    results: [...state.resultsBefore, ...current],
+    results,
+    firstSet: state.setsPlayedBefore + (closed ? 1 : 0) - results.length + 1,
     nextSet: phase === 'between_sets' ? state.nextSet : null,
     canCloseSet: open && set !== null && canCloseScore(set.score, set.rules, bestOf),
     canEndMatch: phase === 'between_sets' && isFriendly(bestOf),

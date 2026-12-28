@@ -1,10 +1,10 @@
 // Estadísticas de un proyecto del estudio (`estadisticas-en-el-estudio`): de un set o del partido
 // entero, combinadas con los proyectos de los sets anteriores. Funciones puras: no tocan los proyectos.
-import { collectSets, recordedClock, videoClock, type Clock, type CollectedSets, type MatchStats, type SetStats } from './match-stats';
+import { collectSets, missingSet, recordedClock, videoClock, type Clock, type CollectedSets, type MatchStats, type SetStats } from './match-stats';
 import type { MatchShare } from './match-share';
 import { currentState, replay } from './match-state';
 import type { Project, Score } from './project';
-import { addSetResult, closedSetWinner, setRules } from './volleyball-rules';
+import { addSetResult } from './volleyball-rules';
 
 /** Lo que se ve en la pantalla de estadísticas. */
 export interface StudioStats {
@@ -62,7 +62,7 @@ export function combineStats(main: Project, picks: readonly (Project | null)[]):
   const { setNumber, previousSets } = main.initialState;
   const previous = Array.from(
     { length: setNumber - 1 },
-    (_, index) => pickedSet(picks[index] ?? null, index + 1) ?? missingSet(main, index + 1),
+    (_, index) => pickedSet(picks[index] ?? null, index + 1) ?? missingSet(main.rules, main.initialState.previousSets, index + 1),
   );
   const sets = [...previous, ...own.sets];
   const result =
@@ -118,19 +118,6 @@ function pickedSet(project: Project | null, number: number): SetStats | null {
   if (!project) return null;
   const { sets, ended } = projectSetStats(project);
   return sets.find((set, index) => set.number === number && ended[index]) ?? null;
-}
-
-function missingSet(main: Project, number: number): SetStats {
-  const score = expectedScore(main, number);
-  const rules = setRules(main.rules, number);
-  return {
-    number,
-    score,
-    winner: score && rules ? closedSetWinner(score, rules, main.rules.bestOf) : null,
-    durationMs: null,
-    columns: [],
-    missing: true,
-  };
 }
 
 function expectedScore({ initialState: { previousSets } }: Project, number: number): Score | null {

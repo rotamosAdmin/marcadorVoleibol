@@ -4,7 +4,7 @@
 // como en «Estadísticas» pero sin desplazamiento; al pie, el logotipo y «Marcador · Rotamos».
 // Se dibuja en `<canvas>` en el dispositivo: no hace falta conexión si el logotipo ya se cargó.
 import { SHARE_BRAND, type MatchShare } from '../domain/match-share';
-import { formatDuration, type SetStats, type StatsColumn } from '../domain/match-stats';
+import { formatDuration, startNote, type SetStats, type StatsColumn } from '../domain/match-stats';
 import type { TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
 
@@ -183,6 +183,12 @@ function setBlock(
     context.font = `400 28px ${FONT}`;
     context.fillStyle = palette.secondary;
     context.fillText(formatDuration(set.durationMs), x + 40, top + 24);
+  }
+  if (set.startScore) {
+    const x = left + context.measureText(title).width + 24;
+    context.font = `400 28px ${FONT}`;
+    context.fillStyle = palette.secondary;
+    context.fillText(startNote(set.startScore), x, top + 24);
   }
 
   const rowsTop = top + SET_TITLE;

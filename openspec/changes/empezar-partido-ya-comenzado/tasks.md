@@ -28,8 +28,8 @@ Requisito: publicado un programa de Windows con el grupo 1, y el grupo 3 fusiona
 
 ## 3. Seguir, resultado y estadísticas
 
-- [ ] 3.1 `firstSet` en el resumen y números de los sets al seguir (D4); prueba con un resumen anterior
-- [ ] 3.2 Ventana de fin de partido y lista de partidos con sets sin puntos
-- [ ] 3.3 `matchStats` con sets sin datos, tanteo de partida y duraciones omitidas (D5), compartiendo código con `project-stats.ts`
-- [ ] 3.4 Pantalla de estadísticas, imagen y PDF; pruebas con y sin resultados anteriores
-- [ ] 3.5 `documento-funcional.md`
+- [x] 3.1 `firstSet` en el resumen y números de los sets al seguir (D4); prueba con un resumen anterior
+- [x] 3.2 Ventana de fin de partido y lista de partidos con sets sin puntos
+- [x] 3.3 `matchStats` con sets sin datos, tanteo de partida y duraciones omitidas (D5), compartiendo código con `project-stats.ts`
+- [x] 3.4 Pantalla de estadísticas, imagen y PDF; pruebas con y sin resultados anteriores
+- [x] 3.5 `documento-funcional.md`

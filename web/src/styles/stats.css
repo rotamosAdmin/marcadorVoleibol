@@ -166,6 +166,12 @@
   font-weight: 500;
 }
 
+.stats-start {
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 500;
+}
+
 .stats-set-body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

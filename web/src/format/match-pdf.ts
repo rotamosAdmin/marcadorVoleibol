@@ -1,7 +1,7 @@
 // PDF del partido (`resumen-y-estadisticas`, D5): A4 vertical en blanco, con el título, la fecha,
 // el resultado y, por set, su duración y su cronología en tablas de dos filas que no se parten.
 import { matchTitle, SHARE_BRAND, SHARE_SITE, type MatchShare } from '../domain/match-share';
-import { formatDuration, type StatsColumn } from '../domain/match-stats';
+import { formatDuration, startNote, type StatsColumn } from '../domain/match-stats';
 import type { TeamId } from '../domain/project';
 import { readableTextColor } from '../domain/readable-color';
 import { A4, fitText, PdfDocument, type PdfPage } from './pdf-writer';
@@ -75,7 +75,8 @@ export function matchPdf(share: MatchShare, logo: PdfLogo | null): Uint8Array<Ar
     // El título va con su primera tabla: no se queda solo al pie de una página.
     room(SET_TITLE_HEIGHT + BLOCK_HEIGHT);
     const duration = set.durationMs !== null ? ` · ${formatDuration(set.durationMs)}` : '';
-    page.text(`Set ${set.number}${duration}`, MARGIN, y + 13, { font: 'bold', size: 13 });
+    const start = set.startScore ? ` · ${startNote(set.startScore)}` : '';
+    page.text(`Set ${set.number}${duration}${start}`, MARGIN, y + 13, { font: 'bold', size: 13 });
     y += SET_TITLE_HEIGHT;
     blocks.forEach((columns, index) => {
       if (index > 0) room(BLOCK_HEIGHT);

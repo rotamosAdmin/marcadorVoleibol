@@ -107,3 +107,20 @@ it('eliminar uno del histórico lo borra solo del dispositivo, sin conexión', a
 it('escribe la fecha corta', () => {
   expect(shortDate('2026-12-12T10:00:00.000Z')).toBe('12 dic 2026');
 });
+
+it('un partido ya comenzado cuenta en la lista los sets anteriores, aunque no se sepan sus puntos', async () => {
+  const started = createLiveMatch({
+    teams: { A: { name: 'Orduña', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } },
+    bestOf: 5,
+    firstServe: 'A',
+    initialState: {
+      setNumber: 3,
+      previousSets: { kind: 'won', won: { A: 2, B: 0 } },
+      score: { A: 0, B: 0 },
+      serving: 'A',
+      timeouts: { A: 0, B: 0 },
+    },
+  });
+  const { list } = await open([started]);
+  expect(list.querySelector('.project-item .muted')?.textContent).toContain('Sets 2–0 · set 3');
+});
