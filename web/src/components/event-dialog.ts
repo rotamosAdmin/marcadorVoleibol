@@ -3,9 +3,11 @@ import { EVENT_LABELS } from '../domain/event-labels';
 import type { NewEvent } from '../domain/event-list';
 import type { PerTeam, Score, Team, TeamId } from '../domain/project';
 import { formatTime, parseTime } from '../domain/video-time';
+import { isShirtNumber } from '../domain/court-rotation';
+import { MAX_PLAYER_NUMBER } from '../domain/presentation';
 import { isValidScore, MAX_TIMEOUTS, validateSetStart } from '../domain/volleyball-rules';
 import { element } from '../util/element';
-import { field, group, numberInput, readNumber, segmented } from './field';
+import { choice, field, group, numberInput, readNumber, segmented } from './field';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 
@@ -44,10 +46,21 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
     fields.replaceChildren();
 
     switch (draft.type) {
-      case 'point':
+      case 'point': {
+        const team = teamChoice('Anota', draft.team);
+        const serviceError = element('input', { type: 'checkbox', checked: draft.payload.serviceError === true });
+        fields.append(team.node, choice(serviceError, 'Fallo de saque'));
+        read = (videoTimeMs) => ({
+          ...draft,
+          videoTimeMs,
+          team: team.read(),
+          payload: serviceError.checked ? { serviceError: true } : {},
+        });
+        break;
+      }
       case 'timeout':
       case 'serve_change': {
-        const labels = { point: 'Anota', timeout: 'Lo pide', serve_change: 'Pasa a sacar' };
+        const labels = { timeout: 'Lo pide', serve_change: 'Pasa a sacar' };
         const team = teamChoice(labels[draft.type], draft.team);
         fields.append(team.node);
         read = (videoTimeMs) => ({ ...draft, videoTimeMs, team: team.read() });
@@ -102,8 +115,21 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
         };
         break;
       }
+      case 'substitution': {
+        const out = numberInput(draft.payload.out, 0, MAX_PLAYER_NUMBER);
+        const entering = numberInput(draft.payload.in, 0, MAX_PLAYER_NUMBER);
+        fields.append(group(`Cambio de ${teams[draft.team].name}`, field('Sale', out), field('Entra', entering)));
+        read = (videoTimeMs) => {
+          const payload = { out: readNumber(out), in: readNumber(entering) };
+          if (![payload.out, payload.in].every(isShirtNumber)) {
+            return `Los dorsales deben ser números enteros entre 0 y ${MAX_PLAYER_NUMBER}.`;
+          }
+          if (payload.out === payload.in) return 'Quien sale y quien entra deben tener dorsales distintos.';
+          return { ...draft, videoTimeMs, payload };
+        };
+        break;
+      }
       case 'lineup':
-      case 'substitution':
       case 'set_end':
       case 'match_end':
         read = (videoTimeMs) => ({ ...draft, videoTimeMs });

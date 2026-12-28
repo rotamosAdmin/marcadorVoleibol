@@ -28,9 +28,9 @@ import {
   shiftTargetIds,
   type ShiftScope,
 } from '../domain/event-list';
-import { searchEvents } from '../domain/event-search';
+import { searchEvents, type EventKind } from '../domain/event-search';
 import { draftsAt } from '../domain/event-drafts';
-import type { MatchEvent, MatchEventType, Project, TeamId } from '../domain/project';
+import type { MatchEvent, Project, TeamId } from '../domain/project';
 import { hasTimeProblem } from '../domain/timeline';
 import { formatTime, parseOffset } from '../domain/video-time';
 import type { ProjectStore } from '../services/project-store';
@@ -116,7 +116,12 @@ export function createTimelineView(
 
   // --- Búsqueda ---
 
-  const typeFilter = select('Todos', Object.entries(EVENT_LABELS));
+  const typeFilter = select(
+    'Todos',
+    Object.entries(EVENT_LABELS).flatMap((option) =>
+      option[0] === 'point' ? [option, ['service_error', 'Fallo de saque'] as const] : [option],
+    ),
+  );
   const teamFilter = segmented(
     'Equipo',
     'timeline-team',
@@ -252,7 +257,7 @@ export function createTimelineView(
 
   const showRows = () => {
     const search = searchEvents({
-      type: (typeFilter.value || null) as MatchEventType | null,
+      type: (typeFilter.value || null) as EventKind | null,
       team: (teamFilter.value || null) as TeamId | null,
       setNumber: setFilter.value ? Number(setFilter.value) : null,
       text: textFilter.value,
@@ -312,6 +317,10 @@ export function createTimelineView(
     const remove = action('remove', '✕', 'Eliminar', () => removeEventsOf([event.id]));
     remove.className = 'button button--destructive';
 
+    const notes = issues.map((issue) => issue.message);
+    // No es una incidencia de las reglas: el punto vale, y con ella el vídeo cambiaría.
+    if (notes.length === 0 && isIgnoredServiceError(event, steps[index - 1])) notes.push(IGNORED_SERVICE_ERROR);
+
     const team = 'team' in event ? ` · ${teams[event.team].name}` : '';
     const detail =
       event.type === 'match_end'
@@ -345,12 +354,12 @@ export function createTimelineView(
         down,
         remove,
       ),
-      ...(issues.length > 0
+      ...(notes.length > 0
         ? [
             element(
               'div',
               { className: 'timeline__issues' },
-              ...issues.map((issue) => element('span', { className: 'pill pill--warning' }, `⚠ ${issue.message}`)),
+              ...notes.map((note) => element('span', { className: 'pill pill--warning' }, `⚠ ${note}`)),
             ),
           ]
         : []),
@@ -381,7 +390,9 @@ export function createTimelineView(
     sortWarning.hidden = disordered === 0;
     outOfOrder.textContent = `⚠ Eventos con un tiempo anterior al que les precede: ${disordered}.`;
 
-    const flagged = steps.filter((step) => step.issues.length > 0).length;
+    const flagged = steps.filter(
+      (step, index) => step.issues.length > 0 || isIgnoredServiceError(step.event, steps[index - 1]),
+    ).length;
     summary.textContent = `Eventos: ${steps.length}. Con avisos: ${flagged}.`;
     undoButton.disabled = !store.canUndo;
     redoButton.disabled = !store.canRedo;
@@ -424,6 +435,8 @@ function describeMatchEnd({ state }: CheckedStep, teams: Project['teams']): stri
 function describeType(event: MatchEvent): string {
   const label = EVENT_LABELS[event.type];
   switch (event.type) {
+    case 'point':
+      return event.payload.serviceError ? `${label} por fallo de saque` : label;
     case 'score_correction':
       return `${label} a ${event.payload.score.A}-${event.payload.score.B}`;
     case 'lineup':
@@ -433,6 +446,13 @@ function describeType(event: MatchEvent): string {
     default:
       return label;
   }
+}
+
+const IGNORED_SERVICE_ERROR = 'Quien anota ya sacaba: el fallo de saque no cuenta.';
+
+/** Un fallo marcado en un punto de quien sacaba antes de él (D1). */
+function isIgnoredServiceError(event: MatchEvent, previous: CheckedStep | undefined): boolean {
+  return event.type === 'point' && event.payload.serviceError === true && previous?.state.set?.serving === event.team;
 }
 
 /** Desplegable de filtro: la primera opción no filtra. */

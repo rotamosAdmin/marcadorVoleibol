@@ -189,6 +189,12 @@ Si anotaste sin tiempos, no hace falta repetir nada. Con el vídeo abierto, bajo
 
 Aquí están todos los eventos, tiempos muertos incluidos, con el mismo vídeo que en **Marcador**. El botón **▶** de un evento lleva el vídeo a 5 segundos antes, para ver la jugada. Puedes buscarlos, editarlos, insertar los que falten, borrarlos y cambiar su orden. Si un equipo tiene más tiempos muertos que el máximo del set, el que sobra se señala con ⚠ y no cuenta.
 
+Si el partido se anotó con rotación, también están los **Dorsales**, los **Cambios** y los **Puntos por fallo de saque**:
+
+- Para corregir un cambio, pulsa **✎** y escribe quién **Sale** y quién **Entra**. Si queda un cambio de alguien que no está en el campo, se señala con ⚠ y no tiene efecto.
+- Para marcar o quitar un fallo de saque, pulsa **✎** en el punto y usa **Fallo de saque**. El marcador no cambia; las estadísticas, sí.
+- Al eliminar un punto, la rotación de los siguientes se recalcula sola.
+
 - Las etiquetas con ⚠ bajo un evento explican qué le pasa. No se puede generar el vídeo con eventos **sin tiempo**, con tiempo negativo o con uno anterior al del evento que les precede.
 - Si todo va adelantado o atrasado, usa **Desplazar (segundos)**: `1,5` retrasa segundo y medio, `-2` adelanta dos.
 

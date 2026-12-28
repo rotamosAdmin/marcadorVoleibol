@@ -1,11 +1,14 @@
 // Búsqueda en la cronología por tipo, equipo, set, tiempo o marcador.
 import type { MatchStep } from './match-state';
-import type { MatchEventType, TeamId } from './project';
+import type { MatchEvent, MatchEventType, TeamId } from './project';
 import { parseTime } from './video-time';
+
+/** Los tipos de evento y, además, los puntos anotados por fallo de saque. */
+export type EventKind = MatchEventType | 'service_error';
 
 /** `null` o vacío: no filtra por ese criterio. */
 export interface EventFilter {
-  readonly type: MatchEventType | null;
+  readonly type: EventKind | null;
   readonly team: TeamId | null;
   readonly setNumber: number | null;
   /** Un marcador (`18-20`) o un tiempo (`18:30`). */
@@ -25,11 +28,16 @@ const SCORE = /^(\d{1,3})\s*-\s*(\d{1,3})$/;
 export function searchEvents({ type, team, setNumber, text }: EventFilter): EventSearch {
   const byText = textMatcher(text.trim());
   const matches: StepMatcher = (step) =>
-    (type === null || step.event.type === type) &&
+    (type === null || isKind(step.event, type)) &&
     (team === null || ('team' in step.event && step.event.team === team)) &&
     (setNumber === null || step.state.set?.setNumber === setNumber) &&
     (typeof byText === 'string' || byText(step));
   return { matches, error: typeof byText === 'string' ? byText : '' };
+}
+
+function isKind(event: MatchEvent, kind: EventKind): boolean {
+  if (kind !== 'service_error') return event.type === kind;
+  return event.type === 'point' && event.payload.serviceError === true;
 }
 
 /** Devuelve el motivo si el texto no se entiende. */

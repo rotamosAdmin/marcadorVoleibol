@@ -42,7 +42,7 @@ Cada grupo es una incidencia y un PR. Los grupos 2, 4 y 5 dependen del 1; el 3, 
 
 ## 5. Cronología en Windows
 
-- [ ] 5.1 Mostrar, buscar, situar en el tiempo y eliminar los eventos nuevos, con sus incoherencias señaladas; pruebas
-- [ ] 5.2 Editar los dorsales de un cambio y marcar o quitar el fallo de saque de un punto; pruebas
-- [ ] 5.3 `documento-funcional.md`, `guia-de-uso.md` y capturas
+- [x] 5.1 Mostrar, buscar, situar en el tiempo y eliminar los eventos nuevos, con sus incoherencias señaladas; pruebas
+- [x] 5.2 Editar los dorsales de un cambio y marcar o quitar el fallo de saque de un punto; pruebas
+- [x] 5.3 `documento-funcional.md`, `guia-de-uso.md` y capturas
 - [ ] 5.4 A mano, en el `.exe`: importar un partido real con rotación, revisar cronología y estadísticas, y generar el vídeo

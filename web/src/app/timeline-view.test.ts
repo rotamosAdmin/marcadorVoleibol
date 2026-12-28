@@ -2,7 +2,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
 import { appendEvent, createEvent, type NewEvent } from '../domain/event-list';
-import { lineup, substitution } from '../domain/match-log.testing';
+import { currentState } from '../domain/match-state';
+import { projectSetStats } from '../domain/project-stats';
+import { lineup, serviceError, substitution } from '../domain/match-log.testing';
 import type { MatchEvent, Project } from '../domain/project';
 import { proposeSet } from '../domain/volleyball-rules';
 import { MemoryProjectRepository } from '../services/memory-repositories.testing';
@@ -366,5 +368,118 @@ describe('Cronología: búsqueda', () => {
     await mount({ ...project, events }, true);
     expect(rowCount()).toBe(1);
     expect(view.querySelector('.timeline__type')!.textContent).toBe('Punto · Peñón');
+  });
+});
+
+describe('Cronología: rotación, cambios y fallos de saque', () => {
+  /** El set 1 con los dorsales del local, que saca al empezar. */
+  function rotationProject(...extra: MatchEvent[]): Project {
+    const played = playedProject();
+    const [start, ...rest] = played.events;
+    return { ...played, events: [start!, lineup('A', {}, 1000), ...rest, ...extra] };
+  }
+  const issues = () => [...view.querySelectorAll('.timeline__issues')].map((node) => node.textContent);
+  /** Los puntos del set 1: inicio 0-0 con saque del local, y el visitante anota el segundo. */
+  const errors = () => projectSetStats(store.state.project!).sets[0]!.serviceErrors;
+
+  it('al editar un punto se marca y se quita «Fallo de saque», sin cambiar el marcador', async () => {
+    await mount();
+    const score = currentState(original).set!.score;
+    act('Editar el evento 3');
+    await dialogOpened();
+    setChecked(labelled(dialog(), 'Fallo de saque'), true);
+    submit(dialog().querySelector('form')!);
+    await dialogClosed();
+
+    expect((await saved())[2]).toEqual({ ...original.events[2], payload: { serviceError: true } });
+    expect(errors()).toEqual({ A: 1, B: 0 });
+    expect(currentState(store.state.project!).set!.score).toEqual(score);
+    expect(view.querySelectorAll('.timeline__type')[2]!.textContent).toBe('Punto por fallo de saque · Peñón');
+    expect(issues()).toEqual([]);
+
+    act('Editar el evento 3');
+    await dialogOpened();
+    expect(labelled(dialog(), 'Fallo de saque').checked).toBe(true);
+    setChecked(labelled(dialog(), 'Fallo de saque'), false);
+    submit(dialog().querySelector('form')!);
+    await dialogClosed();
+    expect((await saved())[2]).toEqual(original.events[2]);
+    expect(errors()).toBeUndefined();
+  });
+
+  it('señala un fallo en un punto de quien ya sacaba, que no cuenta', async () => {
+    await mount();
+    act('Editar el evento 2');
+    await dialogOpened();
+    setChecked(labelled(dialog(), 'Fallo de saque'), true);
+    submit(dialog().querySelector('form')!);
+    await dialogClosed();
+    expect(issues()).toEqual(['⚠ Quien anota ya sacaba: el fallo de saque no cuenta.']);
+    expect(view.textContent).toContain('Con avisos: 1.');
+    expect(errors()).toBeUndefined();
+  });
+
+  it('los fallos de saque se buscan por tipo y por equipo que anota', async () => {
+    const played = playedProject();
+    const events = [...played.events];
+    events[2] = { ...serviceError('B', 20_000), id: events[2]!.id };
+    await mount({ ...played, events });
+    type(labelled<HTMLSelectElement>(view, 'Tipo'), 'service_error');
+    expect(rowCount()).toBe(1);
+    type(labelled<HTMLSelectElement>(view, 'Tipo'), 'point');
+    expect(rowCount()).toBe(3);
+  });
+
+  it('edita los dorsales de un cambio', async () => {
+    await mount(rotationProject(substitution('A', 7, 5, 40_000)));
+    act('Editar el evento 6');
+    await dialogOpened();
+    const change = groupOf(dialog(), 'Cambio de Leonas');
+    expect([labelled(change, 'Sale').value, labelled(change, 'Entra').value]).toEqual(['7', '5']);
+    type(labelled(change, 'Sale'), '10');
+    type(labelled(change, 'Entra'), '8');
+    submit(dialog().querySelector('form')!);
+    await dialogClosed();
+    expect((await saved())[5]).toEqual({ ...original.events[5], payload: { out: 10, in: 8 } });
+    expect(issues()).toEqual([]);
+  });
+
+  it('no guarda un cambio con dorsales no válidos', async () => {
+    await mount(rotationProject(substitution('A', 7, 5, 40_000)));
+    act('Editar el evento 6');
+    await dialogOpened();
+    const error = () => dialog().querySelector('[role=alert]')!.textContent;
+    type(labelled(dialog(), 'Entra'), '100');
+    submit(dialog().querySelector('form')!);
+    expect(error()).toBe('Los dorsales deben ser números enteros entre 0 y 99.');
+    type(labelled(dialog(), 'Entra'), '7');
+    submit(dialog().querySelector('form')!);
+    expect(error()).toBe('Quien sale y quien entra deben tener dorsales distintos.');
+    expect(await saved()).toEqual(original.events);
+  });
+
+  it('señala un cambio de alguien que no está en el campo, que no tiene efecto', async () => {
+    await mount(rotationProject(substitution('A', 99, 5, 40_000)));
+    expect(issues()).toEqual(['⚠ El 99 no está en el campo. El cambio no tiene efecto.']);
+    expect(currentState(original).set!.lineups!.A!.positions).not.toContain(5);
+  });
+
+  it('eliminar un punto que hizo rotar recalcula la rotación siguiente', async () => {
+    await mount(rotationProject());
+    const positions = () => currentState(store.state.project!).set!.lineups!.A!.positions;
+    // El local recupera el saque en el 2-1 y rota una vez.
+    expect(positions()).toEqual([7, 12, 10, 9, 3, 14]);
+    act('Eliminar el evento 4');
+    expect(positions()).toEqual([14, 7, 12, 10, 9, 3]);
+  });
+
+  it('los dorsales y los cambios se sitúan, se buscan y se eliminan como los demás', async () => {
+    await mount(rotationProject(substitution('A', 7, 5, 40_000)));
+    type(labelled<HTMLSelectElement>(view, 'Tipo'), 'substitution');
+    expect(rowCount()).toBe(1);
+    act('Eliminar el evento 6');
+    type(labelled<HTMLSelectElement>(view, 'Tipo'), 'lineup');
+    act('Eliminar el evento 2');
+    expect((await saved()).map((event) => event.type)).toEqual(['set_start', 'point', 'point', 'point']);
   });
 });
