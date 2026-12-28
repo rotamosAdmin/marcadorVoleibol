@@ -11,6 +11,8 @@ export interface LineupDialogOptions {
   readonly teamName: string;
   /** Dorsales ya escritos al abrirla. */
   readonly initial: Lineup | null;
+  /** Qué posiciones se piden, si no son las del principio del set. */
+  readonly note?: string;
   readonly submitLabel: string;
   /** Ofrece «Sin rotación». */
   readonly canDecline: boolean;
@@ -39,7 +41,7 @@ export function shirtNumberInput(label: string, value: number | null = null): HT
 }
 
 export function lineupDialog(options: LineupDialogOptions): Promise<LineupAnswer> {
-  const { title, teamName, initial, submitLabel, canDecline, signal } = options;
+  const { title, teamName, initial, note, submitLabel, canDecline, signal } = options;
 
   const positions = COURT_ORDER.map((position) => {
     const input = shirtNumberInput(`Posición ${position}`, initial?.positions[position - 1] ?? null);
@@ -119,6 +121,7 @@ export function lineupDialog(options: LineupDialogOptions): Promise<LineupAnswer
       element('h2', { tabIndex: -1, autofocus: true }, title, element('span', { className: 'dialog-head__team' }, teamName)),
       close,
     ),
+    ...(note ? [element('p', { className: 'lineup-note' }, note)] : []),
     element(
       'div',
       { className: 'lineup-court' },

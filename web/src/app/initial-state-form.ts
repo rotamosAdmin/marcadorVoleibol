@@ -1,12 +1,8 @@
-import { element } from '../util/element';
-import { numberInput, readNumber, row, segmented, segmentedRow } from '../components/field';
-import type { InitialState, Score, TeamId } from '../domain/project';
-import { isFriendly, MAX_FRIENDLY_SETS } from '../domain/volleyball-rules';
+import { checkSets } from '../components/sets-check';
+import { createStartFields, markFields } from '../components/start-fields';
+import type { InitialState } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
-import { createPreviousSetsFields } from './previous-sets-fields';
-import { checkSets, SET_NUMBER_KEY, scoreKey } from './sets-check';
-
-const TEAMS: readonly TeamId[] = ['A', 'B'];
+import { element } from '../util/element';
 
 export interface InitialStateForm {
   readonly node: HTMLElement;
@@ -41,36 +37,13 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
     const { rules, initialState, teams } = store.state.project!;
     shownKey = keyOf(initialState);
     isValid = true;
-    const { previousSets } = initialState;
-    // Cada campo con su clave, para marcar los que fallan.
-    const fields = new Map<string, HTMLInputElement>();
-
-    /** Título de un bloque de filas. */
-    const heading = (title: string, split = false) =>
-      element('div', { className: split ? 'ios-list__heading initial-state__split' : 'ios-list__heading' }, title);
-
-    /** Bajo un título, una fila por equipo. */
-    const scoreInputs = (title: string, group: string, value: Score, split = false) => {
-      const inputs = { A: numberInput(value.A, 0), B: numberInput(value.B, 0) };
-      for (const team of TEAMS) fields.set(scoreKey(group, team), inputs[team]);
-      return {
-        nodes: [heading(title, split), ...TEAMS.map((team) => row(teams[team].name, inputs[team]))],
-        read: (): Score => ({
-          A: readNumber(inputs.A),
-          B: readNumber(inputs.B),
-        }),
-      };
-    };
-
-    // Un amistoso no tiene un último set: el número se escribe, de 1 a 99.
-    const setNumber = isFriendly(rules.bestOf) ? freeSetNumber() : officialSetNumber();
-    if (setNumber.input) fields.set(SET_NUMBER_KEY, setNumber.input);
-
-    const previous = createPreviousSetsFields(teams, previousSets, fields);
-    const previousHeading = heading('Sets anteriores');
-
-    const score = scoreInputs('Marcador inicial', 'score', initialState.score);
-    const timeouts = scoreInputs('Tiempos muertos ya pedidos', 'timeouts', initialState.timeouts, true);
+    const start = createStartFields({
+      teams,
+      rules,
+      initial: initialState,
+      labels: { setNumber: 'Empieza en el set', score: 'Marcador inicial', timeouts: 'Tiempos muertos ya pedidos' },
+      names: { setNumber: 'set-number', previous: 'previous' },
+    });
     // El aviso, al pie del recuadro.
     const errors = element('p', {
       id: 'initial-state-error',
@@ -78,23 +51,7 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
       role: 'alert',
     });
 
-    const showVisibleFields = () => {
-      const played = setNumber.played();
-      previousHeading.hidden = played === 0;
-      previous.show(played);
-    };
-
-    /** Lo que hay escrito. Un campo vacío es `NaN`. */
-    const read = (): InitialState => {
-      const number = setNumber.read();
-      return {
-        setNumber: number,
-        previousSets: previous.read(number, setNumber.played()),
-        score: score.read(),
-        timeouts: timeouts.read(),
-        serving: store.state.project!.initialState.serving,
-      };
-    };
+    const read = (): InitialState => ({ ...start.read(), serving: store.state.project!.initialState.serving });
 
     const showErrors = (messages: string[], failing: string[]) => {
       errors.replaceChildren(
@@ -105,23 +62,18 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
             ]
           : []),
       );
-      for (const [key, input] of fields) {
-        const fails = failing.includes(key);
-        input.ariaInvalid = fails ? 'true' : null;
-        if (fails) input.setAttribute('aria-describedby', errors.id);
-        else input.removeAttribute('aria-describedby');
-      }
+      markFields(start.fields, failing, errors.id);
     };
 
     node.oninput = () => {
-      showVisibleFields();
+      start.showVisible();
       const initial = read();
-      const { start } = checkSets({
+      const { start: problems } = checkSets({
         rules: store.state.project!.rules,
         initialState: initial,
       });
-      showErrors(start.messages, start.fields);
-      isValid = start.messages.length === 0;
+      showErrors(problems.messages, problems.fields);
+      isValid = problems.messages.length === 0;
       if (isValid) {
         shownKey = keyOf(initial);
         store.update((project) => ({ ...project, initialState: initial }));
@@ -129,50 +81,7 @@ export function createInitialStateForm(store: ProjectStore, onChange: () => void
       onChange();
     };
 
-    node.replaceChildren(
-      element(
-        'div',
-        { className: 'ios-list' },
-        setNumber.node,
-        ...score.nodes,
-        ...timeouts.nodes,
-        previousHeading,
-        ...previous.nodes,
-        errors,
-      ),
-    );
-    showVisibleFields();
-
-    /** «Empieza en el set» con un botón por set, en un partido al mejor de 3 o de 5. */
-    function officialSetNumber() {
-      const control = segmented(
-        'Empieza en el set',
-        'set-number',
-        rules.sets.map((_, index) => [String(index + 1), String(index + 1)] as const),
-        String(initialState.setNumber),
-      );
-      return {
-        node: segmentedRow('Empieza en el set', control),
-        input: undefined as HTMLInputElement | undefined,
-        read: () => Number(control.value),
-        played: () => Number(control.value) - 1,
-      };
-    }
-
-    /** «Empieza en el set» como número, en un amistoso. */
-    function freeSetNumber() {
-      const input = numberInput(initialState.setNumber, 1, MAX_FRIENDLY_SETS);
-      return {
-        node: row('Empieza en el set', input, 'short'),
-        input,
-        read: () => readNumber(input),
-        // Con el campo vacío o fuera de rango, no se muestra ninguna fila hasta corregirlo.
-        played: () => {
-          const number = readNumber(input);
-          return Number.isInteger(number) && number >= 1 ? Math.min(number, MAX_FRIENDLY_SETS) - 1 : 0;
-        },
-      };
-    }
+    node.replaceChildren(element('div', { className: 'ios-list' }, ...start.nodes, errors));
   };
 
   build();

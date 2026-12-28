@@ -9,8 +9,10 @@ import {
   createLiveMatch,
   fromCloudRecord,
   addTimeout,
+  applySettings,
   correctServe,
   initialStateProblem,
+  matchPauses,
   redoLast,
   rulesForBestOf,
   rulesStartProblem,
@@ -19,6 +21,7 @@ import {
   undoLast,
   viewLiveMatch,
   type LiveMatch,
+  type LiveSettings,
   type NewLiveMatch,
 } from './live-match';
 import { currentLineup, makeSubstitution, putLineup } from './live-rotation';
@@ -253,5 +256,32 @@ describe('rotación con el set empezado', () => {
     const match = putLineup(create(from({ score: s(13, 10), serving: 'B' })), 'A', LINEUP);
     expect(positions(play(match, 'B'))).toEqual(LINEUP.positions);
     expect(positions(play(match, 'BA'))).toEqual([7, 12, 10, 9, 3, 14]);
+  });
+});
+
+describe('ajustes: punto de partida y reglas a la vez', () => {
+  const settings = (match: LiveMatch, over: Partial<LiveSettings>): LiveSettings => ({
+    teams: match.teams,
+    rules: match.rules,
+    pauses: matchPauses(match),
+    ...over,
+  });
+  const allSets = { ...create(undefined, { bestOf: 3 }).rules, playAllSets: true };
+
+  it('con algo anotado, corrige los sets anteriores junto al formato que los admite', () => {
+    const second = from({ setNumber: 3, previousSets: won(1, 1) });
+    const match = play(create(second, { bestOf: 3 }), 'A');
+    const initialState = { ...second, previousSets: won(2, 0) };
+    expect(initialStateProblem(match, initialState)).toContain('ya estaría terminado');
+    const fixed = applySettings(match, settings(match, { initialState, rules: allSets }), 'correct', T1);
+    expect(fixed).toMatchObject({ initialState, rules: { playAllSets: true }, revision: match.revision + 1 });
+    expect(fixed.events).toEqual(match.events);
+    expect(state(fixed).setsWon).toEqual(s(2, 0));
+  });
+
+  it('no aplica ninguno de los dos si juntos no valen', () => {
+    const match = create();
+    const wrong = { initialState: from({ setNumber: 3, previousSets: won(2, 0) }), rules: { ...allSets, playAllSets: false } };
+    expect(applySettings(match, settings(match, wrong))).toBe(match);
   });
 });

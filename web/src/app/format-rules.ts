@@ -2,7 +2,7 @@ import { defaultSetRules, withPlayAllSets } from '../domain/create-project';
 import { currentState, playAllSetsProblem, type MatchLog } from '../domain/match-state';
 import type { BestOf, MatchRules, SetRules } from '../domain/project';
 import { isFriendly, MAX_TIMEOUTS, validateInitialState } from '../domain/volleyball-rules';
-import { EMPTY_FIELDS } from './sets-check';
+import { EMPTY_FIELDS } from '../components/sets-check';
 
 /** Lo que se escribe en el recuadro «Formato» al desmarcar «Según reglas oficiales». Vacío es `NaN`. */
 export interface FormatFields {

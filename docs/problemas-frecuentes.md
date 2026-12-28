@@ -175,6 +175,22 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 
 Los partidos con dorsales, cambios o fallos de saque necesitan el programa **1.6.0** o posterior. Uno anterior rechaza los que llevan dorsales, tanto por código como desde un ZIP, y puede perder los fallos de saque sin avisar. Descarga la última versión e importa el partido otra vez: lo anotado no se ha perdido.
 
+## El programa importa mal un partido que se empezó a anotar ya comenzado
+
+Si al importarlo por código faltan los sets anteriores o el resultado no cuadra, el programa es anterior al **1.7.0**. Descarga la última versión e impórtalo otra vez. Si no puedes actualizar, descarga el partido en el móvil donde se anotó (**Partidos anteriores**) e importa ese ZIP.
+
+## No me deja empezar un partido ya comenzado
+
+El aviso dice qué no cuadra y marca los campos.
+
+- **«… el set ya estaría terminado»**: si el set acabó, elige el siguiente, a 0-0, y pon su resultado en **Sets anteriores**.
+- **«… un partido al mejor de 3 ya estaría terminado»**: revisa quién ganó cada set. Si se juegan todos aunque haya ganador, enciende **Jugar todos los sets**.
+- **«Indica los puntos de los sets anteriores…»**: si no los sabes, elige **Solo cuántos ganó cada equipo**.
+
+## No puedo corregir los puntos con los que empecé a anotar
+
+Solo se cambian en **Punto de partida**, en los ajustes, mientras no haya nada anotado. Con **Deshacer** hasta el principio vuelve a dejarte. Después solo se corrigen los sets anteriores.
+
 ## La rotación no coincide con el campo
 
 Suele ser por un punto dado al equipo equivocado, un cambio sin registrar o unos dorsales puestos en otra posición.

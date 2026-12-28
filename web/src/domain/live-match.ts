@@ -215,7 +215,7 @@ export function liveLog(match: ScoredMatch): MatchLog {
 }
 
 /** El principio del partido: set 1 a 0-0. */
-function matchStart(serving: TeamId): InitialState {
+export function matchStart(serving: TeamId): InitialState {
   return {
     setNumber: 1,
     previousSets: { kind: 'results', results: [] },
@@ -264,6 +264,25 @@ export function initialStateProblem(match: LiveMatch, initialState: InitialState
 }
 
 /**
+ * Lo mismo si a la vez cambian las reglas. Con algo anotado, cada cambio tiene que valer tras el otro, en
+ * el orden que se pueda: unas reglas admiten los sets corregidos, o al revés.
+ */
+export function startAndRulesProblem(match: LiveMatch, initialState: InitialState, rules: MatchRules): string | null {
+  const [reason] = validateInitialState(rules, initialState);
+  if (reason) return reason;
+  if (!hasScoring(match)) return null;
+  if (sameRules(match.rules, rules)) return initialStateProblem(match, initialState);
+  if (validRules(match, rules)) {
+    return initialStateProblem({ ...match, rules, events: withCurrentSetRules(match, rules) }, initialState);
+  }
+  const problem = initialStateProblem(match, initialState);
+  if (problem) return problem;
+  return validRules(withInitialState(match, initialState), rules)
+    ? null
+    : 'Con esos sets anteriores no se puede cambiar así el formato del partido.';
+}
+
+/**
  * Cambia el punto de partida; sin efecto si no se puede (`initialStateProblem`). El primer `set_start`
  * conserva su `id` y su hora, y lo anotado y los dorsales no cambian. Vacía lo que quedaba por
  * rehacer, que partía del anterior.
@@ -271,12 +290,27 @@ export function initialStateProblem(match: LiveMatch, initialState: InitialState
 export function changeInitialState(match: LiveMatch, initialState: InitialState, now = new Date()): LiveMatch {
   if (sameInitialState(liveLog(match).initialState, initialState)) return match;
   if (initialStateProblem(match, initialState)) return match;
-  const [first, ...rest] = match.events;
-  if (first?.type !== 'set_start') return match;
-  const { fields, setStart } = startingPoint(match.rules, initialState);
+  const next = withInitialState(match, initialState);
+  return { ...changed(next, next.events, now), redo: [] };
+}
+
+/**
+ * El partido con ese punto de partida, sin comprobarlo ni subir la revisión. Sin nada anotado se
+ * reescribe también el primer `set_start`, con las reglas de su set.
+ */
+export function withInitialState(
+  match: LiveMatch,
+  initialState: InitialState,
+  rules: MatchRules = match.rules,
+): LiveMatch {
+  const { fields, setStart } = startingPoint(rules, initialState);
   // Con algo anotado solo cambian los sets anteriores: el inicio del set queda como estaba.
-  const start = hasScoring(match) ? first : { ...first, payload: setStart };
-  const next = { ...changed(match, [start, ...rest], now), redo: [] };
+  const events = hasScoring(match)
+    ? match.events
+    : match.events.map((event, index) =>
+        index === 0 && event.type === 'set_start' ? { ...event, payload: setStart } : event,
+      );
+  const next = { ...match, events };
   delete (next as { initialState?: InitialState }).initialState;
   return { ...next, ...fields };
 }
@@ -564,6 +598,8 @@ export interface LiveSettings {
   readonly teams: PerTeam<LiveTeam>;
   readonly rules: MatchRules;
   readonly pauses: LivePauses;
+  /** Punto de partida corregido (D3 de `empezar-partido-ya-comenzado`); si falta, no cambia. */
+  readonly initialState?: InitialState;
 }
 
 /**
@@ -581,9 +617,30 @@ export function applySettings(
     const { name, color } = settings.teams[team];
     next = recolorTeam(renameTeam(next, team, name, now), team, color, now);
   }
-  if (!sameRules(next.rules, settings.rules)) next = changeRules(next, settings.rules, overshoot, now);
+  next = changeStartAndRules(next, settings, overshoot, now);
   next = changePauses(next, settings.pauses, now);
   return next === match ? match : { ...next, revision: match.revision + 1 };
+}
+
+/** El punto de partida y las reglas a la vez, o ninguno si juntos no valen (`startAndRulesProblem`). */
+function changeStartAndRules(
+  match: LiveMatch,
+  { rules, initialState }: LiveSettings,
+  overshoot: OvershootChoice,
+  now: Date,
+): LiveMatch {
+  const withRules = (from: LiveMatch) =>
+    sameRules(from.rules, rules) ? from : changeRules(from, rules, overshoot, now);
+  if (!initialState || sameInitialState(liveLog(match).initialState, initialState)) return withRules(match);
+  if (startAndRulesProblem(match, initialState, rules)) return match;
+  if (hasScoring(match)) {
+    return validRules(match, rules)
+      ? changeInitialState(withRules(match), initialState, now)
+      : withRules(changeInitialState(match, initialState, now));
+  }
+  // Sin nada anotado no hay sets cerrados ni puntos que corregir: se cambian los dos sin más.
+  const moved = withInitialState(match, initialState, rules);
+  return { ...changed(moved, moved.events, now), bestOf: rules.bestOf, rules, redo: [] };
 }
 
 /** Cuenta atrás informativa: no se guarda, sale de la hora del evento que la arranca. */

@@ -56,6 +56,16 @@ Instalada, la web se abre desde la pantalla de inicio sin la barra del navegador
 - **Android (Chrome) y ordenador (Chrome o Edge)**: abre [marcador.rotamos.es](https://marcador.rotamos.es) y pulsa **Instalar**, en el pie de la portada, junto a la versión. Confirma y aparece «Marcador» con el icono de Rotamos. Si no ves **Instalar**, es que el navegador no lo ofrece o ya está instalada.
 - **iPhone y iPad (Safari)**: pulsa **Instalar** para ver los pasos: **Compartir** y **Añadir a pantalla de inicio**. Hazlo antes de anotar: la aplicación instalada tiene su propio almacenamiento y no ve los partidos anotados en Safari.
 
+### Empezar con el partido ya comenzado
+
+Si llegas tarde, enciende **El partido ya ha empezado** en **Anotar un partido en directo**. Indica el set, los puntos, los tiempos muertos ya pedidos, los sets anteriores y quién saca ahora, y pulsa **Empezar a anotar**. Si no sabes cómo acabaron los sets anteriores, elige **Solo cuántos ganó cada equipo**: podrás poner los puntos después.
+
+- **¿Ya lo está anotando otra persona?** No empieces otro: serían dos partidos con dos códigos. Pídele el enlace para anotar, que está en **Compartir**, y toma el relevo: así no se pierde nada.
+- **Te has equivocado**: en los ajustes (la ruedecita), abre **Punto de partida**. Antes del primer punto se puede cambiar todo; después, solo los sets anteriores.
+- Si llevas la rotación, pon los dorsales como estén en el campo en ese momento.
+- Lo que no se anotó sale como **Sin datos** en las estadísticas.
+- Para importarlo por código hace falta el programa 1.7.0 o posterior.
+
 ### Anotar los fallos de saque
 
 Cuando quien saca falle, pulsa **Fallo de saque** bajo su marcador, en lugar de sumar el punto al rival: el punto se suma igual y el fallo queda registrado para las estadísticas. Si te equivocas, **Deshacer**. Si no quieres llevarlos, quita los botones en los ajustes (la ruedecita).

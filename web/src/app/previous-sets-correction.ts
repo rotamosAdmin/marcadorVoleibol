@@ -1,8 +1,9 @@
 import { element } from '../util/element';
 import type { PreviousSets } from '../domain/project';
 import type { ProjectStore } from '../services/project-store';
-import { createPreviousSetsFields } from './previous-sets-fields';
-import { checkPreviousSetsCorrection } from './sets-check';
+import { createPreviousSetsFields } from '../components/previous-sets-fields';
+import { markFields } from '../components/start-fields';
+import { checkPreviousSetsCorrection } from '../components/sets-check';
 import { beforeFirstSet } from './set-start-text';
 
 export interface PreviousSetsCorrection {
@@ -39,12 +40,7 @@ export function createPreviousSetsCorrection(store: ProjectStore): PreviousSetsC
 
     const showProblems = (messages: string[], failing: string[]) => {
       errors.replaceChildren(...messages.map((message) => element('span', {}, message)));
-      for (const [key, input] of fields) {
-        const fails = failing.includes(key);
-        input.ariaInvalid = fails ? 'true' : null;
-        if (fails) input.setAttribute('aria-describedby', errors.id);
-        else input.removeAttribute('aria-describedby');
-      }
+      markFields(fields, failing, errors.id);
     };
     errors.id = 'previous-sets-error';
 

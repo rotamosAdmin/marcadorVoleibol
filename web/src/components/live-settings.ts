@@ -2,28 +2,36 @@
 import {
   canChangeBestOf,
   closedSets,
+  hasScoring,
+  liveLog,
   livePlayAllSetsProblem,
   DEFAULT_PAUSES,
   DEFAULT_TEAM_NAMES,
   matchPauses,
+  matchStart,
   PAUSE_LIMITS,
   pausesProblem,
   rulesForBestOf,
   rulesOvershoot,
-  rulesStartProblem,
+  startAndRulesProblem,
+  withInitialState,
   type LiveMatch,
   type LiveSettings,
   type OvershootChoice,
 } from '../domain/live-match';
 import { rotationTeam } from '../domain/live-rotation';
 import { withPlayAllSets } from '../domain/create-project';
-import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/project';
+import type { BestOf, InitialState, MatchRules, PerTeam, SetRules, TeamId } from '../domain/project';
 import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../domain/volleyball-rules';
 import type { LiveOptions, RotationView } from '../storage/live-options';
 import { choiceDialog } from './choice-dialog';
 import { colorButton } from './color-picker';
 import { element } from '../util/element';
-import { choice, listGroup, numberInput, readNumber, segmented } from './field';
+import { choice, listGroup, numberInput, readNumber, segmented, segmentedRow } from './field';
+import { createPreviousSetsFields } from './previous-sets-fields';
+import { checkStart } from './sets-check';
+import { markFields } from './start-fields';
+import { createStartedMatch, focusFirstInvalid } from './started-match';
 
 const SIDES: PerTeam<string> = { A: 'local', B: 'visitante' };
 
@@ -96,12 +104,137 @@ export interface SettingsResult {
   readonly rotation: TeamId | null;
 }
 
+/** «Punto de partida», plegado (D3 de `empezar-partido-ya-comenzado`). */
+interface StartGroup {
+  readonly node: HTMLDetailsElement;
+  setRules(rules: MatchRules): void;
+  setTeams(teams: PerTeam<{ readonly name: string }>): void;
+  /** Lo escrito, si se puede guardar con esas reglas; si no, abre el grupo, dice por qué y da `null`. */
+  read(rules: MatchRules): InitialState | null;
+}
+
+const startFold = (...content: HTMLElement[]) =>
+  element(
+    'details',
+    { className: 'ios-group live-settings__fold live-settings__start' },
+    element('summary', { className: 'ios-group__title' }, 'Punto de partida'),
+    element('div', { className: 'ios-list' }, ...content),
+  );
+
+/** Sin nada anotado: el mismo interruptor y los mismos campos que en el formulario. */
+function wholeStart(match: LiveMatch): StartGroup {
+  const initial = liveLog(match).initialState;
+  const serving = segmented<TeamId>(
+    'Saca ahora',
+    'live-start-serve',
+    [
+      ['A', 'El local'],
+      ['B', 'El visitante'],
+    ],
+    initial.serving,
+  );
+  const serveRow = segmentedRow('Saca ahora', serving);
+  const showServe = (on: boolean) => {
+    serveRow.hidden = !on;
+  };
+  const started = createStartedMatch({
+    teams: match.teams,
+    rules: match.rules,
+    initial,
+    started: match.initialState !== undefined,
+    name: 'live-start',
+    onToggle: showServe,
+  });
+  showServe(started.started);
+  const node = startFold(...started.rows, serveRow);
+  return {
+    node,
+    setRules: started.setRules,
+    setTeams: started.setTeams,
+    read: (rules) => {
+      if (!started.started) return matchStart(match.firstServe);
+      // Abierto antes de comprobar: plegado, el campo no recibe el foco.
+      const wasOpen = node.open;
+      node.open = true;
+      if (!started.check(rules, serving.value)) return null;
+      node.open = wasOpen;
+      return { ...started.read(), serving: serving.value };
+    },
+  };
+}
+
+/** Con algo anotado, solo los sets anteriores. */
+function previousSetsStart(match: LiveMatch, initial: InitialState): StartGroup {
+  const played = initial.setNumber - 1;
+  const error = element('p', { id: 'live-start-error', className: 'error', role: 'alert' });
+  const body = element('div', { className: 'started-match' });
+  let fields = new Map<string, HTMLInputElement>();
+  let previousSets = initial.previousSets;
+  let previous: ReturnType<typeof createPreviousSetsFields>;
+  const build = (teams: PerTeam<{ readonly name: string }>) => {
+    fields = new Map();
+    previous = createPreviousSetsFields(teams, previousSets, fields, 'live-start-previous');
+    previous.show(played);
+    error.replaceChildren();
+    body.replaceChildren(
+      element('div', { className: 'ios-list__heading' }, 'Sets anteriores'),
+      ...previous.nodes,
+      error,
+    );
+  };
+  build(match.teams);
+  body.addEventListener('input', () => {
+    previous.show(played);
+    error.replaceChildren();
+    markFields(fields, [], error.id);
+  });
+  const node = startFold(body);
+  return {
+    node,
+    setRules: () => undefined,
+    setTeams: (teams) => {
+      previousSets = previous.read(initial.setNumber, played);
+      build(teams);
+    },
+    read: (rules) => {
+      const written = { ...initial, previousSets: previous.read(initial.setNumber, played) };
+      const { messages, fields: failing } = checkStart(rules, written);
+      const problem = messages.length === 0 ? startAndRulesProblem(match, written, rules) : null;
+      const reasons = problem ? [problem] : messages;
+      error.replaceChildren(...reasons.map((reason) => element('span', {}, reason)));
+      markFields(fields, failing, error.id);
+      if (reasons.length === 0) return written;
+      node.open = true;
+      focusFirstInvalid(body);
+      error.scrollIntoView?.({ block: 'nearest' });
+      return null;
+    },
+  };
+}
+
+/** Por qué esas reglas no admiten el set, el tanteo o los tiempos muertos de partida, que ya no se corrigen. */
+function fixedStartProblem({ initialState }: LiveMatch, rules: MatchRules): string | null {
+  if (!initialState) return null;
+  const { messages, fields } = checkStart(rules, initialState);
+  const fixed = fields.some((key) => !key.startsWith('results.') && !key.startsWith('won.'));
+  return fixed ? (messages.at(-1) ?? null) : null;
+}
+
 /** Ajustes del partido: equipos, formato, reglas de cada set y lo que se muestra. `null` si se cancela. */
 export function settingsDialog(
   match: LiveMatch,
   options: LiveOptions,
   signal: AbortSignal,
 ): Promise<SettingsResult | null> {
+  const scored = hasScoring(match);
+  // Sin nada anotado, el punto de partida se corrige aquí mismo: no limita los formatos.
+  const base = scored ? match : withInitialState(match, matchStart(match.firstServe));
+  const start = !scored
+    ? wholeStart(match)
+    : match.initialState && match.initialState.setNumber > 1
+      ? previousSetsStart(match, match.initialState)
+      : null;
+
   const teamFields = (team: TeamId) => {
     const side = SIDES[team];
     const name = element('input', {
@@ -115,6 +248,13 @@ export function settingsDialog(
     return { node: element('div', { className: 'ios-row live-settings__team' }, name, color.button), read };
   };
   const teams = { A: teamFields('A'), B: teamFields('B') };
+  const names = () => {
+    const named = (team: TeamId) => ({ name: teams[team].read().name.trim() || DEFAULT_TEAM_NAMES[team] });
+    return { A: named('A'), B: named('B') };
+  };
+  for (const team of ['A', 'B'] as const) {
+    teams[team].node.querySelector('input')!.addEventListener('input', () => start?.setTeams(names()));
+  }
 
   /** Los sets ya cerrados se ven, pero no se cambian. */
   const closed = closedSets(match);
@@ -179,7 +319,7 @@ export function settingsDialog(
   // Un formato con el que el partido ya estaría decidido no se ofrece.
   const refreshFormats = () => {
     for (const input of bestOf.node.querySelectorAll('input')) {
-      input.disabled = !canChangeBestOf(match, parseBestOf(input.value), allSets.checked);
+      input.disabled = !canChangeBestOf(base, parseBestOf(input.value), allSets.checked);
     }
   };
   refreshFormats();
@@ -198,7 +338,7 @@ export function settingsDialog(
   showSets(match.rules);
   showAllSets();
   allSets.addEventListener('input', () => {
-    const problem = livePlayAllSetsProblem(match, format, allSets.checked);
+    const problem = livePlayAllSetsProblem(base, format, allSets.checked);
     if (problem) allSets.checked = !allSets.checked;
     allSetsError.textContent = problem ?? '';
     allSets.ariaInvalid = problem ? 'true' : null;
@@ -211,6 +351,7 @@ export function settingsDialog(
     showAllSets();
     showSets(drafts.get(format) ?? rulesForBestOf(match, written, format));
     refreshFormats();
+    start?.setRules(readRules());
   });
 
   // «Pausas», plegado: lo habitual es no tocarlo (P4). El modelo guarda milisegundos.
@@ -312,8 +453,9 @@ export function settingsDialog(
     const reasons = rules.sets.flatMap((set, index) =>
       validateSetRules(set).map((reason) => `${isFriendly(format) ? 'Todos los sets' : `Set ${index + 1}`}: ${reason}`),
     );
-    // En un partido ya comenzado, las reglas tienen que admitir su punto de partida.
-    const startProblem = reasons.length === 0 ? rulesStartProblem(match, rules) : null;
+    // En un partido ya comenzado, las reglas tienen que admitir su punto de partida. Lo que aquí no se
+    // puede corregir (con algo anotado, el tanteo) se dice como un problema de las reglas.
+    const startProblem = reasons.length === 0 && scored ? fixedStartProblem(match, rules) : null;
     if (startProblem) reasons.push(startProblem);
     // Cerrado, el campo con el error no se vería.
     if (reasons.length > 0) setsFold.open = true;
@@ -332,8 +474,14 @@ export function settingsDialog(
     problem.textContent = reasons[0] ?? '';
     if (reasons.length > 0) return null;
 
+    const initialState = start?.read(rules);
+    // El aviso va en el grupo, junto al campo que falla.
+    if (initialState === null) return null;
+
     let overshoot: OvershootChoice = 'correct';
-    const exceeded = rulesOvershoot(match, rules);
+    const exceeded =
+      rulesOvershoot(match, rules) ??
+      (initialState ? rulesOvershoot(withInitialState(match, initialState, rules), rules) : null);
     if (exceeded) {
       const { played, atRules } = exceeded;
       const answer = await choiceDialog(`Con estas reglas, el set se habría ganado ${atRules.A}-${atRules.B}.`, [
@@ -344,7 +492,7 @@ export function settingsDialog(
       overshoot = answer;
     }
     return {
-      settings: { teams: { A: teams.A.read(), B: teams.B.read() }, rules, pauses: pausesValue },
+      settings: { teams: { A: teams.A.read(), B: teams.B.read() }, rules, pauses: pausesValue, ...(initialState && { initialState }) },
       overshoot,
       ...readRotation(),
     };
@@ -378,6 +526,7 @@ export function settingsDialog(
         rotationView.node,
         rotationSide.node,
       ),
+      ...(start ? [start.node] : []),
       setsFold,
       pauses,
       problem,

@@ -1,8 +1,18 @@
 import { previousSetsProblem, type MatchLog } from '../domain/match-state';
 import type { BestOf, InitialState, MatchRules, PreviousSets, Score, TeamId } from '../domain/project';
-import { validateInitialState, validateSetRules } from '../domain/volleyball-rules';
+import {
+  canCloseSet,
+  isFriendly,
+  isValidScore,
+  MAX_FRIENDLY_SETS,
+  setRules,
+  validateInitialState,
+  validateSetRules,
+  validateSetStart,
+} from '../domain/volleyball-rules';
 
 export const EMPTY_FIELDS = 'Completa con números todos los campos.';
+export const MISSING_RESULTS = 'Indica los puntos de los sets anteriores o solo cuántos ganó cada equipo.';
 
 const TEAMS: readonly TeamId[] = ['A', 'B'];
 const RULE_FIELDS = ['targetPoints', 'minLead', 'maxTimeouts'] as const;
@@ -68,6 +78,65 @@ export function checkSets(setup: { rules: MatchRules; initialState: InitialState
   const startMessages =
     rulesProblems.messages.length > 0 ? [] : validateInitialState(rules, initialState);
   return { rules: rulesProblems, start: { messages: startMessages, fields: [] } };
+}
+
+/**
+ * Lo que falla en el punto de partida de un partido en directo, con todos los campos que lo causan (D2 de
+ * `empezar-partido-ya-comenzado`). Las reglas tienen que valer.
+ */
+export function checkStart(rules: MatchRules, initialState: InitialState): Problems {
+  const { start } = checkSets({ rules, initialState });
+  if (start.messages.length === 0) return start;
+  // Primero, un set que no existe: de él depende qué más hay que rellenar.
+  const lastSet = isFriendly(rules.bestOf) ? MAX_FRIENDLY_SETS : rules.bestOf;
+  const { setNumber } = initialState;
+  if (!Number.isNaN(setNumber) && !(Number.isInteger(setNumber) && setNumber >= 1 && setNumber <= lastSet)) {
+    return { messages: [`El número de set debe estar entre 1 y ${lastSet}.`], fields: [SET_NUMBER_KEY] };
+  }
+  if (start.fields.length === 0) return { ...start, fields: failingStartFields(rules, initialState) };
+  // Faltan números. Si solo son los de los sets anteriores, hay otra forma de indicarlos.
+  return start.fields.every((key) => key.startsWith('results.')) ? { ...start, messages: [MISSING_RESULTS] } : start;
+}
+
+function failingStartFields(rules: MatchRules, initialState: InitialState): string[] {
+  const { setNumber, previousSets, score, timeouts } = initialState;
+  const rulesOfSet = setRules(rules, setNumber)!;
+
+  const none: Score = { A: 0, B: 0 };
+  const both = (group: string) => TEAMS.map((team) => scoreKey(group, team));
+  /** Los que no son enteros desde 0 y, si todos lo son, los dos. */
+  const wrong = (group: string, value: Score) => {
+    const invalid = TEAMS.filter((team) => !isValidScore({ ...none, [team]: value[team] }));
+    return invalid.length > 0 ? invalid.map((team) => scoreKey(group, team)) : both(group);
+  };
+
+  const scoreFails =
+    validateSetStart({ ...rulesOfSet, setNumber, score, timeouts: none, serving: initialState.serving }).length > 0;
+  const overTimeouts = TEAMS.filter(
+    (team) => !isValidScore({ ...none, [team]: timeouts[team] }) || timeouts[team] > rulesOfSet.maxTimeouts,
+  );
+  return [
+    ...(scoreFails ? wrong('score', score) : []),
+    ...overTimeouts.map((team) => scoreKey('timeouts', team)),
+    ...(validateInitialState(rules, { ...initialState, score: none, timeouts: none }).length > 0
+      ? failingPreviousSets(rules, previousSets, wrong)
+      : []),
+  ];
+}
+
+/** Los resultados que no son de un set terminado; si todos lo son, no cuadra el conjunto. */
+function failingPreviousSets(
+  rules: MatchRules,
+  previousSets: PreviousSets,
+  wrong: (group: string, value: Score) => string[],
+): string[] {
+  if (previousSets.kind === 'won') return wrong('won', previousSets.won);
+  const all = previousSets.results.map((result, index) => ({ result, index }));
+  const unfinished = all.filter(({ result, index }) => {
+    const rulesOfSet = setRules(rules, index + 1);
+    return rulesOfSet && !(isValidScore(result) && canCloseSet(result, rulesOfSet, rules.bestOf));
+  });
+  return (unfinished.length > 0 ? unfinished : all).flatMap(({ result, index }) => wrong(`results.${index}`, result));
 }
 
 /**
