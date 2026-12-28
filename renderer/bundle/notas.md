@@ -1,5 +1,11 @@
 Programa para Windows 10 y 11 de 64 bits que permite anotar un partido de voleibol, diseñar su marcador y añadirlo al vídeo. No necesita Python ni FFmpeg.
 
+## Novedades de la 1.7.0
+
+Prepara el programa para los partidos que se empiezan a anotar ya comenzados, que llegarán a la web de anotar. Conviene actualizar antes: la 1.6.0 los importaría por código contando mal los sets, sin avisar.
+
+- **Importar por código** partidos anotados desde la mitad, también más allá del primer set, con el set, los puntos y los sets anteriores con los que se empezó.
+
 ## Novedades de la 1.6.0
 
 Prepara el programa para los partidos anotados con rotación y fallos de saque, que llegarán a la web de anotar. Conviene actualizar antes: la 1.5.0 no puede importar partidos con dorsales y perdería los fallos de saque sin avisar.
