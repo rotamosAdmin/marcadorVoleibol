@@ -21,6 +21,7 @@ import {
   rulesForBestOf,
   rulesOvershoot,
   scorePoint,
+  serviceFault,
   servingTeam,
   setBreakCountdown,
   startNextSet,
@@ -776,3 +777,55 @@ describe('ajustes del partido', () => {
   });
 });
 
+
+describe('fallo de saque', () => {
+  const start = () =>
+    createLiveMatch({
+      teams: { A: { name: 'Peñón', color: '#1d4ed8' }, B: { name: 'Ugao', color: '#b91c1c' } },
+      bestOf: 3,
+      firstServe: 'A',
+    });
+  const score = (match: ReturnType<typeof start>) => viewLiveMatch(match).state.set!.score;
+
+  it('suma el punto al rival, que pasa a sacar, con la marca y la hora', () => {
+    const now = new Date('2026-12-28T18:00:00.000Z');
+    const match = serviceFault(start(), 'A', now);
+    expect(score(match)).toEqual({ A: 0, B: 1 });
+    expect(viewLiveMatch(match).state.set!.serving).toBe('B');
+    expect(match.events.at(-1)).toMatchObject({
+      type: 'point',
+      team: 'B',
+      recordedAt: now.toISOString(),
+      payload: { serviceError: true },
+    });
+  });
+
+  it('sin el saque o sin juego no hace nada', () => {
+    const match = start();
+    expect(serviceFault(match, 'B')).toBe(match);
+    let won = match;
+    for (let point = 0; point < 25; point++) won = scorePoint(won, 'A');
+    expect(serviceFault(won, 'A')).toBe(won);
+    const closed = closeSet(won);
+    expect(serviceFault(closed, 'A')).toBe(closed);
+    expect(serviceFault(closed, 'B')).toBe(closed);
+  });
+
+  it('se deshace de una vez y se rehace igual', () => {
+    const match = start();
+    const failed = serviceFault(match, 'A');
+    const undone = undoLast(failed);
+    expect(undone.events).toEqual(match.events);
+    expect(viewLiveMatch(undone).state.set!.serving).toBe('A');
+    expect(redoLast(undone).events).toEqual(failed.events);
+  });
+
+  it('en punto de set deja el set ganado, como cualquier punto', () => {
+    let match = start();
+    for (let point = 0; point < 24; point++) match = scorePoint(match, 'B');
+    match = scorePoint(match, 'A');
+    match = serviceFault(match, 'A');
+    expect(score(match)).toEqual({ A: 1, B: 25 });
+    expect(viewLiveMatch(match)).toMatchObject({ phase: 'set_won', canCloseSet: true });
+  });
+});

@@ -2,7 +2,8 @@
  * Pantalla de anotar (D6 y D7): ocupa todo el móvil y no se desplaza, en horizontal y en vertical.
  * En claro u oscuro según lo elegido en el dispositivo (`.theme-light` o `.theme-dark` en `<html>`,
  * D5). Cada zona de equipo tiene una cabecera con el nombre y el
- * indicador de saque, el área de punto y, debajo, el tiempo muerto: ningún botón va dentro de otro.
+ * indicador de saque, el área de punto y, debajo, el tiempo muerto y el fallo de saque: ningún botón
+ * va dentro de otro.
  * Los botones miden al menos 44 px y van separados 8 px entre sí, para no pulsar el de al lado.
  */
 
@@ -247,7 +248,7 @@ main.live-main {
   position: absolute;
 }
 
-/* Un equipo: su tarjeta de color y, debajo, el tiempo muerto. */
+/* Un equipo: su tarjeta de color y, debajo, el tiempo muerto y el fallo de saque. */
 .live-team {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -426,22 +427,20 @@ main.live-main {
   background: currentColor;
 }
 
-.live-timeout {
-  width: 100%;
+/* Comparten la fila a partes iguales; si se oculta uno, el otro la ocupa entera. */
+.live-team-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.live-timeout,
+.live-fault {
   min-width: 0;
   gap: 0.3em;
+  padding-inline: var(--space-2);
   white-space: nowrap;
-}
-
-/* El nombre se acorta antes que la cuenta atrás. */
-.live-timeout-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.live-timeout-name:empty {
-  display: none;
 }
 
 /* La cuenta atrás del tiempo muerto, grande y en naranja, en su propio botón. */
@@ -781,17 +780,18 @@ main.live-main {
     display: inline-flex;
   }
 
-  /* En marcha, en dos líneas si hace falta: «Tiempo muerto» y «· <nombre> · 00:25». */
-  .live-timeout.running,
-  .live-timeout.running:disabled {
-    flex-wrap: wrap;
-    row-gap: 0;
-    padding-inline: var(--space-2);
-    font-size: 0.95rem;
+  /* Cada botón tiene media columna: sin icono y, si hace falta, en dos líneas. */
+  .live-timeout,
+  .live-fault {
+    padding-inline: var(--space-1);
+    font-size: 0.9rem;
     line-height: 1.1;
+    white-space: normal;
+    text-align: center;
   }
 
-  .live-timeout.running .icon {
+  .live-timeout .icon,
+  .live-fault .icon {
     display: none;
   }
 }

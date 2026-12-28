@@ -3,6 +3,7 @@ import type { InstallPrompt } from '../services/install-prompt';
 import type { SponsorStore } from '../services/sponsor-store';
 import type { VideoPlayer } from '../services/video-player';
 import type { VideoQueueWatcher } from '../services/video-queue';
+import type { LiveOptionsStorage } from '../storage/live-options';
 import type { LiveThemeStorage } from '../storage/live-theme';
 import type { LiveMatchRepository } from '../storage/repositories';
 import type { ShortcutStorage } from '../storage/shortcut-storage';
@@ -27,4 +28,6 @@ export interface AppContext {
   readonly install: InstallPrompt | null;
   /** El tema de anotar y seguir. */
   readonly liveTheme: LiveThemeStorage;
+  /** Lo que se muestra al anotar. */
+  readonly liveOptions: LiveOptionsStorage;
 }
