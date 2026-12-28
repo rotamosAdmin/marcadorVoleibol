@@ -429,6 +429,7 @@ main.live-main {
 
 /* Comparten la fila a partes iguales; si se oculta uno, el otro la ocupa entera. */
 .live-team-actions {
+  container-type: inline-size;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -441,6 +442,23 @@ main.live-main {
   gap: 0.3em;
   padding-inline: var(--space-2);
   white-space: nowrap;
+}
+
+/* Móvil pequeño en horizontal, con media columna cada uno: sin icono y, si hace falta, en dos líneas. */
+@container (max-width: 16rem) {
+  .live-timeout,
+  .live-fault {
+    padding-inline: var(--space-1);
+    font-size: 0.9rem;
+    line-height: 1.1;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .live-timeout .icon,
+  .live-fault .icon {
+    display: none;
+  }
 }
 
 /* La cuenta atrás del tiempo muerto, grande y en naranja, en su propio botón. */
@@ -778,21 +796,6 @@ main.live-main {
 
   .live-top .live-fullscreen {
     display: inline-flex;
-  }
-
-  /* Cada botón tiene media columna: sin icono y, si hace falta, en dos líneas. */
-  .live-timeout,
-  .live-fault {
-    padding-inline: var(--space-1);
-    font-size: 0.9rem;
-    line-height: 1.1;
-    white-space: normal;
-    text-align: center;
-  }
-
-  .live-timeout .icon,
-  .live-fault .icon {
-    display: none;
   }
 }
 

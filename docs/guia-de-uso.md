@@ -56,6 +56,10 @@ Instalada, la web se abre desde la pantalla de inicio sin la barra del navegador
 - **Android (Chrome) y ordenador (Chrome o Edge)**: abre [marcador.rotamos.es](https://marcador.rotamos.es) y pulsa **Instalar**, en el pie de la portada, junto a la versión. Confirma y aparece «Marcador» con el icono de Rotamos. Si no ves **Instalar**, es que el navegador no lo ofrece o ya está instalada.
 - **iPhone y iPad (Safari)**: pulsa **Instalar** para ver los pasos: **Compartir** y **Añadir a pantalla de inicio**. Hazlo antes de anotar: la aplicación instalada tiene su propio almacenamiento y no ve los partidos anotados en Safari.
 
+### Anotar los fallos de saque
+
+Cuando quien saca falle, pulsa **Fallo de saque** bajo su marcador, en lugar de sumar el punto al rival: el punto se suma igual y el fallo queda registrado para las estadísticas. Si te equivocas, **Deshacer**. Si no quieres llevarlos, quita los botones en los ajustes (la ruedecita).
+
 ### Anotar con todos los sets
 
 En un torneo en el que se juegan los tres sets (o los cinco) aunque un equipo ya haya ganado los necesarios, activa **Jugar todos los sets** al crear el partido en **Anotar un partido en directo** (bajo «Se juega», solo al mejor de 3 o de 5) o después, en los ajustes (la ruedecita). Al ganar el set que le da el partido a un equipo, la pregunta dice «… gana el set 25-20 y el partido.»; tras cerrarlo hay descanso, sigue el set siguiente y bajo el título ves «Ganador: … · queda 1 set». El partido termina al cerrar el último set. Quien lo sigue ve lo mismo. Una vez que un equipo tiene los sets necesarios, la opción ya no se puede quitar.
