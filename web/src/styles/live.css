@@ -663,6 +663,15 @@ main.live-main {
     padding-block: 2px;
   }
 
+  /* Sin «Maximizar» hay dos botones a cada lado: no hace falta compensar. */
+  .live-top:has(> .live-fullscreen[hidden]) {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+
+  .live-top:has(> .live-fullscreen[hidden]) .live-result {
+    margin-left: 0;
+  }
+
   .live-result-score {
     font-size: 1.1rem;
   }

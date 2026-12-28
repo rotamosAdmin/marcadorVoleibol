@@ -439,7 +439,7 @@ En un móvil en horizontal, con el partido terminado, la ventana de fin de parti
 - **THEN** el título sigue dentro de la ventana y no cambia nada
 
 ### Requirement: Pantalla completa en horizontal
-En un móvil en horizontal, donde el navegador permita la pantalla completa, la franja de arriba MUST ofrecer, a la derecha de «Compartir», un botón que ponga la web a pantalla completa y oculte la barra de direcciones; en pantalla completa MUST mostrar el de minimizar. Donde el navegador no la permita, en vertical y en el ordenador, el botón MUST NOT aparecer. MUST NOT solaparse con ningún otro botón.
+En un móvil en horizontal, donde el navegador permita la pantalla completa, la franja de arriba MUST ofrecer, a la derecha de «Compartir», un botón que ponga la web a pantalla completa y oculte la barra de direcciones; en pantalla completa MUST mostrar el de minimizar. Donde el navegador no la permita, en la aplicación instalada, en vertical y en el ordenador, el botón MUST NOT aparecer. MUST NOT solaparse con ningún otro botón.
 
 #### Scenario: Maximizar
 - **WHEN** en Chrome de Android, en horizontal, se pulsa «Maximizar»
@@ -460,6 +460,10 @@ En un móvil en horizontal, donde el navegador permita la pantalla completa, la 
 #### Scenario: iPhone
 - **WHEN** se anota en Safari de iPhone
 - **THEN** no hay botón de pantalla completa
+
+#### Scenario: Aplicación instalada
+- **WHEN** se anota en horizontal desde la aplicación instalada
+- **THEN** no hay botón de pantalla completa y el resultado sigue centrado en la franja
 
 #### Scenario: Partido terminado
 - **WHEN** termina el partido con el móvil en horizontal
