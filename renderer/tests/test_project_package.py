@@ -76,6 +76,16 @@ def test_reads_a_match_that_plays_every_set_with_version_7():
     assert ended == [False, False, False, True]
 
 
+def test_a_match_with_rotation_uses_version_8_and_shows_the_same_scoreboard():
+    # `rotation.zip` is `match.zip` with shirt numbers, substitutions and a service error.
+    with zipfile.ZipFile(FIXTURES / "rotation.zip") as source:
+        assert json.loads(source.read("metadata/version.json"))["schema_version"] == 8
+    package, plain = read_package(FIXTURES / "rotation.zip"), read_package(FIXTURES / "match.zip")
+    assert package.states == plain.states
+    assert package.frames == plain.frames
+    assert package.end_ms == plain.end_ms
+
+
 def test_without_presentation():
     assert read_package(FIXTURES / "match.zip").intro == Intro("#0f172a", ())
 
@@ -213,7 +223,7 @@ def test_invalid_json(make_package, content):
 
 
 @pytest.mark.parametrize("version, expected", [
-    (8, "Actualiza el programa"),
+    (9, "Actualiza el programa"),
     (2, "Vuelve a intentarlo"),
     (0, "Vuelve a intentarlo"),
     (None, "Vuelve a intentarlo"),

@@ -1,4 +1,5 @@
 // Estado del partido a partir de la configuración inicial y los eventos (D6). Función pura.
+import { substitute, substitutionProblem, validateLineup } from './court-rotation';
 import type { MatchEvent, MatchFormat, PreviousSets, Project, Score, TeamId } from './project';
 import {
   addPoint,
@@ -16,6 +17,7 @@ import {
   previousSetResults,
   previousSetsPlayed,
   previousSetsWon,
+  setLineup,
   setWinner,
   startSet,
   validateSetStart,
@@ -68,6 +70,8 @@ type RuleIssueCode =
   | 'match_end_not_friendly'
   | 'match_end_in_set'
   | 'invalid_correction'
+  | 'invalid_lineup'
+  | 'invalid_substitution'
   | 'invalid_set_start'
   | 'previous_set_unfinished'
   | 'unexpected_set_number'
@@ -163,6 +167,21 @@ function applyEvent(log: MatchLog, state: MatchState, event: MatchEvent): MatchS
       return isValidScore(event.payload.score)
         ? next({ ...set, score: event.payload.score })
         : ignored('invalid_correction', 'El marcador corregido no es válido; no tiene efecto.');
+    case 'lineup': {
+      const [problem] = validateLineup(event.payload);
+      return problem
+        ? ignored('invalid_lineup', `${problem} Los dorsales no tienen efecto.`)
+        : next(setLineup(set, event.team, event.payload));
+    }
+    case 'substitution': {
+      const lineup = set.lineups?.[event.team];
+      const problem = lineup
+        ? substitutionProblem(lineup, event.payload)
+        : 'No se han puesto los dorsales del equipo en este set.';
+      return !lineup || problem
+        ? ignored('invalid_substitution', `${problem} El cambio no tiene efecto.`)
+        : next(setLineup(set, event.team, substitute(lineup, event.payload)));
+    }
     case 'set_end':
       if (canCloseSet(set.score, set.rules, bestOf)) return next(set, true);
       return isFriendly(bestOf)

@@ -423,8 +423,16 @@ function describeMatchEnd({ state }: CheckedStep, teams: Project['teams']): stri
 
 function describeType(event: MatchEvent): string {
   const label = EVENT_LABELS[event.type];
-  if (event.type !== 'score_correction') return label;
-  return `${label} a ${event.payload.score.A}-${event.payload.score.B}`;
+  switch (event.type) {
+    case 'score_correction':
+      return `${label} a ${event.payload.score.A}-${event.payload.score.B}`;
+    case 'lineup':
+      return `${label}: ${event.payload.positions.join(', ')}`;
+    case 'substitution':
+      return `${label}: entra el ${event.payload.in} por el ${event.payload.out}`;
+    default:
+      return label;
+  }
 }
 
 /** Desplegable de filtro: la primera opción no filtra. */

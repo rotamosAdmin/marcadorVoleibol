@@ -1,10 +1,11 @@
 // Validación de los partidos en directo que llegan a la nube y de las piezas del partido que comparten
 // con el paquete. La usan la API, el cliente de la nube y la importación (`AUD-API-010`).
 import { defaultSetRules, withPlayAllSets } from '../domain/create-project';
+import { validateLineup } from '../domain/court-rotation';
 import type { CloudMatch } from '../domain/live-cloud';
-import { MAX_NAME_LENGTH } from '../domain/presentation';
+import { MAX_NAME_LENGTH, MAX_PLAYER_NUMBER } from '../domain/presentation';
 import { PAUSE_LIMITS, type LivePauses, type LiveTeam } from '../domain/live-match';
-import type { BestOf, MatchEvent, MatchRules, SetRules } from '../domain/project';
+import type { BestOf, Lineup, MatchEvent, MatchRules, PointPayload, SetRules, Substitution } from '../domain/project';
 import { MAX_TIMEOUTS, ruleCount } from '../domain/volleyball-rules';
 import {
   color,
@@ -79,7 +80,18 @@ const eventBase = {
   videoTimeMs: nullable(integer(Number.MIN_SAFE_INTEGER)),
   recordedAt: timestamp,
 };
-const noPayload = object<EventOf<'point'>['payload']>({});
+const shirtNumber = integer(0, MAX_PLAYER_NUMBER);
+const lineupFields = object<Lineup>({
+  positions: list(shirtNumber),
+  libero: nullable(shirtNumber),
+  liberoFor: list(shirtNumber),
+});
+const lineup: Parser<Lineup> = (value, path) => {
+  const fields = lineupFields(value, path);
+  if (validateLineup(fields).length > 0) throw invalid(path);
+  return fields;
+};
+const noPayload = object<EventOf<'timeout'>['payload']>({});
 
 export const event = variant<MatchEvent>('type', {
   set_start: object<EventOf<'set_start'>>({
@@ -97,7 +109,9 @@ export const event = variant<MatchEvent>('type', {
     ...eventBase,
     type: oneOf('point'),
     team: teamId,
-    payload: noPayload,
+    payload: withoutMissing(
+      object<PointPayload>({ serviceError: optional<true | undefined>(oneOf(true), undefined) }),
+    ),
   }),
   timeout: object<EventOf<'timeout'>>({
     ...eventBase,
@@ -115,6 +129,19 @@ export const event = variant<MatchEvent>('type', {
     ...eventBase,
     type: oneOf('score_correction'),
     payload: object<EventOf<'score_correction'>['payload']>({ score }),
+  }),
+  lineup: object<EventOf<'lineup'>>({
+    ...eventBase,
+    type: oneOf('lineup'),
+    team: teamId,
+    payload: lineup,
+  }),
+  // Que quien sale esté en el campo depende del resto del registro: lo señala `replay`.
+  substitution: object<EventOf<'substitution'>>({
+    ...eventBase,
+    type: oneOf('substitution'),
+    team: teamId,
+    payload: object<Substitution>({ out: shirtNumber, in: shirtNumber }),
   }),
   set_end: object<EventOf<'set_end'>>({ ...eventBase, type: oneOf('set_end'), payload: noPayload }),
   match_end: object<EventOf<'match_end'>>({ ...eventBase, type: oneOf('match_end'), payload: noPayload }),

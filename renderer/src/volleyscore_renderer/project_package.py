@@ -20,8 +20,9 @@ from .safe_svg import check_svg
 # the timeline. Version 5 adds the custom cover: hidden states, transparent screens and layers (P4 of
 # `portada-personalizable`); its pictures are embedded in the SVG. Version 6 adds the sponsor pieces and the
 # closing screen (S5 of `patrocinadores-en-el-video`). Version 7 only adds matches that play every
-# set, already in the timeline (T5 of `jugar-todos-los-sets`). The web exports the lowest that fits.
-SCHEMA_VERSION = 7
+# set, already in the timeline (T5 of `jugar-todos-los-sets`). Version 8 only adds court rotation, which
+# never changes the scoreboard (D8 of `rotaciones-en-directo`). The web exports the lowest that fits.
+SCHEMA_VERSION = 8
 MIN_SCHEMA_VERSION = 3
 # Uncompressed, everything that is read. Each frame embeds the team logos.
 MAX_PACKAGE_BYTES = 500 * 1024 * 1024

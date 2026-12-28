@@ -1,7 +1,9 @@
 // Reglas de voleibol: el único sitio donde existen. Solo `proposeSet` mira los eventos, para el saque.
+import { rotateLineup } from './court-rotation';
 import type {
   BestOf,
   InitialState,
+  Lineup,
   MatchEvent,
   MatchFormat,
   MatchRules,
@@ -31,7 +33,11 @@ export interface SetState {
   readonly serving: TeamId;
   /** Tiempos muertos pedidos. */
   readonly timeouts: Score;
+  /** Dorsales en el campo de los equipos que los llevan; falta si no los lleva ninguno. */
+  readonly lineups?: Lineups;
 }
+
+export type Lineups = { readonly [team in TeamId]?: Lineup };
 
 /** Cómo quedó un set terminado. Sin ganador (`null`) solo en un amistoso cerrado en empate (D2). */
 export interface SetResult {
@@ -53,10 +59,17 @@ export function setWinner(score: Score, rules: SetRules): TeamId | null {
   return reached && Math.abs(score.A - score.B) >= rules.minLead ? leader : null;
 }
 
-/** Suma un punto y da el saque a quien anota. Un set ya ganado no cambia. */
+/** Suma un punto y da el saque a quien anota, que rota si no lo tenía. Un set ya ganado no cambia. */
 export function addPoint(set: SetState, team: TeamId): SetState {
   if (setWinner(set.score, set.rules)) return set;
-  return { ...set, score: addOne(set.score, team), serving: team };
+  const scored = { ...set, score: addOne(set.score, team), serving: team };
+  const lineup = set.lineups?.[team];
+  return lineup && set.serving !== team ? setLineup(scored, team, rotateLineup(lineup)) : scored;
+}
+
+/** Pone los dorsales de un equipo; los del otro no cambian. */
+export function setLineup(set: SetState, team: TeamId, lineup: Lineup): SetState {
+  return { ...set, lineups: { ...set.lineups, [team]: lineup } };
 }
 
 export function changeServe(set: SetState, serving: TeamId): SetState {

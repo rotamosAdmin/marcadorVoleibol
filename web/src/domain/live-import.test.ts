@@ -17,8 +17,9 @@ import {
   startNextSet,
   type LiveMatch,
 } from './live-match';
+import { LINEUP, lineup, serviceError, substitution } from './match-log.testing';
 import { currentState, replay } from './match-state';
-import type { TeamId } from './project';
+import type { MatchEvent, TeamId } from './project';
 import { validateInitialState } from './volleyball-rules';
 
 const at = (time: string) => new Date(`2026-12-09T${time}Z`);
@@ -267,5 +268,34 @@ describe('pregunta al importar algo ya importado', () => {
     expect(conflictMessage([project('Set 1'), project('Set 2')])).toContain(
       'Ya importaste antes parte de esto: «Set 1», «Set 2». ¿Qué quieres hacer con ellos?',
     );
+  });
+});
+
+describe('rotación', () => {
+  const add = (match: LiveMatch, ...events: MatchEvent[]): LiveMatch => ({
+    ...match,
+    events: [...match.events, ...events.map((event) => ({ ...event, videoTimeMs: null }))],
+  });
+  /** El set 1, con unos dorsales; el 2, que empieza sacando el visitante, con otros, un cambio y un fallo. */
+  const rotated = () => {
+    const first = winSet(add(start(), lineup('A', { positions: [21, 22, 23, 24, 25, 26], liberoFor: [] })), 'A', 25, 21);
+    return add(startNextSet(first, 'B'), lineup('A'), substitution('A', 7, 5), serviceError('A'));
+  };
+
+  it('un set lleva sus dorsales, sus cambios y sus fallos de saque', () => {
+    const [project] = projectsFromLiveMatch(record(rotated()), { kind: 'sets', setNumbers: [2] });
+    expect(project!.events.map(({ type }) => type)).toEqual(['set_start', 'lineup', 'substitution', 'point']);
+    expect(project!.events[1]).toMatchObject({ team: 'A', payload: LINEUP });
+    expect(project!.events[3]).toMatchObject({ team: 'A', payload: { serviceError: true } });
+    expect(currentState(project!).set!.lineups!.A!.positions).toEqual([5, 12, 10, 9, 3, 14]);
+    expect(replay(project!).flatMap(({ issues }) => issues)).toEqual([]);
+  });
+
+  it('el partido entero los conserva, sin añadir a nadie a la alineación', () => {
+    const match = rotated();
+    const [project] = projectsFromLiveMatch(record(match), { kind: 'match' });
+    expect(project!.events).toEqual(match.events);
+    expect(project!.teams.A.players).toEqual([]);
+    expect(replay(project!).flatMap(({ issues }) => issues)).toEqual([]);
   });
 });

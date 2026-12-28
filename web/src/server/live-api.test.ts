@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createEvent, type NewEvent } from '../domain/event-list';
 import {
   newEditKey,
   newReadCode,
@@ -13,8 +14,10 @@ import {
   endMatch,
   markSent,
   scorePoint,
+  startNextSet,
   toggleSwap,
   undoLast,
+  viewLiveMatch,
   type LiveMatch,
 } from '../domain/live-match';
 import type { LiveSummary } from '../domain/live-summary';
@@ -778,6 +781,40 @@ describe('límites', () => {
     expect((await create(big as LiveMatch, newEditKey())).status).toBe(413);
     // Con un secreto falso no se dice nada del tamaño: no revela si el partido existe.
     expect((await send(padded as LiveMatch, newEditKey())).status).toBe(403);
+  });
+
+  it('un partido largo de cinco sets con rotación y cambios de los dos equipos cabe', async () => {
+    const key = newEditKey();
+    let match = createLiveMatch({
+      teams: { A: { name: 'x'.repeat(100), color: '#1d4ed8' }, B: { name: 'y'.repeat(100), color: '#b91c1c' } },
+      bestOf: 5,
+      firstServe: 'A',
+    });
+    await created(match, key);
+    const add = (event: NewEvent) => {
+      match = { ...match, events: [...match.events, createEvent(event)], revision: match.revision + 1 };
+    };
+    const videoTimeMs = null;
+    for (const [set, last] of [[0, 35], [1, 35], [2, 35], [3, 35], [4, 20]] as const) {
+      const winner = set % 2 === 0 ? 'A' : 'B';
+      const loser = winner === 'A' ? 'B' : 'A';
+      if (set > 0) match = startNextSet(match, winner);
+      for (const team of ['A', 'B'] as const) {
+        add({ type: 'lineup', team, videoTimeMs, payload: { positions: [10, 11, 12, 13, 14, 15], libero: 99, liberoFor: [10, 13] } });
+        // Seis cambios por equipo y set.
+        for (let i = 0; i < 6; i++) add({ type: 'substitution', team, videoTimeMs, payload: { out: 10 + i, in: 20 + i } });
+      }
+      // Todos los puntos menos el último, por fallo de saque: lo que más ocupa.
+      for (let i = 0; i < last - 2; i++) {
+        for (const team of [winner, loser] as const) add({ type: 'point', team, videoTimeMs, payload: { serviceError: true } });
+      }
+      match = scorePoint(scorePoint(match, winner), winner);
+      match = closeSet(match);
+    }
+    expect(viewLiveMatch(match).phase).toBe('finished');
+    const bytes = new TextEncoder().encode(JSON.stringify({ deviceId: DEVICE, match })).length;
+    expect(bytes).toBeLessThan(MAX_BODY_BYTES * 0.8);
+    expect((await send(match, key)).status).toBe(200);
   });
 
   it('rechaza sin leerlo un cuerpo que anuncia ser mayor que el máximo', async () => {

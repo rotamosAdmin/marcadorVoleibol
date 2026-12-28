@@ -19,6 +19,7 @@ const MIGRATIONS: readonly Migration[] = [
   toVersion5,
   toVersion6,
   toVersion7,
+  toVersion8,
 ];
 
 export function migrate(
@@ -119,6 +120,11 @@ function toVersion6(raw: RawPackage): RawPackage {
 
 /** «Jugar todos los sets» es opcional: sin él, el partido termina al tener ganador (T1). */
 function toVersion7(raw: RawPackage): RawPackage {
+  return raw;
+}
+
+/** La rotación, los cambios y los fallos de saque son nuevos: lo de la versión 7 vale tal cual (D8). */
+function toVersion8(raw: RawPackage): RawPackage {
   return raw;
 }
 
