@@ -102,6 +102,8 @@ export function eventDialog({ title, teams, drafts, signal }: EventDialogOptions
         };
         break;
       }
+      case 'lineup':
+      case 'substitution':
       case 'set_end':
       case 'match_end':
         read = (videoTimeMs) => ({ ...draft, videoTimeMs });

@@ -15,7 +15,7 @@ import type {
 import type { Sponsor } from './sponsor';
 
 /** La que se sabe leer. Al exportar se usa `packageVersion`. */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /** Desde qué versión existe cada cosa que puede usar un proyecto (P5). */
 export const VERSION_OF = {
@@ -29,6 +29,8 @@ export const VERSION_OF = {
   sponsorPieces: 6,
   /** Se juegan todos los sets: `rules.playAllSets` (T5 de `jugar-todos-los-sets`). */
   playAllSets: 7,
+  /** Dorsales, cambios o fallos de saque en `events` (D8 de `rotaciones-en-directo`). */
+  rotation: 8,
 } as const;
 
 /**
@@ -42,12 +44,19 @@ export function packageVersion({
   sponsorPieces = [],
 }: Pick<Project, 'rules' | 'events' | 'presentation' | 'sponsorPieces'>): number {
   const friendly = rules.bestOf === 'friendly' || events.some(({ type }) => type === 'match_end');
+  const rotation = events.some(
+    (event) =>
+      event.type === 'lineup' ||
+      event.type === 'substitution' ||
+      (event.type === 'point' && event.payload.serviceError),
+  );
   return Math.max(
     VERSION_OF.base,
     friendly ? VERSION_OF.friendly : 0,
     presentation.cover.design ? VERSION_OF.coverDesign : 0,
     sponsorPieces.length > 0 ? VERSION_OF.sponsorPieces : 0,
     rules.playAllSets ? VERSION_OF.playAllSets : 0,
+    rotation ? VERSION_OF.rotation : 0,
   );
 }
 

@@ -448,6 +448,46 @@ export function allSetsProject(): Project {
   };
 }
 
+/**
+ * El mismo partido que `sampleProject`, anotado con rotación (versión 8 del paquete): dorsales en cada
+ * set, cambios y un fallo de saque. El marcador es idéntico.
+ */
+export function rotationProject(): Project {
+  const sample = sampleProject();
+  const common = (id: number, videoTimeMs: number) => ({ id: uuid(id), videoTimeMs, recordedAt: RECORDED_AT });
+  const lineup = (id: number, time: number, positions: readonly number[]): MatchEvent => ({
+    ...common(id, time),
+    type: 'lineup',
+    team: 'A',
+    payload: { positions, libero: 1, liberoFor: [12, 3] },
+  });
+  const substitution = (id: number, time: number, out: number, entering: number): MatchEvent => ({
+    ...common(id, time),
+    type: 'substitution',
+    team: 'A',
+    payload: { out, in: entering },
+  });
+  /** Tras cada evento de `sampleProject`, por su posición en la lista. */
+  const added = new Map<number, MatchEvent>([
+    [0, lineup(0xb1, 2000, [14, 7, 12, 10, 9, 3])],
+    // Durante el letrero del tiempo muerto.
+    [5, substitution(0xb2, 28_000, 7, 5)],
+    [10, lineup(0xb3, 45_000, [14, 7, 12, 10, 9, 3])],
+    [11, substitution(0xb4, 47_500, 3, 8)],
+  ]);
+  return {
+    ...sample,
+    id: uuid(0xa6),
+    match: { ...sample.match, name: 'Con rotación' },
+    events: sample.events.flatMap((event, index) => {
+      const extra = added.get(index);
+      // El segundo punto lo gana el visitante con el saque del local.
+      const kept = event.type === 'point' && index === 2 ? { ...event, payload: { serviceError: true } as const } : event;
+      return extra ? [kept, extra] : [kept];
+    }),
+  };
+}
+
 /** Paquete con algunos archivos cambiados; `null` los quita. */
 export async function packWith(changes: Record<string, string | null>): Promise<Blob> {
   const files = await packageFiles(sampleProject(), SAMPLE_OPTIONS);

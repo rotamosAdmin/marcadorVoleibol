@@ -13,6 +13,7 @@ import {
   incompleteProject,
   lastSetProject,
   presentationProject,
+  rotationProject,
   SAMPLE_OPTIONS,
   sampleProject,
   sponsorsProject,
@@ -30,6 +31,7 @@ it.each<[string, Project]>([
   ['cover-over.zip', coverOverProject()],
   ['sponsors.zip', sponsorsProject()],
   ['all-sets.zip', allSetsProject()],
+  ['rotation.zip', rotationProject()],
 ])('%s', async (name, project) => {
   // Las pruebas se ejecutan desde `web/`.
   const path = `../fixtures/${name}`;

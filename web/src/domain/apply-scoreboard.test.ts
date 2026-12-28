@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyScoreboard, hasDefaultTeamNames } from './apply-scoreboard';
 import { createProject } from './create-project';
-import { correction, points, serve, setEnd, setStart, s, timeout } from './match-log.testing';
+import { correction, LINEUP, lineup, points, serve, serviceError, setEnd, setStart, s, substitution, timeout } from './match-log.testing';
 import { currentState, replay } from './match-state';
 import type { Project } from './project';
 
@@ -127,6 +127,16 @@ describe('aplicar un marcador al proyecto', () => {
       );
     });
     expect(currentState(result).setsWon).toEqual(s(0, 2));
+  });
+
+  it('al intercambiar los equipos, los dorsales, los cambios y los fallos de saque pasan al otro', () => {
+    const events = [setStart({ serving: 'B' }), lineup('A'), substitution('A', 7, 5), serviceError('A')];
+    const imported = { ...annotated(), events };
+    const { set } = currentState(applyScoreboard(prepared(), imported, { ...keep, swapTeams: true }));
+    expect(set).toMatchObject({ score: s(0, 1), serving: 'B' });
+    expect(set!.lineups).toEqual({ B: { ...LINEUP, positions: [5, 12, 10, 9, 3, 14] } });
+    const { events: swapped } = applyScoreboard(prepared(), imported, { ...keep, swapTeams: true });
+    expect(swapped.at(-1)).toMatchObject({ type: 'point', team: 'B', payload: { serviceError: true } });
   });
 
   it('intercambiar dos veces deja el partido como estaba', () => {

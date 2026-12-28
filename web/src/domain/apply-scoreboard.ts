@@ -89,6 +89,8 @@ function swapEvent(event: MatchEvent): MatchEvent {
     case 'point':
     case 'timeout':
     case 'serve_change':
+    case 'lineup':
+    case 'substitution':
       return { ...event, team: other(event.team) };
     case 'set_start': {
       const { score, serving, timeouts } = event.payload;

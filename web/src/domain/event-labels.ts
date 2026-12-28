@@ -7,6 +7,8 @@ export const EVENT_LABELS: Record<MatchEventType, string> = {
   timeout: 'Tiempo muerto',
   serve_change: 'Cambio de saque',
   score_correction: 'Corrección',
+  lineup: 'Dorsales',
+  substitution: 'Cambio',
   set_end: 'Final de set',
   match_end: 'Fin del partido',
 };

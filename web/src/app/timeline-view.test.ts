@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProject } from '../domain/create-project';
 import { appendEvent, createEvent, type NewEvent } from '../domain/event-list';
+import { lineup, substitution } from '../domain/match-log.testing';
 import type { MatchEvent, Project } from '../domain/project';
 import { proposeSet } from '../domain/volleyball-rules';
 import { MemoryProjectRepository } from '../services/memory-repositories.testing';
@@ -77,6 +78,23 @@ describe('Cronología: corregir un evento', () => {
     expect(rowCount()).toBe(4);
     expect(view.textContent).toContain('Eventos: 4. Con avisos: 0.');
     expect(view.querySelector('.timeline__detail')!.textContent).toContain('Set 1 · 0-0');
+  });
+
+  it('muestra los dorsales y los cambios, y al editar su tiempo no los toca', async () => {
+    const played = playedProject();
+    const [start, ...rest] = played.events;
+    await mount({ ...played, events: [start!, lineup('A', {}, 1000), substitution('A', 7, 5, 2000), ...rest] });
+    const types = [...view.querySelectorAll('.timeline__type')].map((node) => node.textContent);
+    expect(types.slice(1, 3)).toEqual([
+      'Dorsales: 14, 7, 12, 10, 9, 3 · Leonas',
+      'Cambio: entra el 5 por el 7 · Leonas',
+    ]);
+    act('Editar el evento 3');
+    await dialogOpened();
+    type(labelled(dialog(), TIME), '0:03');
+    submit(dialog().querySelector('form')!);
+    await dialogClosed();
+    expect((await saved())[2]).toEqual({ ...original.events[2], videoTimeMs: 3000 });
   });
 
   it('cambiar el equipo de un punto lo guarda en ese evento y deja los demás', async () => {

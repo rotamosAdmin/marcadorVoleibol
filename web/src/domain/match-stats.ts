@@ -174,6 +174,8 @@ function collect(drafts: SetDraft[], { event, state, issues }: MatchStep): void 
       if (issues.length === 0) set.closed = event;
       break;
     case 'serve_change':
+    case 'lineup':
+    case 'substitution':
       return;
   }
   set.winner = state.setWinner;

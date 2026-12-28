@@ -13,6 +13,10 @@ export function describeEvent(event: MatchEvent, { teams }: Pick<Project, 'teams
       return `saque para ${teams[event.team].name}`;
     case 'score_correction':
       return `corrección a ${event.payload.score.A}-${event.payload.score.B}`;
+    case 'lineup':
+      return `dorsales de ${teams[event.team].name}`;
+    case 'substitution':
+      return `cambio de ${teams[event.team].name}: entra el ${event.payload.in} por el ${event.payload.out}`;
     case 'set_end':
       return 'final de set';
     case 'match_end':

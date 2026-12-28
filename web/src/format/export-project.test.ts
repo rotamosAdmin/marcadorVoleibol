@@ -4,6 +4,8 @@ import { APP_VERSION } from '../domain/app-info';
 import { createProject } from '../domain/create-project';
 import type { ProjectFile, TimelineFile, VersionFile } from '../domain/package-format';
 import type { CoverBackground, Project } from '../domain/project';
+import { lineup, point, serviceError, substitution } from '../domain/match-log.testing';
+import { replay } from '../domain/match-state';
 import { exportFileName, packageFiles } from './export-project';
 import { activeDesign } from '../domain/designs';
 import { drawCover, drawLineup, INTRO_LOGO_SIZE } from '../domain/presentation-svg';
@@ -13,6 +15,7 @@ import {
   friendlyProject,
   incompleteProject,
   presentationProject,
+  rotationProject,
   SAMPLE_OPTIONS,
   sampleProject,
   sponsorsProject,
@@ -101,6 +104,15 @@ describe('contenido', () => {
       expect(await version(customCoverProject())).toBe(5);
       expect(await version(withCover(official(), cover))).toBe(5);
       expect(await version(withCover(friendlyProject(), cover))).toBe(5);
+    });
+
+    it('dorsales, un cambio o un fallo de saque llevan la 8; sin ellos, la de siempre', async () => {
+      const sample = sampleProject();
+      expect(await version(rotationProject())).toBe(8);
+      for (const event of [lineup('A'), substitution('A', 7, 5), serviceError('A')]) {
+        expect(await version({ ...sample, events: [...sample.events, event] })).toBe(8);
+      }
+      expect(await version({ ...sample, events: [...sample.events, point('A')] })).toBe(3);
     });
 
     it('basta con mover un elemento o poner la portada encima del vídeo', async () => {
@@ -493,5 +505,17 @@ describe('patrocinadores', () => {
     const empty = project.sponsorPieces!.map((piece) => ({ ...piece, sponsorIds: [] }));
     expect((await pack({ ...project, sponsorPieces: empty })).timeline).not.toHaveProperty('sponsors');
     expect((await pack({ ...project, events: [] })).timeline).not.toHaveProperty('closing');
+  });
+});
+
+describe('rotación (versión 8)', () => {
+  it('el marcador del vídeo es idéntico con ella y sin ella', async () => {
+    const project = rotationProject();
+    expect(replay(project).flatMap(({ issues }) => issues)).toEqual([]);
+    const [plain, rotated] = await Promise.all([pack(sampleProject()), pack(project)]);
+    // `sources` son las huellas de los archivos de origen, que sí cambian.
+    expect({ ...rotated.timeline, sources: null }).toEqual({ ...plain.timeline, sources: null });
+    const frames = ({ names, text }: typeof plain) => names.filter(isFrame).map((name) => [name, text(name)]);
+    expect(frames(rotated)).toEqual(frames(plain));
   });
 });

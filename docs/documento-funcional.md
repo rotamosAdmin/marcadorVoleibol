@@ -60,7 +60,7 @@ Una dirección que no se reconoce (`#/…`) lleva a la portada; una ruta que no 
 |---|---|
 | **Equipo A / Equipo B** | Local y visitante |
 | **Proyecto** | Un partido en el programa de Windows: datos, equipos, reglas, eventos, diseños y el vídeo elegido. Un proyecto corresponde a un archivo de vídeo |
-| **Evento** | Algo que ocurre en el partido: *Inicio de set*, *Punto*, *Tiempo muerto*, *Cambio de saque*, *Corrección*, *Final de set* y, en un amistoso, *Fin del partido*. El marcador se calcula a partir de ellos |
+| **Evento** | Algo que ocurre en el partido: *Inicio de set*, *Punto*, *Tiempo muerto*, *Cambio de saque*, *Corrección*, *Final de set* y, en un amistoso, *Fin del partido*. Un partido importado puede traer además *Dorsales* y *Cambio* (la rotación de un equipo), que no cambian el marcador. El marcador se calcula a partir de ellos |
 | **Tiempo del vídeo** | Momento de la grabación en que ocurre un evento |
 | **Reglas oficiales** | Sets a 25 puntos, salvo el último, a 15, con diferencia de 2; dos tiempos muertos por set y equipo; al mejor de 3 o de 5 sets |
 | **Amistoso** | Partido sin número de sets fijo: todos los sets con la misma regla (25 puntos y diferencia de 2 por defecto) y sin set decisivo. Termina cuando la persona lo indica; un set se puede cerrar con cualquier marcador (con empate, queda sin ganador) |
@@ -782,7 +782,7 @@ Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproduc
 
 **Acciones generales:** **Deshacer**, **Rehacer**, **Añadir al final**, **Eliminar marcados (N)**.
 
-**Lista:** una fila por evento, con una casilla para marcarlo, el tiempo del vídeo, el tipo y el equipo, el set, el marcador y quién saca (en **Fin del partido**, los sets ganados y quién gana, o «empate»), y las acciones (debajo, en una ventana estrecha). **Marcar todos los que se muestran** encabeza la lista.
+**Lista:** una fila por evento, con una casilla para marcarlo, el tiempo del vídeo, el tipo y el equipo, el set, el marcador y quién saca (en **Fin del partido**, los sets ganados y quién gana, o «empate»; en **Dorsales**, los seis, de la posición 1 a la 6; en **Cambio**, quién entra y por quién), y las acciones (debajo, en una ventana estrecha). **Marcar todos los que se muestran** encabeza la lista.
 
 | Botón | Acción |
 |---|---|
@@ -795,7 +795,7 @@ Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproduc
 
 #### Avisos
 
-Cada problema aparece bajo su fila en una etiqueta naranja con ⚠: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**. Un **Fin del partido** que queda en mitad de un set, antes de que se cierre, repetido o en un partido al mejor de 3 o de 5 se señala con su motivo y no tiene efecto.
+Cada problema aparece bajo su fila en una etiqueta naranja con ⚠: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**. Un **Fin del partido** que queda en mitad de un set, antes de que se cierre, repetido o en un partido al mejor de 3 o de 5 se señala con su motivo y no tiene efecto. Igual, unos **Dorsales** no válidos o un **Cambio** de alguien que no está en el campo o por alguien que ya está.
 
 ![Filas con avisos](capturas/exe-24-cronologia-avisos.png)
 
@@ -809,6 +809,7 @@ Campos comunes: **Tipo** (solo al insertar) y **Tiempo del vídeo** (vacío: pen
 | Corrección | Marcador del set |
 | Inicio de set | Número de set, saque, marcador inicial, tiempos muertos pedidos y reglas |
 | Final de set, Fin del partido | Ninguno más |
+| Dorsales, Cambio | Ninguno más; no se pueden insertar, solo llegan al importar un partido |
 
 Al insertar un inicio de set, el saque propuesto es el contrario al del último inicio de set anterior a esa posición (o el del estado inicial si no hay ninguno); se puede cambiar en el diálogo.
 

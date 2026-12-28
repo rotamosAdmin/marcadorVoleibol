@@ -279,7 +279,12 @@ interface PointEvent extends EventBase {
   readonly type: 'point';
   /** Equipo que anota. */
   readonly team: TeamId;
-  readonly payload: EmptyPayload;
+  readonly payload: PointPayload;
+}
+
+export interface PointPayload {
+  /** El rival ha fallado el saque; si no, falta. Si quien anota ya sacaba, no cuenta (D1). */
+  readonly serviceError?: true;
 }
 
 interface TimeoutEvent extends EventBase {
@@ -317,12 +322,43 @@ interface MatchEndEvent extends EventBase {
   readonly payload: EmptyPayload;
 }
 
+/** Los dorsales de un equipo en el campo (D1 de `rotaciones-en-directo`). */
+export interface Lineup {
+  /** Seis dorsales, de la posición 1 a la 6: quienes juegan, nunca el líbero. */
+  readonly positions: readonly number[];
+  readonly libero: number | null;
+  /** Por quiénes entra el líbero: hasta dos dorsales de `positions`, en posiciones opuestas. */
+  readonly liberoFor: readonly number[];
+}
+
+/** Dorsales puestos o corregidos, en valor absoluto. */
+interface LineupEvent extends EventBase {
+  readonly type: 'lineup';
+  readonly team: TeamId;
+  readonly payload: Lineup;
+}
+
+export interface Substitution {
+  /** Dorsal de quien sale. */
+  readonly out: number;
+  /** Dorsal de quien entra. */
+  readonly in: number;
+}
+
+interface SubstitutionEvent extends EventBase {
+  readonly type: 'substitution';
+  readonly team: TeamId;
+  readonly payload: Substitution;
+}
+
 export type MatchEvent =
   | SetStartEvent
   | PointEvent
   | TimeoutEvent
   | ServeChangeEvent
   | ScoreCorrectionEvent
+  | LineupEvent
+  | SubstitutionEvent
   | SetEndEvent
   | MatchEndEvent;
 
