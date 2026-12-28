@@ -2,15 +2,18 @@
 // en memoria que en Upstash. `rate-limits.test.ts` lo ejecuta contra `MemoryLimits` y `upstashLimits`.
 // Las ventanas son de un segundo para poder esperar de verdad contra Redis.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LIMITS, type Limits, type RateLimits } from './rate-limits';
+import { EVERYONE, LIMITS, type Limits, type RateLimits } from './rate-limits';
 
 export const WINDOW_MS = 1_000;
 
-/** `miss` y `read` con ventanas cortas; las demás reglas no se prueban aquí. */
+/** `miss`, `read` y las de los clubes con ventanas cortas; las demás reglas no se prueban aquí. */
 export const CONTRACT_LIMITS: Limits = {
   ...LIMITS,
   miss: { requests: 3, windowMs: WINDOW_MS },
   read: { requests: 5, windowMs: WINDOW_MS },
+  partner: { requests: 3, windowMs: WINDOW_MS },
+  createAll: { requests: 2, windowMs: WINDOW_MS },
+  partnerCreateAll: { requests: 1, windowMs: WINDOW_MS },
 };
 
 export interface LimitsSetup {
@@ -78,6 +81,23 @@ export function rateLimitsContract(name: string, setup: () => LimitsSetup, timeo
       await wait(0.3 * WINDOW_MS);
       // Una ventana fija dejaría pasar las tres.
       expect(await sequentialHits(3)).toContain(false);
+    });
+
+    it('cuenta las peticiones de cada club por separado', async () => {
+      await startOfWindow();
+      const [marea, norte] = [`cv-marea-${origin}`, `cv-norte-${origin}`];
+      for (let i = 0; i < 3; i++) expect(await limits.hit('partner', marea)).toBe(true);
+      expect(await limits.hit('partner', marea)).toBe(false);
+      expect(await limits.hit('partner', norte)).toBe(true);
+    });
+
+    it('los topes diarios del público y de los clubes no se afectan', async () => {
+      await startOfWindow();
+      expect(await limits.hit('partnerCreateAll', EVERYONE)).toBe(true);
+      expect(await limits.hit('partnerCreateAll', EVERYONE)).toBe(false);
+      expect(await limits.hit('createAll', EVERYONE)).toBe(true);
+      expect(await limits.hit('createAll', EVERYONE)).toBe(true);
+      expect(await limits.hit('createAll', EVERYONE)).toBe(false);
     });
 
     it('cuenta cada origen y cada regla por separado', async () => {

@@ -1,5 +1,5 @@
-// Límites de consultas con ventana deslizante (L9), por red de origen (`networkOf`) o, los globales,
-// para toda la web. Lo que sirve la caché de la CDN (L5) no llega a las funciones, así que no cuenta.
+// Límites de consultas con ventana deslizante (L9), por red de origen (`networkOf`), por club
+// (`partner`) o, los globales, para toda la web. Lo que sirve la caché de la CDN (L5) no llega a las funciones, así que no cuenta.
 // Aquí solo están los límites y la interfaz; los adaptadores son `upstash-limits.ts` (producción) y
 // `MemoryLimits` (`memory-store.ts`, pruebas y `npm run dev`).
 
@@ -10,10 +10,15 @@ export const LIMITS = {
   /** Crear partidos desde una red: de sobra para un día de torneo. */
   create: { requests: 10, windowMs: HOUR },
   /**
-   * Partidos nuevos en toda la web. Con 96 KB por partido (`MAX_BODY_BYTES`) y 30 días de caducidad,
-   * como mucho 60 × 30 × 96 KB ≈ 170 MB: la base de datos (250 MB) no se llena.
+   * Partidos nuevos del público en toda la web. Con 96 KB por partido (`MAX_BODY_BYTES`) y 30 días de caducidad,
+   * como mucho, con los de los clubes, (50 + 30) × 30 × 96 KB ≈ 236 MB: la base de datos (250 MB) no
+   * se llena.
    */
-  createAll: { requests: 60, windowMs: 24 * HOUR },
+  createAll: { requests: 50, windowMs: 24 * HOUR },
+  /** Partidos nuevos de todos los clubes integrados: aparte, para que un tope no agote el otro. */
+  partnerCreateAll: { requests: 30, windowMs: 24 * HOUR },
+  /** Peticiones de un club, por su nombre: salen de servidores que comparten dirección con otros. */
+  partner: { requests: 60, windowMs: MINUTE },
   /**
    * Envíos y relevos desde una red: un dispositivo envía como mucho uno por punto (unos 130 por hora),
    * así que caben varias pistas en la misma wifi.

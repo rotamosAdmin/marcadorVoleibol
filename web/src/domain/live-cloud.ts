@@ -1,6 +1,10 @@
 // Lo que comparten quien anota, quien sigue el partido y el servidor (L4, L6): el formato que guarda
 // la nube, las credenciales y las peticiones a `api/`.
-import type { LiveMatch } from './live-match';
+import type { LiveMatch, LiveTeam } from './live-match';
+import type { BestOf, PerTeam } from './project';
+
+/** Dirección de la web publicada. */
+export const PUBLIC_WEB_URL = 'https://marcador.rotamos.es';
 
 /**
  * Lo que guarda la nube de un partido: sin el id, que forma parte del enlace de edición, ni el
@@ -65,6 +69,11 @@ export function parseLiveReference(input: string): LiveReference {
   return { kind: EDIT_LINK.test(input) ? 'edit-link' : 'invalid' };
 }
 
+/** Dirección para anotar un partido; con `editKey`, el enlace de edición, que se pasa a quien toma el relevo. */
+export function liveHash(matchId: string, editKey?: string): string {
+  return `#/anotar/${matchId}` + (editKey ? `?k=${editKey}` : '');
+}
+
 export function newReadCode(): string {
   // Se descartan los bytes del final para que todas las letras salgan con la misma probabilidad.
   const limit = 256 - (256 % READ_CODE_ALPHABET.length);
@@ -114,6 +123,23 @@ export interface SendMatchRequest {
 /** `POST /api/matches/<id>/control`: este dispositivo pasa a ser el que anota. */
 export interface TakeControlRequest {
   readonly deviceId: string;
+  /**
+   * Solo si nadie ha empezado a anotarlo (D4 de `integrar-con-rotamos`): si ya lo anota otro
+   * dispositivo, 409 con `MatchConflict`, en lugar de quitárselo.
+   */
+  readonly onlyIfUnstarted?: boolean;
+}
+
+/** Respuesta de `GET /api/matches/<id>`: el partido sigue en la nube y el secreto es el suyo. */
+export interface MatchCheck {
+  /** Algún dispositivo ha empezado a anotarlo. Es `false` en los que ha creado la aplicación de un club. */
+  readonly started: boolean;
+  /** Los datos para empezarlo; solo si no ha empezado. */
+  readonly match?: {
+    readonly teams: PerTeam<LiveTeam>;
+    readonly bestOf: BestOf;
+    readonly playAllSets?: boolean;
+  };
 }
 
 /** `DELETE /api/matches/<id>` (D7): solo lo puede borrar el dispositivo que tiene el control. */
@@ -128,7 +154,10 @@ export interface MatchSaved {
   readonly revision: number;
 }
 
-/** 409 al enviar: lo envía otro dispositivo, o la nube ya tiene una revisión más reciente. */
+/**
+ * 409 al enviar, si lo anota otro dispositivo o la nube ya tiene una revisión más reciente, y al
+ * empezar (`onlyIfUnstarted`), si ya lo anota otro dispositivo.
+ */
 export interface MatchConflict {
   readonly reason: 'device' | 'revision';
   readonly revision: number;

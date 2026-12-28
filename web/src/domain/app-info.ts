@@ -1,4 +1,5 @@
 // Constantes de la aplicación. Sin dependencias de la interfaz ni del navegador.
+import { PUBLIC_WEB_URL } from './live-cloud';
 
 /** La de `__version__` en `renderer/src/volleyscore_renderer/__init__.py`, fijada al compilar (`vite.config.ts`). */
 declare const __APP_VERSION__: string;
@@ -28,4 +29,4 @@ export function formatBuildDate(date: string): string {
  * `VITE_LIVE_CLOUD_URL` la cambia al compilar, para probar con `npm run dev` o una versión de prueba.
  */
 export const PUBLISHED_WEB_URL: string =
-  (import.meta.env.VITE_LIVE_CLOUD_URL as string | undefined) || 'https://marcador.rotamos.es';
+  (import.meta.env.VITE_LIVE_CLOUD_URL as string | undefined) || PUBLIC_WEB_URL;
