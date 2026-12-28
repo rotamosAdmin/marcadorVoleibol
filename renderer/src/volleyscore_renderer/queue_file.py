@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .image_adjustments import NO_ADJUSTMENTS, ImageAdjustments, parse_adjustments
 from .size_limit import QUALITIES, parse_limit
 from .windows_files import write_safely
 
@@ -45,12 +46,13 @@ class Order:
     quality: Quality
     size_limit: SizeLimit | None
     short_side: int | None
+    image: ImageAdjustments = NO_ADJUSTMENTS
 
     @staticmethod
     def of(job: RenderJob) -> Order:
         return Order(
             job.package, job.package.name, job.video.path, job.folder, job.name, job.quality, job.size_limit,
-            job.short_side,
+            job.short_side, job.image,
         )  # fmt: skip
 
 
@@ -84,6 +86,8 @@ class Entry:
             "mode": "slow" if limit and limit.slow else "fast",
             "shortSide": order.short_side,
             "partial": self.partial,
+            # Optional, as a queue saved before they existed does not have it (D7 of `ajustes-de-imagen`).
+            **({"image": order.image.details()} if order.image else {}),
         }
 
 
@@ -134,10 +138,11 @@ def parse(entry: dict) -> Entry | None:
             raise ValueError("Invalid entry")
         project_id, project_name, video, folder, name = texts
         partial = entry.get("partial")
+        image = parse_adjustments(entry.get("image"))
     except (KeyError, StopIteration, TypeError, ValueError):
         _log.warning("Ignoring a saved video that is not valid: %r", entry)
         return None
-    order = Order(None, project_name, Path(video), Path(folder), name, quality, limit, short_side)
+    order = Order(None, project_name, Path(video), Path(folder), name, quality, limit, short_side, image)
     return Entry(
         job_id, project_id, entry["state"], order, stamp, partial if isinstance(partial, str) else None
     )

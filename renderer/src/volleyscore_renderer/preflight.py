@@ -1,6 +1,7 @@
 """Everything that has to be known before starting: what prevents it and what the user has to accept. Also
 what the interface shows of a video and of a size limit while they are chosen."""
 
+import base64
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,6 +12,7 @@ from .errors import RendererError
 from .ffmpeg_tools import FFmpegTools, find_ffmpeg
 from .project_package import ProjectPackage, read_package
 from .size_limit import LimitEstimate, Option, estimate_limit, format_size, parse_limit
+from .video_frame import read_frame
 from .video_info import VideoInfo, original_bytes, probe_video
 
 _log = logging.getLogger(__name__)
@@ -160,6 +162,20 @@ def check_limit(path: Path, max_bytes: int, mode: str, intro_ms: int = 0, closin
     )
     errors = [] if estimate.fits else [too_small(estimate)]
     return {"errors": errors, "limit": limit_details(estimate)}
+
+
+def video_frame(path: Path, ms: int) -> dict:
+    """A picture of the recording at `ms`, a JPEG in base64, with the color matrix the adjustments need;
+    `errors` if it cannot be read."""
+    if isinstance(ms, bool) or not isinstance(ms, int) or ms < 0:
+        raise ValueError("Invalid moment")
+    try:
+        frame = read_frame(_probe_cached(path), ms, find_ffmpeg())
+    except RendererError as error:
+        _log.warning("%s (video: %s, ms: %s)", error, path, ms)
+        return {"errors": [str(error)], "frame": None}
+    image = base64.b64encode(frame.jpeg).decode("ascii")
+    return {"errors": [], "frame": {"image": image, "matrix": frame.matrix}}
 
 
 def too_small(estimate: LimitEstimate) -> str:

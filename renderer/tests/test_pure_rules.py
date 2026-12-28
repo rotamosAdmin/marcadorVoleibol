@@ -17,7 +17,7 @@ TOOLS = (
 )
 
 
-@pytest.mark.parametrize("module", ["size_limit", "sponsor_timing"])
+@pytest.mark.parametrize("module", ["image_adjustments", "size_limit", "sponsor_timing"])
 def test_they_do_not_load_the_tools(module):
     """In a new process: in this one the other tests have already loaded everything."""
     code = (

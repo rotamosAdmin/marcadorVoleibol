@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .errors import RendererError
+from .image_adjustments import NO_ADJUSTMENTS, ImageAdjustments
 from .intro import ClosingImage, IntroImages, audio_filter, silence_until
 from .overlay import KEEP_TIMESTAMPS, Overlay, composition_filter
 from .size_limit import (
@@ -90,12 +91,13 @@ def mp4_args(
     *,
     size: tuple[int, int] | None = None,
     pass_number: int | None = None,
+    image: ImageAdjustments = NO_ADJUSTMENTS,
 ) -> list[str]:
     """To be run in the overlay folder, where the images of the screens also are. All of them prepared for
     `size`, that of the result if it is not that of the video.
 
-    The first of two passes only writes the analysis, in that folder. Without screens, size or limit, the same
-    command as before they existed.
+    The first of two passes only writes the analysis, in that folder. Without screens, size, limit or image
+    adjustments, the same command as before they existed.
     """
     width, height = size or (video.width, video.height)
     if width % 2 or height % 2:
@@ -103,7 +105,7 @@ def mp4_args(
             f"El vídeo mide {width}x{height} píxeles y el vídeo final solo admite medidas pares."
         )
     encoding = quality if isinstance(quality, Encoding) else Encoding(quality.preset, quality.crf)
-    graph = composition_filter(video, overlay, intro, closing, size=size)
+    graph = composition_filter(video, overlay, intro, closing, size=size, image=image)
     analysis = encoding.passes == 2 and pass_number == 1
     total_ms = None
     if closing:

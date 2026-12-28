@@ -48,6 +48,7 @@ beforeEach(() => {
     check_video: async () => Promise.reject(new Error()),
     play_video: async () => null,
     estimate_limit: async () => ({ errors: [], limit: null }),
+    video_frame: async () => ({ errors: [], frame: null }),
     prepare_video: async () => ({ id: '1', errors: [], warnings: [] }),
     enqueue_video: async () => 1,
     video_queue: async () => ({ paused: false, jobs: [] }),
@@ -334,7 +335,7 @@ it('para generar se pasa el ZIP en base64', async () => {
     shortSide: null,
   } as const;
   await createDesktop(api).prepareVideo('a', zip, options);
-  expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast', 'Set 1', null, 'fast', null);
+  expect(prepare).toHaveBeenCalledWith('a', 'AP+A', 'C:\\v.mp4', 'C:\\', 'fast', 'Set 1', null, 'fast', null, null);
 });
 
 it('con peso máximo se pasan el peso, el modo y la resolución aceptada', async () => {
@@ -349,7 +350,18 @@ it('con peso máximo se pasan el peso, el modo y la resolución aceptada', async
     shortSide: 1080,
   } as const;
   await createDesktop(api).prepareVideo('a', new Blob([]), options);
-  expect(prepare).toHaveBeenCalledWith('a', '', 'C:\\v.mp4', 'C:\\', 'fast', null, 2_000_000_000, 'slow', 1080);
+  expect(prepare).toHaveBeenCalledWith(
+    'a',
+    '',
+    'C:\\v.mp4',
+    'C:\\',
+    'fast',
+    null,
+    2_000_000_000,
+    'slow',
+    1080,
+    null,
+  );
 });
 
 it('estimar el peso máximo pasa el vídeo, el peso, el modo, la presentación y la pantalla final', async () => {

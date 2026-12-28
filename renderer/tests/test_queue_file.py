@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from volleyscore_renderer import queue_file
+from volleyscore_renderer.image_adjustments import NO_ADJUSTMENTS, ImageAdjustments
 from volleyscore_renderer.queue_file import Entry, Order, parse, read, write
 from volleyscore_renderer.size_limit import BALANCED, HIGH, SizeLimit
 
@@ -48,6 +49,18 @@ def test_without_size_limit():
     assert entry.saved()["maxBytes"] is None and entry.saved()["mode"] == "fast"
 
 
+def test_image_adjustments():
+    image = {"brightness": 30, "contrast": 0, "shadows": -5, "saturation": 0, "temperature": 0}
+    entry = parse(saved(image=image))
+    assert entry.order.image == ImageAdjustments(brightness=30, shadows=-5)
+    assert entry.saved() == saved(image=image)
+
+
+def test_queue_from_before_the_image_adjustments():
+    entry = parse(saved())
+    assert entry.order.image == NO_ADJUSTMENTS and "image" not in entry.saved()
+
+
 def test_the_unfinished_file_only_if_it_is_text():
     assert parse(saved(partial=r"C:\Vídeos\Set 1.partial.mp4")).partial == r"C:\Vídeos\Set 1.partial.mp4"
     assert parse(saved(partial=3)).partial is None
@@ -71,6 +84,8 @@ def test_the_unfinished_file_only_if_it_is_text():
     {"projectName": None},
     {"video": 3},
     {"state": "done"},
+    {"image": {"brightness": 101}},
+    {"image": 30},
 ])  # fmt: skip
 def test_entries_that_are_not_valid(changes):
     assert parse(saved(**changes)) is None

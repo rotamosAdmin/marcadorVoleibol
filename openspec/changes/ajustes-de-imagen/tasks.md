@@ -4,12 +4,12 @@ Cada grupo es una incidencia y un PR. El 2 y el 3 dependen del 1; el 4, del 2 y 
 
 ## 1. Renderer: aplicar los ajustes y dar una imagen
 
-- [ ] 1.1 `ImageAdjustments` y su fórmula en un módulo puro, con validación (D1, D2); pruebas de que 0 no cambia nada y de que la curva de luz nunca se invierte
-- [ ] 1.2 Fichero de casos compartido entre Python y TypeScript, con su prueba en Python (D4)
-- [ ] 1.3 Filtro en la cadena de la grabación (D3); pruebas: sin ajustes, la misma orden que antes; con ajustes, marcador, pantallas y patrocinadores con los mismos colores; grabaciones de rango completo y de 10 bits
-- [ ] 1.4 `RenderJob`, `VideoJobs.prepare`, `Order`, `cola.json` y `prepare_video` con los ajustes (D7); pruebas de reanudar y de una cola antigua
-- [ ] 1.5 `video_frame(video, ms)` en el puente (D4); pruebas con vídeo girado, momento fuera del vídeo y archivo ilegible
-- [ ] 1.6 `pytest`, `ruff` y lo que ejecute CI en `renderer/`; actualizar los módulos en `renderer/README.md`
+- [x] 1.1 `ImageAdjustments` y su fórmula en un módulo puro, con validación (D1, D2); pruebas de que 0 no cambia nada y de que la curva de luz nunca se invierte
+- [x] 1.2 Fichero de casos compartido entre Python y TypeScript, con su prueba en Python (D4)
+- [x] 1.3 Filtro en la cadena de la grabación (D3); pruebas: sin ajustes, la misma orden que antes; con ajustes, marcador, pantallas y patrocinadores con los mismos colores; grabaciones de rango completo y de 10 bits
+- [x] 1.4 `RenderJob`, `VideoJobs.prepare`, `Order`, `cola.json` y `prepare_video` con los ajustes (D7); pruebas de reanudar y de una cola antigua
+- [x] 1.5 `video_frame(video, ms)` en el puente (D4); pruebas con vídeo girado, momento fuera del vídeo y archivo ilegible
+- [x] 1.6 `pytest`, `ruff` y lo que ejecute CI en `renderer/`; actualizar los módulos en `renderer/README.md`
 
 ## 2. Renderer: automático y previsualización
 

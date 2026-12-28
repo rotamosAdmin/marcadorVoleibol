@@ -15,6 +15,7 @@ import pytest
 from volleyscore_renderer import keep_awake, render_job
 from volleyscore_renderer.bridge import Bridge
 from volleyscore_renderer.errors import JobCancelled, RendererError
+from volleyscore_renderer.image_adjustments import NO_ADJUSTMENTS, ImageAdjustments
 from volleyscore_renderer.render_job import GENERATING, Progress, RenderResult, space_shortage
 from volleyscore_renderer.size_limit import SizeLimit
 from volleyscore_renderer.storage import Storage
@@ -37,6 +38,7 @@ class FakeRender:
     def __init__(self):
         self.started: list[str] = []
         self.packages: list[int] = []
+        self.images: list[ImageAdjustments] = []
         self._gates: dict[str, Event] = {}
         self._lock = Lock()
         self.failing: set[str] = set()
@@ -51,6 +53,7 @@ class FakeRender:
         with self._lock:
             self.started.append(job.name)
             self.packages.append(len(job.package.states))
+            self.images.append(job.image)
             self._gates[job.name] = gate
         if self.partial:
             file = job.folder / f"{job.name}.partial.mp4"
@@ -791,6 +794,42 @@ def test_close_and_resume(jobs, prepare, fake, cola, make_package, folder):
         again.close()
 
 
+def test_image_adjustments_are_kept(jobs, prepare, fake, cola):
+    """Those it had when it was queued, also after opening again."""
+    bright = ImageAdjustments(brightness=30)
+    prepare("Set 1", image=bright)
+    prepare("Set 2")
+    prepare("Set 3", image=bright)
+    wait(lambda: fake.started == ["Set 1"])
+    assert fake.images == [bright]
+    jobs.close()
+    again, render = reopen(cola)
+    try:
+        again.resume()
+        idle(again)
+        assert render.started == ["Set 1", "Set 2", "Set 3"]
+        assert render.images == [bright, NO_ADJUSTMENTS, bright]
+    finally:
+        again.close()
+
+
+def test_queue_from_before_the_image_adjustments(jobs, prepare, fake, cola):
+    prepare("Set 1", image=ImageAdjustments(brightness=30))
+    wait(lambda: fake.started)
+    jobs.close()
+    content = saved(cola)
+    assert content["version"] == 1
+    del content["jobs"][0]["image"]
+    (cola / "cola.json").write_text(json.dumps(content), encoding="utf-8")
+    again, render = reopen(cola)
+    try:
+        again.resume()
+        idle(again)
+        assert render.started == ["Set 1"] and render.images == [NO_ADJUSTMENTS]
+    finally:
+        again.close()
+
+
 def test_the_changed_order_is_kept(jobs, prepare, fake, cola):
     prepare("Set 1")
     prepare("Set 2")
@@ -1049,6 +1088,16 @@ def test_bridge(api, jobs, fake, package, video, folder):
     idle(jobs)
     api.resume_videos()
     assert [job["state"] for job in api.video_queue()["jobs"]] == ["cancelled", "done"]
+
+
+def test_bridge_with_image_adjustments(api, jobs, fake, package, video, folder):
+    args = ("id-1", base64.b64encode(package).decode(), str(video), str(folder), "fast", "Set 1")
+    prepared = api.prepare_video(*args, None, "fast", None, {"brightness": 30, "temperature": -7})
+    api.enqueue_video(prepared["id"])
+    wait(lambda: fake.images == [ImageAdjustments(brightness=30, temperature=-7)])
+    for image in ({"brightness": 101}, {"other": 1}, "30"):
+        with pytest.raises(ValueError):
+            api.prepare_video(*args, None, "fast", None, image)
 
 
 @pytest.mark.parametrize("call, args", [
