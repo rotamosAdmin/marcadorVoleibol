@@ -81,6 +81,14 @@ def encoding_for(
     return Encoding(BALANCED.preset, HIGH.crf, max_rate=available)
 
 
+def check_even(width: int, height: int) -> None:
+    """Raises `RendererError` if the MP4 cannot have that size."""
+    if width % 2 or height % 2:
+        raise RendererError(
+            f"El vídeo mide {width}x{height} píxeles y el vídeo final solo admite medidas pares."
+        )
+
+
 def mp4_args(
     video: VideoInfo,
     overlay: Overlay,
@@ -100,10 +108,7 @@ def mp4_args(
     adjustments, the same command as before they existed.
     """
     width, height = size or (video.width, video.height)
-    if width % 2 or height % 2:
-        raise RendererError(
-            f"El vídeo mide {width}x{height} píxeles y el vídeo final solo admite medidas pares."
-        )
+    check_even(width, height)
     encoding = quality if isinstance(quality, Encoding) else Encoding(quality.preset, quality.crf)
     graph = composition_filter(video, overlay, intro, closing, size=size, image=image)
     analysis = encoding.passes == 2 and pass_number == 1

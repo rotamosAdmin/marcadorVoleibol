@@ -39,8 +39,9 @@ class LocalServer:
 
     def __init__(self, interface: Path):
         self.interface = interface.resolve()
-        # The only file served outside the interface.
+        # The only files served outside the interface.
         self.video: Path | None = None
+        self.preview: Path | None = None
         self._plays = 0
         self.code = secrets.token_urlsafe(32)
         self._server = _Server(self)
@@ -53,6 +54,12 @@ class LocalServer:
         self.video = video
         self._plays += 1
         return f"http://{self.host}/{self.code}/video?{self._plays}"
+
+    def play_preview(self, preview: Path) -> str:
+        """As `play`, for the preview: the video of the player is still served."""
+        self.preview = preview
+        self._plays += 1
+        return f"http://{self.host}/{self.code}/preview?{self._plays}"
 
     def is_own(self, url: str) -> bool:
         """Whether the address is one of this server: any other must not get to the window."""
@@ -70,6 +77,8 @@ class LocalServer:
         parts = parts[:-1]
         if parts == ["video"]:
             path = self.video
+        elif parts == ["preview"]:
+            path = self.preview
         elif len(parts) > 1 and parts[0] == "app" and all(map(_is_plain_name, parts[1:])):
             path = self.interface.joinpath(*parts[1:]).resolve()
             if not path.is_relative_to(self.interface):

@@ -41,7 +41,7 @@ def test_packaged_it_reads_the_record_next_to_the_program(tmp_path, monkeypatch)
 
 def test_the_interface_asks_the_bridge(monkeypatch):
     monkeypatch.delattr(sys, "frozen", raising=False)
-    info = Bridge(None, None, None).app_info()
+    info = Bridge(None, None, None, None).app_info()
     assert info == {"version": volleyscore_renderer.__version__, "date": None}
 
 

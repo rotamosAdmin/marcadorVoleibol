@@ -20,7 +20,7 @@ UNREADABLE = "No se puede leer la imagen de ese momento."
 
 @pytest.fixture
 def api():
-    return Bridge(None, None, None)
+    return Bridge(None, None, None, None)
 
 
 @pytest.fixture

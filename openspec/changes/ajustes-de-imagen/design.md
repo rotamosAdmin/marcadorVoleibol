@@ -73,7 +73,8 @@ Se reutiliza `composition_filter` sin pantallas de antes ni final. El vídeo se 
 
 - Se genera a la resolución del resultado y con la calidad elegida, para ver también la compresión. Con peso máximo usa siempre una pasada con su techo de tasa: con «Lento» es una aproximación.
 - Si quedan menos de 30 segundos, empieza antes; si el vídeo es más corto, entero.
-- Las barras de desplazamiento generan imágenes desde el principio de la grabación. Hay que medir lo que cuesta con un inicio tardío (tarea 2.4) y, si se nota, adelantar también su entrada.
+- Medido el 2026-12-28 con una grabación artificial de una hora a 720p y 25 imágenes por segundo: las barras de desplazamiento tardan lo mismo con un inicio tardío (9 s en los dos casos), porque su imagen se lee una sola vez. Lo que sí repetía su imagen desde el principio eran las capas largas, como la portada sobre el vídeo (más de 45 s): se recortan al fragmento y bajan a 11 s.
+- Los `.mts`, `.m2ts` y `.ts` no tienen índice y FFmpeg puede llegar tarde al momento pedido: se leen desde 2 segundos antes y se corta después.
 
 Va en su propio hilo, fuera de la cola: esperar a que acabe un set de horas la haría inútil. Mientras se genera otro vídeo, los dos van más lentos. Solo hay una a la vez; pedir otra, o generar el vídeo, cancela la que esté en marcha.
 

@@ -19,7 +19,7 @@ from uuid import uuid4
 from . import keep_awake, queue_file
 from .errors import JobCancelled, RendererError
 from .image_adjustments import NO_ADJUSTMENTS, ImageAdjustments
-from .preflight import check_inputs, limit_details, too_small
+from .preflight import check_inputs, estimate_choice, limit_details, too_small
 from .project_package import read_package
 from .queue_file import RUNNING, WAITING, Order
 from .render_job import (
@@ -34,8 +34,7 @@ from .render_job import (
     space_shortage,
     space_warning,
 )
-from .size_limit import QUALITIES, Quality, SizeLimit, estimate_limit, parse_limit, smaller_short_sides
-from .video_info import original_bytes
+from .size_limit import Quality, SizeLimit, parse_limit, parse_quality
 from .windows_files import output_name, write_safely
 
 _log = logging.getLogger(__name__)
@@ -155,9 +154,7 @@ class VideoJobs:
         Returns an `id` for `enqueue`, or `None` if there are `errors`; with a size limit, also what will
         happen with it, as `estimate_limit`, in `limit`. Only the last one prepared can be queued.
         """
-        chosen = next((item for item in QUALITIES if item.name == quality), None)
-        if chosen is None:
-            raise ValueError("Unknown quality")
+        chosen = parse_quality(quality)
         limit = parse_limit(max_bytes, mode)
         if short_side is not None and limit is None:
             raise ValueError("A smaller size needs a size limit")
@@ -194,22 +191,12 @@ class VideoJobs:
     ) -> dict:
         checks = check_inputs(copy, video)
         errors, warnings = list(checks.errors), list(checks.warnings)
-        prepared = estimate = None
+        prepared = None
         if not folder.is_dir():
             errors.append("No se encuentra la carpeta de destino. Elige otra.")
-        if limit and checks.video and checks.package:
-            if short_side is not None and short_side not in smaller_short_sides(checks.video):
-                raise ValueError("Not a size that can be proposed for this video")
-            estimate = estimate_limit(
-                checks.video,
-                limit.max_bytes,
-                checks.package.intro.duration_ms,
-                short_side,
-                checks.package.closing_ms,
-                original_bytes=original_bytes(checks.video),
-            )
-            if not estimate.fits:
-                errors.append(too_small(estimate))
+        estimate = estimate_choice(checks, limit, short_side)
+        if estimate and not estimate.fits:
+            errors.append(too_small(estimate))
         if not errors:
             try:
                 stat = video.stat()

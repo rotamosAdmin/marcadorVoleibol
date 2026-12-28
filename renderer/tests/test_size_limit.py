@@ -336,7 +336,7 @@ def test_time_left_counts_both_phases(monkeypatch, another_pass, expected):
     clock = [100.0]
     monkeypatch.setattr(render_job.time, "monotonic", lambda: clock[0])
     seen = []
-    on_time = render_job._phase_progress(60_000, seen.append, ANALYZING, another_pass=another_pass)
+    on_time = render_job.phase_progress(60_000, seen.append, ANALYZING, another_pass=another_pass)
     clock[0] += 10
     on_time(30_000)
     # 10 s more for this half, and 20 s for the second pass, as long as this one.

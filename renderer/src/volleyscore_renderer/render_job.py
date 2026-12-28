@@ -305,18 +305,18 @@ def _make(
     if encoding.passes == 2:
         # It only writes the analysis, in the temporary folder: if it is cancelled, it goes with it.
         args = make_args(pass_number=1)
-        on_time = _phase_progress(duration_ms, on_progress, ANALYZING, another_pass=True)
+        on_time = phase_progress(duration_ms, on_progress, ANALYZING, another_pass=True)
         run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
         _stop_if(cancel)
     args = make_args(pass_number=encoding.passes)
-    on_time = _phase_progress(duration_ms, on_progress, GENERATING)
+    on_time = phase_progress(duration_ms, on_progress, GENERATING)
     run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
     _stop_if(cancel)
     on_progress(Progress(CHECKING))
     check_result(partial, output, tools, end_ms=end_ms, audio_streams=audio_stream_count(video))
 
 
-def _phase_progress(
+def phase_progress(
     duration_ms: int, on_progress: Callable[[Progress], None], phase: str, *, another_pass: bool = False
 ) -> Callable[[int], None]:
     """With `another_pass`, the time left includes the next one, taken as long as this one."""
