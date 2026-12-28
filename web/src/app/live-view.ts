@@ -8,18 +8,23 @@ import {
   expandIcon,
   gearIcon,
   redoIcon,
+  rotationIcon,
   shareIcon,
   shrinkIcon,
   swapIcon,
   undoIcon,
   volleyballIcon,
 } from '../components/icons';
+import { COURT_ORDER, courtCell } from '../components/court';
+import { lineupDialog } from '../components/lineup-dialog';
 import { renameDialog, settingsDialog } from '../components/live-settings';
 import { createLiveThemeToggle } from '../components/live-theme-toggle';
 import { matchEnd } from '../components/match-end';
+import { rotationDialog } from '../components/rotation-dialog';
 import { setBoxes } from '../components/set-boxes';
 import { paintTeam } from '../components/team-paint';
 import { timeoutMarks } from '../components/timeout-marks';
+import { playersOnCourt } from '../domain/court-rotation';
 import {
   addTimeout,
   applySettings,
@@ -43,6 +48,16 @@ import {
   type LiveMatch,
   type LiveView,
 } from '../domain/live-match';
+import {
+  benchNumbers,
+  correctRotation,
+  currentLineup,
+  makeSubstitution,
+  proposedLineup,
+  putLineup,
+  rotationTeam,
+  setRotationTeam,
+} from '../domain/live-rotation';
 import { isDraw, matchEndTitle } from '../domain/match-end';
 import { matchShare } from '../domain/match-share';
 import type { PerTeam, TeamId } from '../domain/project';
@@ -129,6 +144,11 @@ function message(text: string): HTMLElement {
   );
 }
 
+/** Un set en el que aún no se ha anotado nada. */
+function untouched(score: PerTeam<number> | undefined): boolean {
+  return score !== undefined && score.A === 0 && score.B === 0;
+}
+
 function notFound(): HTMLElement {
   return message('Este partido no está guardado en este dispositivo.');
 }
@@ -190,7 +210,12 @@ function mount(
     if (!saved) return;
     options = saved.options;
     optionsStorage.save(options);
-    change((match) => applySettings(match, saved.settings, saved.overshoot));
+    const before = rotationTeam(keeper.match);
+    change((match) => setRotationTeam(applySettings(match, saved.settings, saved.overshoot), saved.rotation));
+    // Al activarla o cambiar de equipo se piden sus dorsales, si no los tiene ya en este set.
+    if (saved.rotation && saved.rotation !== before && canRotate() && !currentLineup(keeper.match, saved.rotation)) {
+      void askLineup(saved.rotation);
+    }
   });
   themeToggle.classList.add('live-top-button');
   // Pantalla completa, solo en la franja del móvil en horizontal (CSS) y donde el navegador la permite:
@@ -248,11 +273,15 @@ function mount(
     const marks = element('span', { className: 'live-marks' });
     const score = element('button', { type: 'button', className: 'live-score' }, points, marks);
     score.addEventListener('click', () => change((match) => scorePoint(match, team)));
+    // Hermano del área de punto, no dentro: abrir la rotación no suma (D5).
+    const rotation = element('button', { type: 'button', hidden: true });
+    rotation.addEventListener('click', () => void openRotation(team));
     const card = element(
       'div',
       { className: 'live-card' },
       element('div', { className: 'live-team-head' }, name, serve),
       score,
+      rotation,
     );
     // En marcha solo se ve el tiempo, para que quepa junto a «Fallo de saque» (D5).
     const timeoutLabel = element('span', {}, 'Tiempo muerto');
@@ -276,7 +305,7 @@ function mount(
 
     const extras = element('div', { className: 'live-team-actions' }, timeout, fault);
     const section = element('section', { className: 'live-team' }, card, extras);
-    return { section, card, name, score, points, marks, serve, timeout, timeoutLabel, timeoutTime, fault };
+    return { section, card, name, score, points, marks, serve, rotation, timeout, timeoutLabel, timeoutTime, fault };
   };
   const zones: PerTeam<ReturnType<typeof zone>> = { A: zone('A'), B: zone('B') };
 
@@ -349,6 +378,99 @@ function mount(
     );
   };
 
+  /** Las ventanas de la rotación: se cierran al salir de la pantalla y al perder el control. */
+  const rotationDialogs = new AbortController();
+  signal.addEventListener('abort', () => rotationDialogs.abort());
+
+  /** Se pueden poner o corregir los dorsales: en juego o entre sets. */
+  const canRotate = () => {
+    const { phase, nextSet } = viewLiveMatch(keeper.match);
+    return !frozen() && (phase === 'playing' || (phase === 'between_sets' && nextSet !== null));
+  };
+
+  /** «Rotación»: el campo o, sin dorsales puestos, la ventana para ponerlos. */
+  const openRotation = async (team: TeamId) => {
+    if (!canRotate()) return;
+    if (!currentLineup(keeper.match, team)) return askLineup(team);
+    const answer = await rotationDialog({
+      teamName: teams()[team].name,
+      color: teams()[team].color,
+      anchor: zones[team].card,
+      read: () => {
+        const lineup = currentLineup(keeper.match, team);
+        return lineup && { lineup, serving: servingTeam(keeper.match) === team, bench: benchNumbers(keeper.match, team) };
+      },
+      rotate: (direction) => change((match) => correctRotation(match, team, direction)),
+      substitute: (substitution) => change((match) => makeSubstitution(match, team, substitution)),
+      signal: rotationDialogs.signal,
+    });
+    if (answer === 'edit') await askLineup(team);
+  };
+
+  /** Pide los dorsales; entre sets, guardarlos empieza además el siguiente (D6). */
+  const askLineup = async (team: TeamId) => {
+    const { phase, state, nextSet } = viewLiveMatch(keeper.match);
+    const current = currentLineup(keeper.match, team);
+    const starting = phase === 'between_sets' || (!current && untouched(state.set?.score));
+    const answer = await lineupDialog({
+      title: `Dorsales · set ${phase === 'between_sets' ? nextSet : (state.set?.setNumber ?? 1)}`,
+      teamName: teams()[team].name,
+      initial: current ?? proposedLineup(keeper.match, team),
+      submitLabel: starting ? 'Empezar set' : 'Guardar',
+      canDecline: !current,
+      signal: rotationDialogs.signal,
+    });
+    if (answer === 'none') {
+      // Se recuerda para el siguiente partido, como al elegir «No».
+      options = { ...options, rotationTeam: null };
+      optionsStorage.save(options);
+      change((match) => setRotationTeam(match, null));
+    } else if (answer) {
+      change((match) => putLineup(match, team, answer));
+    }
+  };
+
+  /** Sets en que ya se han pedido solos los dorsales: cerrada la ventana, no vuelve a salir. */
+  const askedLineups = new Set<string>();
+
+  /** Pide los dorsales antes de cada set: al abrir el partido a 0-0 y al acabar el descanso (D5). */
+  const askLineupOnce = () => {
+    const team = rotationTeam(keeper.match);
+    // Con otra ventana abierta se espera a que se cierre.
+    if (!team || asking || !canRotate() || !top.isConnected || document.querySelector('dialog[open]')) return;
+    const { phase, state, nextSet } = viewLiveMatch(keeper.match);
+    const between = phase === 'between_sets';
+    if (!between && (!untouched(state.set?.score) || currentLineup(keeper.match, team))) return;
+    const set = `${team}-${between ? nextSet : state.set?.setNumber}`;
+    // Si se deshace el cierre del set y se vuelve a cerrar, se pregunta otra vez.
+    const key = between ? `${set}-${keeper.match.events.at(-1)!.id}` : set;
+    if (askedLineups.has(key)) return;
+    askedLineups.add(key).add(set);
+    void askLineup(team);
+  };
+
+  /** El campo en la tarjeta con «Siempre visible», o el botón «Rotación». */
+  const showRotation = (team: TeamId) => {
+    const { rotation, card } = zones[team];
+    const shown = rotationTeam(keeper.match) === team && !gone;
+    const court = shown && options.rotationView === 'always';
+    rotation.hidden = !shown;
+    rotation.disabled = !canRotate();
+    rotation.className = court ? 'live-rotation live-rotation--court' : 'live-rotation';
+    card.classList.toggle('live-card--court', court);
+    if (!court) {
+      rotation.replaceChildren(rotationIcon(), 'Rotación');
+      return;
+    }
+    const lineup = currentLineup(keeper.match, team);
+    const serving = servingTeam(keeper.match) === team;
+    const players = lineup && playersOnCourt(lineup, serving);
+    rotation.replaceChildren(
+      element('span', { className: 'visually-hidden' }, 'Rotación. '),
+      ...COURT_ORDER.map((position) => courtCell('span', position, players?.[position - 1] ?? null, serving)),
+    );
+  };
+
   const showWarning = () => {
     warning.textContent = keeper.saveFailed
       ? 'No se ha podido guardar en este dispositivo. Sigue anotando: se reintentará con el siguiente cambio.'
@@ -416,7 +538,9 @@ function mount(
       const max = state.set?.rules.maxTimeouts ?? 2;
       marks.replaceChildren(...timeoutMarks(taken, max));
       score.ariaLabel = `Punto para ${teamName}. Van ${points.textContent}. ${taken} de ${max} tiempos muertos pedidos.`;
+      showRotation(team);
     }
+    if (lost) rotationDialogs.abort();
     placeZones();
     showSummary(view);
     bar.replaceChildren(...(gone ? goneControls(view) : lost ? lostControls() : controls(view)));
@@ -535,6 +659,7 @@ function mount(
     const left = rest && !lost ? Math.min(rest.endsAt - now, rest.durationMs) : 0;
     if (!rest || left <= 0) {
       if (breakDialog.open) breakDialog.close();
+      askLineupOnce();
       return;
     }
     breakTime.textContent = formatCountdown(left);
@@ -545,6 +670,7 @@ function mount(
       breakTitle.textContent = `Descanso · fin del set ${set?.setNumber ?? setsWon.A + setsWon.B}`;
       breakDialog.showModal();
     }
+    askLineupOnce();
   };
   const timer = setInterval(tick, 250);
   signal.addEventListener('abort', () => clearInterval(timer));

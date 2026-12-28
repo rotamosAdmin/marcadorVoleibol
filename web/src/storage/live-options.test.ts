@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { browserLiveOptions } from './live-options';
+import { browserLiveOptions, DEFAULT_LIVE_OPTIONS, type LiveOptions } from './live-options';
 
 describe('opciones de anotar en el dispositivo', () => {
   beforeEach(() => {
@@ -8,15 +8,17 @@ describe('opciones de anotar en el dispositivo', () => {
     vi.restoreAllMocks();
   });
 
-  it('«Fallo de saque» se ve si no se ha elegido otra cosa', () => {
-    expect(browserLiveOptions.load()).toEqual({ serviceError: true });
+  it('sin elegir nada: «Fallo de saque», la rotación con botón y la del local', () => {
+    expect(browserLiveOptions.load()).toEqual({ serviceError: true, rotationView: 'button', rotationTeam: 'A' });
   });
 
-  it('recuerda la elección', () => {
-    browserLiveOptions.save({ serviceError: false });
-    expect(browserLiveOptions.load()).toEqual({ serviceError: false });
-    browserLiveOptions.save({ serviceError: true });
-    expect(browserLiveOptions.load()).toEqual({ serviceError: true });
+  it.each<LiveOptions>([
+    { serviceError: false, rotationView: 'always', rotationTeam: 'B' },
+    { serviceError: true, rotationView: 'button', rotationTeam: null },
+    DEFAULT_LIVE_OPTIONS,
+  ])('recuerda la elección: %o', (chosen) => {
+    browserLiveOptions.save(chosen);
+    expect(browserLiveOptions.load()).toEqual(chosen);
   });
 
   it('sin almacenamiento se ve y guardar no falla', () => {
@@ -26,7 +28,7 @@ describe('opciones de anotar en el dispositivo', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(fail);
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(fail);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(browserLiveOptions.load()).toEqual({ serviceError: true });
-    expect(() => browserLiveOptions.save({ serviceError: false })).not.toThrow();
+    expect(browserLiveOptions.load()).toEqual(DEFAULT_LIVE_OPTIONS);
+    expect(() => browserLiveOptions.save(DEFAULT_LIVE_OPTIONS)).not.toThrow();
   });
 });

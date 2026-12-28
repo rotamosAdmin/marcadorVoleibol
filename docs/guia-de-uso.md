@@ -60,6 +60,20 @@ Instalada, la web se abre desde la pantalla de inicio sin la barra del navegador
 
 Cuando quien saca falle, pulsa **Fallo de saque** bajo su marcador, en lugar de sumar el punto al rival: el punto se suma igual y el fallo queda registrado para las estadísticas. Si te equivocas, **Deshacer**. Si no quieres llevarlos, quita los botones en los ajustes (la ruedecita).
 
+### Llevar la rotación de un equipo
+
+Puedes llevar la rotación de uno de los dos equipos, con los dorsales, para saber quién está en el campo y ver después en las estadísticas cómo le va con cada rotación.
+
+1. Al crear el partido, elige **Local** o **Visitante** en **Rotación** (o **No**, si no la quieres).
+2. Antes de cada set, escribe los seis dorsales tal como están en el campo: la red arriba y, abajo a la derecha, quien está en la posición 1. Si hay líbero, pon su dorsal y marca por quiénes entra. Pulsa **Empezar set**. Desde el segundo set salen escritos los del anterior.
+3. Anota los puntos como siempre: el equipo rota solo y el líbero entra y sale solo.
+4. Para ver el campo, pulsa **Rotación** en la zona del equipo. Toca fuera para cerrarla: no suma ningún punto.
+
+- **Un cambio**: pulsa **Rotación**, toca a quien sale y elige quién entra, o escribe su dorsal en **Otro**. Si se te olvida, las estadísticas darán sus puntos a quien ya no estaba.
+- **No coincide con el campo**: pulsa **Rotar** o **Atrás** hasta que cuadre, o **Editar dorsales**. El marcador no cambia.
+- **No tienes los dorsales a tiempo**: cierra la ventana con **×** y anota. Cuando los tengas, pulsa **Rotación** y ponlos como estén en ese momento.
+- En los ajustes (la ruedecita) puedes quitarla, cambiar de equipo o elegir **Siempre visible**, que deja el campo junto a los puntos.
+
 ### Anotar con todos los sets
 
 En un torneo en el que se juegan los tres sets (o los cinco) aunque un equipo ya haya ganado los necesarios, activa **Jugar todos los sets** al crear el partido en **Anotar un partido en directo** (bajo «Se juega», solo al mejor de 3 o de 5) o después, en los ajustes (la ruedecita). Al ganar el set que le da el partido a un equipo, la pregunta dice «… gana el set 25-20 y el partido.»; tras cerrarlo hay descanso, sigue el set siguiente y bajo el título ves «Ganador: … · queda 1 set». El partido termina al cerrar el último set. Quien lo sigue ve lo mismo. Una vez que un equipo tiene los sets necesarios, la opción ya no se puede quitar.

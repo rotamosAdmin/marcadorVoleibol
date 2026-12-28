@@ -12,13 +12,13 @@ import {
 } from '../domain/live-match';
 import type { LiveCloudClient } from '../services/live-cloud-client';
 import { MemoryLiveMatchRepository } from '../services/memory-repositories.testing';
-import type { LiveOptions, LiveOptionsStorage } from '../storage/live-options';
+import { DEFAULT_LIVE_OPTIONS, type LiveOptions, type LiveOptionsStorage } from '../storage/live-options';
 import type { LiveThemeStorage } from '../storage/live-theme';
 import { createLiveView } from './live-view';
 
 const theme: LiveThemeStorage = { load: () => 'light', save: () => undefined };
 /** Lo elegido en el dispositivo, en memoria. */
-let stored: LiveOptions = { serviceError: true };
+let stored: LiveOptions = DEFAULT_LIVE_OPTIONS;
 const options: LiveOptionsStorage = { load: () => stored, save: (next) => (stored = next) };
 const controllers: AbortController[] = [];
 
@@ -44,7 +44,7 @@ const stubDisplay = (installed: boolean, fullscreenEnabled: boolean) => {
 
 beforeEach(() => {
   calls.length = 0;
-  stored = { serviceError: true };
+  stored = DEFAULT_LIVE_OPTIONS;
   stubDisplay(false, false);
   vi.stubGlobal('fetch', () => Promise.reject(new Error('No se debe llamar a la red')));
 });
@@ -196,7 +196,7 @@ it('se puede ocultar en los ajustes y el dispositivo lo recuerda', async () => {
   toggle.querySelector('input')!.click();
   document.querySelector<HTMLButtonElement>('.live-settings [type="submit"]')!.click();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(stored).toEqual({ serviceError: false });
+  expect(stored).toEqual({ ...DEFAULT_LIVE_OPTIONS, serviceError: false });
   expect(buttons(view, '.live-fault').map((button) => button.hidden)).toEqual([true, true]);
   const reopened = await openScoring(match);
   expect(buttons(reopened.view, '.live-fault').map((button) => button.hidden)).toEqual([true, true]);

@@ -62,7 +62,7 @@ function createOtherView(
   const { live, liveTheme, liveOptions } = context;
   switch (route.kind) {
     case 'live-new':
-      if (live) return createLiveStartView(live, signal);
+      if (live) return createLiveStartView(live, liveOptions, signal);
       break;
     case 'live':
       if (live) return createLiveView(live, liveTheme, liveOptions, route.matchId, route.editKey, signal);

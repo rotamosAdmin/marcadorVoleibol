@@ -11,6 +11,7 @@ import './styles/cover.css';
 import './styles/video.css';
 import './styles/player.css';
 import './styles/live.css';
+import './styles/rotation.css';
 import './styles/follow.css';
 import './styles/match-end.css';
 import './styles/stats.css';

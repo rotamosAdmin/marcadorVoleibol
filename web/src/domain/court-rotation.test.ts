@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playersOnCourt, rotateLineup, substitute, substitutionProblem, validateLineup } from './court-rotation';
+import { playersOnCourt, rotateLineup, rotateLineupBack, substitute, substitutionProblem, validateLineup } from './court-rotation';
 import { LINEUP } from './match-log.testing';
 import type { Lineup } from './project';
 
@@ -48,6 +48,11 @@ describe('dorsales válidos', () => {
 describe('rotación', () => {
   it('quien está en la 2 pasa a la 1 y quien está en la 1, a la 6', () => {
     expect(rotateLineup(LINEUP)).toEqual({ ...LINEUP, positions: [7, 12, 10, 9, 3, 14] });
+  });
+
+  it('atrás deshace una rotación', () => {
+    expect(rotateLineupBack(rotateLineup(LINEUP))).toEqual(LINEUP);
+    expect(rotateLineupBack(LINEUP).positions).toEqual([3, 14, 7, 12, 10, 9]);
   });
 
   it('seis rotaciones la dejan como estaba, y todas son válidas', () => {

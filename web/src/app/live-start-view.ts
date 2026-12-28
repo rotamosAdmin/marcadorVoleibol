@@ -5,14 +5,19 @@ import { createLiveMatch, DEFAULT_TEAM_NAMES, type NewLiveMatch } from '../domai
 import type { TeamId } from '../domain/project';
 import { parseBestOf } from '../domain/volleyball-rules';
 import { requestPersistentStorage } from '../services/persistent-storage';
+import type { LiveOptionsStorage } from '../storage/live-options';
 import type { LiveMatchRepository } from '../storage/repositories';
 import { createLiveMatchList } from './live-match-list';
 import { HOME_HASH, liveHash } from '../routes/routes';
 
 const DEFAULT_COLORS = { A: '#1d4ed8', B: '#b91c1c' } as const;
 
-/** Datos para empezar a anotar: nombres (opcionales), colores, al mejor de 3, de 5 o amistoso, y quién saca (L1). */
-export function createLiveStartView(live: LiveMatchRepository, signal: AbortSignal): HTMLElement {
+/** Datos para empezar a anotar: nombres (opcionales), colores, al mejor de 3, de 5 o amistoso, quién saca (L1) y de quién se lleva la rotación. */
+export function createLiveStartView(
+  live: LiveMatchRepository,
+  options: LiveOptionsStorage,
+  signal: AbortSignal,
+): HTMLElement {
   const teamControls = (team: TeamId, label: string) => {
     const name = element('input', {
       name: `name-${team}`,
@@ -65,6 +70,21 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
   // Separado de «Se juega» por espacio, sin raya.
   serveRow.classList.add('live-start__spaced');
 
+  // De qué equipo se lleva la rotación: se propone lo último elegido en el dispositivo (D4).
+  const rotation = segmented<TeamId | 'none'>(
+    'Rotación',
+    'rotation',
+    [
+      ['none', 'No'],
+      ['A', 'Local'],
+      ['B', 'Visitante'],
+    ],
+    options.load().rotationTeam ?? 'none',
+  );
+  const rotationRow = segmentedRow('Rotación', rotation);
+  rotationRow.classList.add('live-start__spaced');
+  const readRotation = () => (rotation.value === 'none' ? null : rotation.value);
+
   showAllSets();
   const submit = element('button', { className: 'button button--filled' }, 'Empezar a anotar');
   const problem = element('p', { className: 'error', role: 'alert' });
@@ -73,7 +93,7 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     'form',
     { className: 'form', noValidate: true },
     listGroup('Equipos', ...local.fields, ...visitor.fields),
-    listGroup('Partido', segmentedRow('Se juega', bestOf), allSetsRow, serveRow),
+    listGroup('Partido', segmentedRow('Se juega', bestOf), allSetsRow, serveRow, rotationRow),
     problem,
     submit,
   );
@@ -86,12 +106,14 @@ export function createLiveStartView(live: LiveMatchRepository, signal: AbortSign
     bestOf: parseBestOf(bestOf.value),
     ...(bestOf.value !== 'friendly' && allSets.checked && { playAllSets: true }),
     firstServe: firstServe.value,
+    ...(rotation.value !== 'none' && { rotation: { team: rotation.value } }),
   });
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     problem.textContent = '';
     const input = read();
+    options.save({ ...options.load(), rotationTeam: readRotation() });
     submit.disabled = true;
     // Pedido justo tras el toque; el partido se crea lo conceda o no el navegador.
     requestPersistentStorage(navigator.storage);
