@@ -11,4 +11,4 @@ Incidencia: #426.
 - [x] 1.3 Comprobar con `npm run dev` y `navigator.standalone` simulado, en claro y en oscuro, a 375 px: portada y diálogo, sin infracciones de `axe-core`
 - [x] 1.4 Documentación: `docs/documento-funcional.md` (con la captura del diálogo), `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`, que hoy dicen que en iPhone no hay botón
 - [x] 1.5 `npm test`, `npm run lint` y `npm run build` en `web/`
-- [ ] 1.6 Comprobación en un iPhone, en la versión de prueba del PR: sale «Instalar», los pasos sirven y, instalada, el botón no aparece
+- [x] 1.6 Comprobación en un iPhone, en la versión de prueba del PR: sale «Instalar», los pasos sirven y, instalada, el botón no aparece
