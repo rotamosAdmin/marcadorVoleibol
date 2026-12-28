@@ -9,6 +9,10 @@ Al abrir el enlace de edición de un partido que nadie ha empezado, el sistema M
 - **WHEN** una familia abre desde Rotamos un partido sin empezar
 - **THEN** ve el formulario con los equipos puestos, elige quién saca y empieza a anotar
 
+#### Scenario: Llegar con el partido empezado
+- **WHEN** una familia abre un partido que nadie ha empezado a anotar, pero que ya va por el set 2
+- **THEN** puede indicar el punto de partida en el mismo formulario
+
 #### Scenario: Salir sin empezar
 - **WHEN** se abre el formulario y se vuelve atrás
 - **THEN** el partido sigue sin empezar y otra persona puede abrirlo igual

@@ -120,6 +120,7 @@ Al terminar un partido anotado, conservar en Rotamos los sets, los puntos de cad
 - **Dónde se guarda:** en `marcadores_partido`, no en `partidos.sets_*`. **El resultado oficial es el de la federación** y esta incidencia no lo toca, ni tampoco el estado del partido o los avisos de partidos sin resultado.
 - **Qué se ve:** si el partido no tiene resultado, el del marcador con la etiqueta «Provisional». Cuando llega el oficial, o uno puesto a mano, se muestra ese.
 - **Cronología:** «Ver cronología» en el detalle del partido jugado, con los puntos de cada set, los tiempos muertos y las horas, reutilizando la presentación del acta de liga (`SetDelActa`). La ven familias, deportistas y entrenadores del equipo, y administración. Sigue disponible con el resultado oficial.
+- **Anotado desde la mitad:** si se empezó con el partido ya comenzado, la cronología dice desde qué set y tanteo, y un set anterior del que no se saben los puntos sale sin ellos.
 - **Si no coinciden**, el oficial no cambia y la cronología indica que se anotó con otro resultado.
 - **Partidos sin federación:** en «Gestionar partido», el bloque «Resultado» propone el del marcador; se guarda solo si alguien con permiso lo confirma.
 - **Sin terminar:** a las 24 horas de la hora del partido se guarda la cronología que haya, sin resultado.
@@ -147,6 +148,7 @@ Resultado visible al acabar, sin esperar a la federación, y base para las estad
 - [ ] Cuando llega el resultado de la federación, sustituye al provisional y la cronología se conserva.
 - [ ] La clasificación y los avisos de partidos sin resultado se comportan igual que antes.
 - [ ] Si nadie abre la app, el resultado se guarda igualmente antes de 30 días.
+- [ ] Un partido anotado desde el set 2, sin los puntos del primero, muestra bien los sets ganados y no inventa puntos.
 - [ ] Un partido que se deja a medias guarda su cronología y no muestra resultado.
 - [ ] Al desactivar el ajuste del club, lo guardado se sigue viendo.
 
