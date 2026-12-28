@@ -69,14 +69,17 @@ export function createInstallPrompt(host: InstallHost): InstallPrompt {
   };
 }
 
+/** `true` si la web se abre ya instalada como aplicación, sin la barra del navegador. */
+export const isInstalledApp = (): boolean =>
+  window.matchMedia('(display-mode: standalone)').matches ||
+  // Safari de iPhone, con «Añadir a pantalla de inicio».
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
 /** El navegador de verdad. */
 export function browserInstallHost(): InstallHost {
   return {
     addEventListener: (type, listener) => window.addEventListener(type, listener),
-    isStandalone: () =>
-      window.matchMedia('(display-mode: standalone)').matches ||
-      // Safari de iPhone, con «Añadir a pantalla de inicio».
-      (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    isStandalone: isInstalledApp,
     // Solo iOS define `standalone`; el `userAgent` no sirve, que el iPad se hace pasar por un Mac.
     isIos: () => typeof (navigator as Navigator & { standalone?: boolean }).standalone === 'boolean',
   };

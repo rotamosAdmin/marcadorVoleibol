@@ -46,6 +46,7 @@ import { matchShare } from '../domain/match-share';
 import type { PerTeam, TeamId } from '../domain/project';
 import { isFriendly } from '../domain/volleyball-rules';
 import { setWonText, winnerLine } from '../domain/winner-line';
+import { isInstalledApp } from '../services/install-prompt';
 import { LiveCloudClient } from '../services/live-cloud-client';
 import { LiveMatchKeeper } from '../services/live-match-keeper';
 import { LiveSync } from '../services/live-sync';
@@ -185,12 +186,12 @@ function mount(
   // Pantalla completa, solo en la franja del móvil en horizontal (CSS) y donde el navegador la permite:
   // en Chrome de Android oculta la barra de direcciones; Safari en iPhone no la ofrece y no sale. Va
   // en la franja porque es el único sitio que no depende de la altura: con la barra de direcciones
-  // visible no queda hueco en la columna central.
+  // visible no queda hueco en la columna central. Instalada como aplicación no hay barra que ocultar.
   const fullscreen = element('button', {
     type: 'button',
     className: 'button button--plain live-top-button live-fullscreen',
   });
-  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.hidden = !document.fullscreenEnabled || isInstalledApp();
   const showFullscreen = () => {
     const on = document.fullscreenElement !== null;
     fullscreen.replaceChildren(

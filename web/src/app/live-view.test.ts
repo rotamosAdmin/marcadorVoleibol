@@ -29,8 +29,17 @@ const failingCloud = new Proxy({} as LiveCloudClient, {
 // jsdom no trae `document.fonts`: la pantalla precarga las tipografías de la imagen al abrirse.
 Object.defineProperty(document, 'fonts', { value: { load: async () => [] }, configurable: true });
 
+/** jsdom no trae `matchMedia` ni pantalla completa. */
+const stubDisplay = (installed: boolean, fullscreenEnabled: boolean) => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: installed && query === '(display-mode: standalone)',
+  }));
+  Object.defineProperty(document, 'fullscreenEnabled', { value: fullscreenEnabled, configurable: true });
+};
+
 beforeEach(() => {
   calls.length = 0;
+  stubDisplay(false, false);
   vi.stubGlobal('fetch', () => Promise.reject(new Error('No se debe llamar a la red')));
 });
 
@@ -92,4 +101,14 @@ it('un partido del histórico sin terminar muestra su marcador y no deja anotar'
   expect(links(view)).toContain('Estadísticas');
   expect(view.querySelector('.live-undo')).toBeNull();
   expect(calls).toEqual([]);
+});
+
+it.each([
+  { name: 'en el navegador que la permite ofrece la pantalla completa', installed: false, enabled: true, hidden: false },
+  { name: 'instalada como aplicación no ofrece la pantalla completa', installed: true, enabled: true, hidden: true },
+  { name: 'en el navegador que no la permite no la ofrece', installed: false, enabled: false, hidden: true },
+])('$name', async ({ installed, enabled, hidden }) => {
+  stubDisplay(installed, enabled);
+  const { view } = await open(markGone(newMatch()));
+  expect(view.querySelector<HTMLElement>('.live-fullscreen')?.hidden).toBe(hidden);
 });
