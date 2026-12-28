@@ -32,14 +32,14 @@ export interface MatchShare {
 export function matchShare(match: ScoredMatch & { readonly teams: PerTeam<LiveTeam> }): MatchShare {
   const { state } = viewLiveMatch(match);
   const stats = matchStats(match);
-  const { startedAt } = stats;
+  const { startedAt, startedMidway } = stats;
   return {
     teams: match.teams,
     setsWon: state.setsWon,
     draw: isDraw(state.finished, state.matchWinner),
     stats,
     date: startedAt && formatStartDate(startedAt),
-    time: startedAt && formatStartTime(startedAt),
+    time: startedAt && !startedMidway ? formatStartTime(startedAt) : null,
     day: startedAt && isoDate(new Date(startedAt)),
   };
 }

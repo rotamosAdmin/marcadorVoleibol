@@ -2,8 +2,8 @@
 // fecha, duraciones y cronología punto a punto. Función pura: el marcador sale de `replay`.
 import { liveLog, type ScoredMatch } from './live-match';
 import { replay, type MatchStep } from './match-state';
-import type { MatchEvent, Milliseconds, Score, TeamId, Timestamp } from './project';
-import type { SetState } from './volleyball-rules';
+import type { MatchEvent, MatchRules, Milliseconds, PreviousSets, Score, TeamId, Timestamp } from './project';
+import { closedSetWinner, setRules, type SetState } from './volleyball-rules';
 
 /** Una columna de la cronología. */
 export type StatsColumn =
@@ -46,7 +46,15 @@ export interface SetStats {
   readonly serviceErrors?: Score;
   /** Falta si no se ha anotado ningún punto con dorsales. */
   readonly rotation?: RotationStats;
-  /** Set anterior al proyecto sin otro proyecto que lo tenga: sin cronología ni duración (D4). */
+  /**
+   * El tanteo con que se empezó a anotar este set, si no fue 0-0: es su primera columna. Solo en un
+   * partido en directo ya comenzado (D5 de `empezar-partido-ya-comenzado`).
+   */
+  readonly startScore?: Score;
+  /**
+   * Set anterior al proyecto sin otro proyecto que lo tenga, o anterior al punto en que se empezó a
+   * anotar: sin cronología ni duración.
+   */
   readonly missing?: true;
 }
 
@@ -56,6 +64,8 @@ export interface MatchStats {
   /** Del primer punto al cierre del último set, descansos incluidos. */
   readonly durationMs: Milliseconds | null;
   readonly sets: readonly SetStats[];
+  /** Se empezó a anotar ya comenzado: la hora del primer punto no es la del inicio del partido. */
+  readonly startedMidway?: true;
 }
 
 /** Instante de un evento en milisegundos, o `null` si no lo tiene. */
@@ -89,10 +99,32 @@ interface SetDraft {
 }
 
 export function matchStats(match: ScoredMatch): MatchStats {
-  const drafts = collectDrafts(replay(liveLog(match)));
+  const log = liveLog(match);
+  const drafts = collectDrafts(replay(log));
+  const startedAt = drafts.find((set) => set.firstPoint)?.firstPoint!.recordedAt ?? null;
+  const { durationMs, sets } = collected(drafts, [recordedClock]);
+  const { setNumber, score, previousSets } = log.initialState;
+  const midSet = score.A + score.B > 0;
+  if (setNumber === 1 && !midSet) return { startedAt, durationMs, sets };
+
+  // Lo jugado antes de empezar a anotar no se sabe: sin ello no hay duraciones que dar por buenas.
+  const previous = Array.from({ length: setNumber - 1 }, (_, index) => missingSet(match.rules, previousSets, index + 1));
+  const [first, ...rest] = sets;
+  const started = first && midSet ? [{ ...first, durationMs: null, startScore: score }, ...rest] : sets;
+  return { startedAt, durationMs: null, sets: [...previous, ...started], startedMidway: true };
+}
+
+/** El set `number`, jugado antes de lo que se tiene: su resultado, si se sabe, y nada más. */
+export function missingSet(rules: MatchRules, previousSets: PreviousSets, number: number): SetStats {
+  const score = previousSets.kind === 'results' ? (previousSets.results[number - 1] ?? null) : null;
+  const rulesOfSet = setRules(rules, number);
   return {
-    startedAt: drafts.find((set) => set.firstPoint)?.firstPoint!.recordedAt ?? null,
-    ...collected(drafts, [recordedClock]),
+    number,
+    score,
+    winner: score && rulesOfSet ? closedSetWinner(score, rulesOfSet, rules.bestOf) : null,
+    durationMs: null,
+    columns: [],
+    missing: true,
   };
 }
 
@@ -122,6 +154,11 @@ function collected(drafts: readonly SetDraft[], clocks: readonly Clock[]): Colle
     sets: drafts.map((set) => toStats(set, clocks)),
     ended: drafts.map((set) => set.closed !== null || set.winner !== null),
   };
+}
+
+/** Cómo se señala el tanteo de partida de un set, en la pantalla, la imagen y el PDF. */
+export function startNote({ A, B }: Score): string {
+  return `Empezado en ${A}-${B}`;
 }
 
 /** `25:26`, o `1:02:03` desde una hora. */

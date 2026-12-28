@@ -15,14 +15,21 @@ export function matchEndTitle(draw: boolean): string {
 export interface MatchEnd {
   /** El ganador y, después, el otro equipo; con empate, el local primero. */
   readonly order: readonly [TeamId, TeamId];
-  /** Un parcial por set, `25-20`, con los puntos en el orden de los equipos. */
+  /**
+   * Un parcial por set, `25-20`, con los puntos en el orden de los equipos. Si de los primeros no se
+   * saben, cada uno lleva su número: «Set 1: sin datos», «Set 2: 25-19».
+   */
   readonly partials: readonly string[];
 }
 
 export function matchEndResult(
   setsWon: PerTeam<number>,
   sets: readonly { readonly score: Score }[],
+  firstSet = 1,
 ): MatchEnd {
   const order = setsWon.B > setsWon.A ? (['B', 'A'] as const) : (['A', 'B'] as const);
-  return { order, partials: sets.map(({ score }) => `${score[order[0]]}-${score[order[1]]}`) };
+  const scores = sets.map(({ score }) => `${score[order[0]]}-${score[order[1]]}`);
+  if (firstSet === 1) return { order, partials: scores };
+  const unknown = Array.from({ length: firstSet - 1 }, () => 'sin datos');
+  return { order, partials: [...unknown, ...scores].map((partial, index) => `Set ${index + 1}: ${partial}`) };
 }

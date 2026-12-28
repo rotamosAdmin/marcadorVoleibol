@@ -3,7 +3,7 @@
 import type { CloudMatch } from './live-cloud';
 import { viewLiveMatch, type LivePhase, type LiveTeam } from './live-match';
 import type { BestOf, PerTeam, Score, TeamId, Timestamp } from './project';
-import type { SetResult } from './volleyball-rules';
+import { MAX_FRIENDLY_SETS, type SetResult } from './volleyball-rules';
 
 export interface LiveSummary {
   readonly teams: PerTeam<LiveTeam>;
@@ -18,6 +18,11 @@ export interface LiveSummary {
   readonly setsWon: Score;
   /** Sets terminados, en orden; sin ganador, los empatados de un amistoso. */
   readonly sets: readonly SetResult[];
+  /**
+   * Número del primero de `sets`, o del primero que entre; falta si es el 1. Los anteriores se jugaron
+   * antes de empezar a anotar y no se saben sus puntos (D4 de `empezar-partido-ya-comenzado`).
+   */
+  readonly firstSet?: number;
   /** Pedidos en el set, sin contar los que superan el límite. */
   readonly timeouts: Score;
   /** Permitidos en el set. Falta en los resúmenes guardados antes: entonces eran 2. */
@@ -33,7 +38,7 @@ export interface LiveSummary {
 }
 
 export function summarizeLiveMatch(match: CloudMatch): LiveSummary {
-  const { phase, state, results } = viewLiveMatch(match);
+  const { phase, state, results, firstSet } = viewLiveMatch(match);
   // Siempre hay set: el registro nace con el inicio del set 1.
   const set = state.set!;
   const team = ({ name, color }: LiveTeam): LiveTeam => ({ name, color });
@@ -46,6 +51,7 @@ export function summarizeLiveMatch(match: CloudMatch): LiveSummary {
     score: set.score,
     setsWon: state.setsWon,
     sets: results.map(({ score, winner }) => ({ score, winner })),
+    ...(firstSet > 1 && { firstSet }),
     timeouts: set.timeouts,
     maxTimeouts: set.rules.maxTimeouts,
     serving: set.serving,
@@ -61,6 +67,9 @@ const isScore = (value: unknown): value is Score =>
 const isTeam = (value: unknown): boolean =>
   isRecord(value) && typeof value.name === 'string' && typeof value.color === 'string';
 const isTeamId = (value: unknown): value is TeamId => value === 'A' || value === 'B';
+/** Con tope: quien lo sigue dibuja una fila por cada set anterior. */
+const isSetNumber = (value: unknown): boolean =>
+  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_FRIENDLY_SETS + 1;
 
 /** Comprueba la forma de lo que llega por la red antes de dibujarlo. */
 export function isLiveSummary(value: unknown): value is LiveSummary {
@@ -79,6 +88,7 @@ export function isLiveSummary(value: unknown): value is LiveSummary {
     value.sets.every(
       (set) => isRecord(set) && isScore(set.score) && (set.winner === null || isTeamId(set.winner)),
     ) &&
+    (value.firstSet === undefined || isSetNumber(value.firstSet)) &&
     isScore(value.timeouts) &&
     (value.maxTimeouts === undefined || Number.isInteger(value.maxTimeouts)) &&
     isTeamId(value.serving) &&

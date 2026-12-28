@@ -332,7 +332,7 @@ function mount(
   /** Con el partido terminado, la ventana del resultado ocupa el sitio de las zonas. */
   const summary = element('div', { className: 'live-summary' });
 
-  const showSummary = ({ phase, state, results }: LiveView) => {
+  const showSummary = ({ phase, state, results, firstSet }: LiveView) => {
     const finished = phase === 'finished';
     const draw = isDraw(finished, state.matchWinner);
     finalTitle.textContent = matchEndTitle(draw);
@@ -353,7 +353,7 @@ function mount(
         draw,
         history: !gone,
       });
-    summary.replaceChildren(matchEnd(teams(), results, state.setsWon, liveStatsHash(keeper.match.id), share, draw));
+    summary.replaceChildren(matchEnd(teams(), results, state.setsWon, liveStatsHash(keeper.match.id), share, draw, firstSet));
   };
 
   const bar = element('div', { className: 'live-bar' });

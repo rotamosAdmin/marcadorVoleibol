@@ -137,6 +137,7 @@ export function createFollowView(
               followStatsHash(code),
               share(summary),
               summaryDraw(summary),
+              summary.firstSet,
             ),
           ]
         : [element('div', { className: 'follow-zones' }, zone(summary, 'A'), zone(summary, 'B')), ...closedSets(summary)]),
@@ -206,13 +207,14 @@ function zone(summary: LiveSummary, team: TeamId): HTMLElement {
 
 /** Los sets ya cerrados, mientras se juega. */
 function closedSets(summary: LiveSummary): HTMLElement[] {
-  if (summary.sets.length === 0) return [];
+  const firstSet = summary.firstSet ?? 1;
+  if (summary.sets.length === 0 && firstSet === 1) return [];
   return [
     element(
       'section',
       { className: 'follow-results', ariaLabel: 'Sets terminados' },
       element('h3', {}, 'Sets terminados'),
-      setResults(summary.sets, summary.teams),
+      setResults(summary.sets, summary.teams, firstSet),
     ),
   ];
 }

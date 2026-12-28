@@ -16,8 +16,9 @@ export function matchEnd(
   statsHref: string,
   onShare: () => void,
   draw = false,
+  firstSet = 1,
 ): HTMLElement {
-  const { order, partials } = matchEndResult(setsWon, sets);
+  const { order, partials } = matchEndResult(setsWon, sets, firstSet);
   const boxes = order.map((team) => {
     const { name, color } = teams[team];
     const box = element(
