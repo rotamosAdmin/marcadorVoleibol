@@ -1,5 +1,13 @@
 Programa para Windows 10 y 11 de 64 bits que permite anotar un partido de voleibol, diseñar su marcador y añadirlo al vídeo. No necesita Python ni FFmpeg.
 
+## Novedades de la 1.6.0
+
+Prepara el programa para los partidos anotados con rotación y fallos de saque, que llegarán a la web de anotar. Conviene actualizar antes: la 1.5.0 no puede importar partidos con dorsales y perdería los fallos de saque sin avisar.
+
+- **Importar** partidos con dorsales, cambios y fallos de saque.
+- **Estadísticas**: fallos de saque de cada equipo y, por cada dorsal, los puntos de su rotación y los jugados con su saque.
+- **Cronología**: los dorsales, los cambios y los puntos por fallo de saque se ven, se buscan y se corrigen.
+
 ## Novedades de la 1.5.0
 
 - **Ajustes de imagen** en «Vídeo»: brillo, contraste, sombras, saturación y temperatura de la grabación, sin tocar los colores del marcador. «Automático» los propone, la imagen cambia al momento y se puede comparar con la original. «Usar los últimos» copia los del proyecto anterior.
