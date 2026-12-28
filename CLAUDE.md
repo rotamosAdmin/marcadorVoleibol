@@ -33,6 +33,10 @@ Todo cambio que altere una pantalla, un diálogo, un aviso o un comportamiento v
 - `docs/documento-funcional.md` y las capturas afectadas de `docs/capturas/` (cómo repetirlas, en `docs/desarrollo.md`).
 - `docs/guia-de-uso.md` y `docs/problemas-frecuentes.md`, si les afecta.
 
+## Publicar una versión
+
+Solo si la persona usuaria lo pide. Seguir todos los pasos de `renderer/README.md`, «Publicar una versión», incluido el último: dejar el programa publicado en `renderer/dist`, que es donde se prueba en local.
+
 ## GitHub
 
 El repositorio es de `rotamosAdmin` (`-R rotamosAdmin/marcadorVoleibol` en las órdenes de `gh`); el token es el de la sesión `oianer` de `gh`, que no suele ser la activa. No cambiar la cuenta global; en cada orden:
