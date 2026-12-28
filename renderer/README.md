@@ -53,6 +53,7 @@ Con Python 3.12, Node.js, PowerShell 7 y conexión, desde `renderer/`:
 2. Esperar a que CI termine en verde en ese commit de `main`.
 3. Crear y subir la etiqueta `v` seguida de esa versión (`git tag v1.0.0`, `git push origin v1.0.0`).
 4. El flujo «Ejecutable de Windows» comprueba que el commit está en `main` y que CI ha pasado en él, empaqueta, prueba y deja una release en borrador. Descargar su ZIP, probarlo y publicarla desde GitHub.
+5. Descomprimir en `renderer/dist` el ZIP publicado, en lugar de lo que hubiera (con el programa cerrado), para que el que se prueba en local sea el de la última versión. La etiqueta compila en GitHub y no cambia esa carpeta.
 
 Qué garantiza la suma `.sha256` y por qué hay que esperar a CI: [`docs/desarrollo.md`](../docs/desarrollo.md#publicar-una-versión).
 
