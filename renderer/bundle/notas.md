@@ -6,7 +6,7 @@ Prepara el programa para los partidos anotados con rotación y fallos de saque, 
 
 - **Importar** partidos con dorsales, cambios y fallos de saque.
 - **Estadísticas**: fallos de saque de cada equipo y, por cada dorsal, los puntos de su rotación y los jugados con su saque.
-- **Cronología**: los dorsales, los cambios y los puntos por fallo de saque se ven, se buscan y se corrigen.
+- **Cronología**: se ven y se buscan los dorsales, los cambios y los puntos por fallo de saque; los cambios y los fallos, además, se corrigen.
 
 ## Novedades de la 1.5.0
 
