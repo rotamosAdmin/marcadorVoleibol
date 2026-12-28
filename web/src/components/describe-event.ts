@@ -6,7 +6,7 @@ export function describeEvent(event: MatchEvent, { teams }: Pick<Project, 'teams
     case 'set_start':
       return `inicio del set ${event.payload.setNumber}`;
     case 'point':
-      return `punto de ${teams[event.team].name}`;
+      return `punto de ${teams[event.team].name}${event.payload.serviceError ? ' por fallo de saque' : ''}`;
     case 'timeout':
       return `tiempo muerto de ${teams[event.team].name}`;
     case 'serve_change':

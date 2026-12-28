@@ -72,6 +72,6 @@ export function playersOnCourt({ positions, libero, liberoFor }: Lineup, serving
   });
 }
 
-function isShirtNumber(value: number): boolean {
+export function isShirtNumber(value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= MAX_PLAYER_NUMBER;
 }

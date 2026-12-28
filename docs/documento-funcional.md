@@ -787,13 +787,17 @@ Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproduc
 
 ![Cronología filtrada por set](capturas/exe-20-cronologia-filtro-set.png)
 
-**Buscar:** por **Tipo** (desplegable), **Equipo** y **Set** (controles segmentados), **Tiempo o marcador** (`18:30` o `18-20`) y el interruptor **Solo con problemas de tiempo**.
+Un partido anotado con rotación muestra además los dorsales puestos, los cambios y los puntos por fallo de saque. Se sitúan en el tiempo, se buscan y se eliminan como los demás eventos, y la rotación de los siguientes se recalcula sola. No cambian el marcador ni el vídeo.
+
+![Cronología con dorsales, cambios y un fallo de saque](capturas/exe-84-cronologia-rotacion.png)
+
+**Buscar:** por **Tipo** (desplegable; **Fallo de saque** deja solo los puntos anotados así, y en ellos **Equipo** es quien anota), **Equipo** y **Set** (controles segmentados), **Tiempo o marcador** (`18:30` o `18-20`) y el interruptor **Solo con problemas de tiempo**.
 
 **Desplazar (segundos):** adelanta (negativo) o retrasa los eventos **marcados**, **desde el primero marcado** o **todos**, a elegir en un control segmentado.
 
 **Acciones generales:** **Deshacer**, **Rehacer**, **Añadir al final**, **Eliminar marcados (N)**.
 
-**Lista:** una fila por evento, con una casilla para marcarlo, el tiempo del vídeo, el tipo y el equipo, el set, el marcador y quién saca (en **Fin del partido**, los sets ganados y quién gana, o «empate»; en **Dorsales**, los seis, de la posición 1 a la 6; en **Cambio**, quién entra y por quién), y las acciones (debajo, en una ventana estrecha). **Marcar todos los que se muestran** encabeza la lista.
+**Lista:** una fila por evento, con una casilla para marcarlo, el tiempo del vídeo, el tipo y el equipo, el set, el marcador y quién saca (en **Fin del partido**, los sets ganados y quién gana, o «empate»; en **Dorsales**, los seis, de la posición 1 a la 6; en **Cambio**, quién entra y por quién; un punto marcado como fallo de saque se llama **Punto por fallo de saque**), y las acciones (debajo, en una ventana estrecha). **Marcar todos los que se muestran** encabeza la lista.
 
 | Botón | Acción |
 |---|---|
@@ -806,7 +810,7 @@ Lista de todos los eventos, para revisarlos y corregirlos, con el mismo reproduc
 
 #### Avisos
 
-Cada problema aparece bajo su fila en una etiqueta naranja con ⚠: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**. Un **Fin del partido** que queda en mitad de un set, antes de que se cierre, repetido o en un partido al mejor de 3 o de 5 se señala con su motivo y no tiene efecto. Igual, unos **Dorsales** no válidos o un **Cambio** de alguien que no está en el campo o por alguien que ya está.
+Cada problema aparece bajo su fila en una etiqueta naranja con ⚠: falta el tiempo, es negativo, es anterior al del evento precedente, es posterior al final del vídeo o hay más tiempos muertos que el máximo. Con tiempos desordenados aparece además **Ordenar por tiempo**. Un **Fin del partido** que queda en mitad de un set, antes de que se cierre, repetido o en un partido al mejor de 3 o de 5 se señala con su motivo y no tiene efecto. Igual, unos **Dorsales** no válidos o un **Cambio** de alguien que no está en el campo o por alguien que ya está. Un fallo de saque en un punto de quien ya sacaba se señala con «Quien anota ya sacaba: el fallo de saque no cuenta.»: el punto vale.
 
 ![Filas con avisos](capturas/exe-24-cronologia-avisos.png)
 
@@ -816,11 +820,15 @@ Campos comunes: **Tipo** (solo al insertar) y **Tiempo del vídeo** (vacío: pen
 
 | Tipo | Campos |
 |---|---|
-| Punto, Tiempo muerto, Cambio de saque | Equipo |
+| Punto | Equipo y el interruptor **Fallo de saque** (el saque lo falló el rival de quien anota) |
+| Tiempo muerto, Cambio de saque | Equipo |
 | Corrección | Marcador del set |
 | Inicio de set | Número de set, saque, marcador inicial, tiempos muertos pedidos y reglas |
 | Final de set, Fin del partido | Ninguno más |
-| Dorsales, Cambio | Ninguno más; no se pueden insertar, solo llegan al importar un partido |
+| Cambio | Dorsal que **Sale** y que **Entra**, de 0 a 99 y distintos |
+| Dorsales | Ninguno más |
+
+**Dorsales** y **Cambio** no se pueden insertar: solo llegan al importar un partido.
 
 Al insertar un inicio de set, el saque propuesto es el contrario al del último inicio de set anterior a esa posición (o el del estado inicial si no hay ninguno); se puede cambiar en el diálogo.
 
