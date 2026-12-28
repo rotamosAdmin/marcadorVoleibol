@@ -40,6 +40,11 @@ export function rotateLineup(lineup: Lineup): Lineup {
   return { ...lineup, positions: [...rest, first!] };
 }
 
+/** Lo contrario de rotar: quien está en la 6 vuelve a la 1. */
+export function rotateLineupBack(lineup: Lineup): Lineup {
+  return { ...lineup, positions: [lineup.positions.at(-1)!, ...lineup.positions.slice(0, -1)] };
+}
+
 /** Por qué no se puede hacer el cambio, o `null` si se puede. */
 export function substitutionProblem(lineup: Lineup, { out, in: entering }: Substitution): string | null {
   if (!lineup.positions.includes(out)) return `El ${out} no está en el campo.`;

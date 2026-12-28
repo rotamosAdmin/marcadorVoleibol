@@ -22,14 +22,14 @@ Cada grupo es una incidencia y un PR. Los grupos 2, 4 y 5 dependen del 1; el 3, 
 
 ## 3. Anotar: rotación
 
-- [ ] 3.1 «Rotación» en el formulario inicial y en los ajustes, con lo que se guarda en cada sitio (D4); pruebas con un partido anterior y al tomar el control
-- [ ] 3.2 Ventana de los dorsales: campo, líbero, por quiénes entra, errores, propuesta del set anterior y «Sin rotación»; pruebas
-- [ ] 3.3 «Empezar set» desde ella, después del descanso, y deshacerlo de una vez (D6); pruebas, también en un amistoso y con el control en otro dispositivo
-- [ ] 3.4 Botón «Rotación» y su ventana, que se cierra con «×», tocando fuera y con `Esc` sin sumar puntos (D5); pruebas
-- [ ] 3.5 Cambios, «Rotar», «Atrás» y «Editar dorsales» en la ventana; pruebas, también tocando al líbero
-- [ ] 3.6 «Siempre visible» en vertical y en horizontal (D5)
-- [ ] 3.7 Comprobar 390 × 844 y 360 × 640 en vertical y horizontal, claro y oscuro, equipo de color claro, teclado y contraste
-- [ ] 3.8 `documento-funcional.md`, `guia-de-uso.md`, `problemas-frecuentes.md` (programa sin actualizar, rotación descuadrada) y capturas
+- [x] 3.1 «Rotación» en el formulario inicial y en los ajustes, con lo que se guarda en cada sitio (D4); pruebas con un partido anterior y al tomar el control
+- [x] 3.2 Ventana de los dorsales: campo, líbero, por quiénes entra, errores, propuesta del set anterior y «Sin rotación»; pruebas
+- [x] 3.3 «Empezar set» desde ella, después del descanso, y deshacerlo de una vez (D6); pruebas, también en un amistoso y con el control en otro dispositivo
+- [x] 3.4 Botón «Rotación» y su ventana, que se cierra con «×», tocando fuera y con `Esc` sin sumar puntos (D5); pruebas
+- [x] 3.5 Cambios, «Rotar», «Atrás» y «Editar dorsales» en la ventana; pruebas, también tocando al líbero
+- [x] 3.6 «Siempre visible» en vertical y en horizontal (D5)
+- [x] 3.7 Comprobar 390 × 844 y 360 × 640 en vertical y horizontal, claro y oscuro, equipo de color claro, teclado y contraste
+- [x] 3.8 `documento-funcional.md`, `guia-de-uso.md`, `problemas-frecuentes.md` (programa sin actualizar, rotación descuadrada) y capturas
 - [ ] 3.9 A mano, en un móvil: anotar un set entero con rotación, líbero, un cambio y un fallo de saque
 
 ## 4. Estadísticas

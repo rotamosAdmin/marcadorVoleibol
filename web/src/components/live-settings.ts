@@ -14,10 +14,11 @@ import {
   type LiveSettings,
   type OvershootChoice,
 } from '../domain/live-match';
+import { rotationTeam } from '../domain/live-rotation';
 import { withPlayAllSets } from '../domain/create-project';
 import type { BestOf, MatchRules, PerTeam, SetRules, TeamId } from '../domain/project';
 import { isFriendly, MAX_TIMEOUTS, parseBestOf, validateSetRules } from '../domain/volleyball-rules';
-import type { LiveOptions } from '../storage/live-options';
+import type { LiveOptions, RotationView } from '../storage/live-options';
 import { choiceDialog } from './choice-dialog';
 import { colorButton } from './color-picker';
 import { element } from '../util/element';
@@ -90,6 +91,8 @@ export interface SettingsResult {
   readonly overshoot: OvershootChoice;
   /** Lo que es del dispositivo y no del partido. */
   readonly options: LiveOptions;
+  /** De qué equipo se lleva la rotación; `null` si de ninguno. */
+  readonly rotation: TeamId | null;
 }
 
 /** Ajustes del partido: equipos, formato, reglas de cada set y lo que se muestra. `null` si se cancela. */
@@ -261,6 +264,46 @@ export function settingsDialog(
 
   const serviceError = element('input', { type: 'checkbox', checked: options.serviceError });
 
+  // Rotación (D4): si se lleva y de quién es del partido; cómo se ve, del dispositivo.
+  const team = rotationTeam(match);
+  const rotationView = segmented<RotationView | 'none'>(
+    'Rotación',
+    'live-rotation-view',
+    [
+      ['none', 'No'],
+      ['button', 'Con botón'],
+      ['always', 'Siempre visible'],
+    ],
+    team ? options.rotationView : 'none',
+  );
+  const rotationSide = segmented<TeamId>(
+    'Equipo de la rotación',
+    'live-rotation-team',
+    [
+      ['A', 'Local'],
+      ['B', 'Visitante'],
+    ],
+    team ?? options.rotationTeam ?? 'A',
+  );
+  const showSide = () => {
+    rotationSide.node.hidden = rotationView.value === 'none';
+  };
+  rotationView.node.addEventListener('change', showSide);
+  showSide();
+  const readRotation = (): Pick<SettingsResult, 'options' | 'rotation'> => {
+    const view = rotationView.value;
+    const rotation = view === 'none' ? null : rotationSide.value;
+    return {
+      rotation,
+      options: {
+        serviceError: serviceError.checked,
+        rotationView: view === 'none' ? options.rotationView : view,
+        // Solo si se cambia aquí: guardar otro ajuste de un partido sin rotación no la quita del siguiente.
+        rotationTeam: rotation === team ? options.rotationTeam : rotation,
+      },
+    };
+  };
+
   const problem = element('p', { className: 'error', role: 'alert' });
 
   const save = async (): Promise<SettingsResult | null> => {
@@ -299,7 +342,7 @@ export function settingsDialog(
     return {
       settings: { teams: { A: teams.A.read(), B: teams.B.read() }, rules, pauses: pausesValue },
       overshoot,
-      options: { serviceError: serviceError.checked },
+      ...readRotation(),
     };
   };
 
@@ -323,6 +366,13 @@ export function settingsDialog(
           allSetsError,
           choice(serviceError, 'Fallo de saque'),
         ),
+      ),
+      element(
+        'fieldset',
+        { className: 'ios-group live-settings__rotation' },
+        element('legend', { className: 'ios-group__title' }, 'Rotación'),
+        rotationView.node,
+        rotationSide.node,
       ),
       setsFold,
       pauses,

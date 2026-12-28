@@ -67,6 +67,11 @@ export interface LiveMatch {
   readonly redo: readonly (readonly MatchEvent[])[];
   /** Zonas de los equipos intercambiadas en la pantalla de este dispositivo (D4). */
   readonly swapped: boolean;
+  /**
+   * De qué equipo se lleva la rotación; si falta, de ninguno. Solo en este dispositivo: no se envía ni
+   * sube la revisión (D4 de `rotaciones-en-directo`).
+   */
+  readonly rotation?: { readonly team: TeamId };
 }
 
 export interface CloudLink {
@@ -99,6 +104,8 @@ export interface NewLiveMatch {
   /** «Jugar todos los sets»; sin efecto en un amistoso. */
   readonly playAllSets?: boolean;
   readonly firstServe: TeamId;
+  /** Equipo del que se lleva la rotación; si falta, de ninguno. */
+  readonly rotation?: { readonly team: TeamId };
 }
 
 /** En qué punto está el partido. */
@@ -154,6 +161,7 @@ export function createLiveMatch(input: NewLiveMatch, now = new Date()): LiveMatc
     cloud: newCloudLink(),
     redo: [],
     swapped: false,
+    ...(input.rotation && { rotation: { team: input.rotation.team } }),
   };
   return addEvent(match, setStartEvent(match, 1, input.firstServe), now);
 }
@@ -279,8 +287,8 @@ export function startNextSet(match: LiveMatch, serving: TeamId, now = new Date()
 
 /**
  * Quita el último evento y lo guarda para rehacerlo. El inicio del set 1 no se deshace. El primer
- * punto de un set que empezó él mismo (misma hora que su inicio) se lleva también ese inicio: fue
- * un solo toque.
+ * punto o los dorsales con los que empezó un set (misma hora que su inicio) se llevan también ese
+ * inicio: fue un solo toque.
  */
 export function undoLast(match: LiveMatch, now = new Date()): LiveMatch {
   if (!viewLiveMatch(match).canUndo) return match;
@@ -289,7 +297,7 @@ export function undoLast(match: LiveMatch, now = new Date()): LiveMatch {
   const previous = events.at(-2)!;
   const startedSet =
     events.length > 2 &&
-    last.type === 'point' &&
+    (last.type === 'point' || last.type === 'lineup') &&
     previous.type === 'set_start' &&
     previous.recordedAt === last.recordedAt;
   const cut = startedSet ? -2 : -1;
@@ -565,6 +573,8 @@ export function loseControl(match: LiveMatch): LiveMatch {
  * anotando desde ahí, y lo que había en este dispositivo se sustituye.
  */
 export function fromCloudRecord(id: string, editKey: string, { code, match }: CloudMatchRecord): LiveMatch {
+  // La nube no dice de qué equipo se lleva la rotación: el de los últimos dorsales (D4).
+  const lineup = [...match.events].reverse().find((event) => event.type === 'lineup');
   return {
     ...match,
     // Un registro anterior a las reglas en la nube no las trae (D2).
@@ -574,6 +584,7 @@ export function fromCloudRecord(id: string, editKey: string, { code, match }: Cl
     cloud: { editKey, code, lost: null },
     redo: [],
     swapped: false,
+    ...(lineup?.type === 'lineup' && { rotation: { team: lineup.team } }),
   };
 }
 
@@ -652,7 +663,7 @@ function alternateServe({ events, firstServe }: LiveMatch): TeamId {
 }
 
 /** Un evento nuevo descarta lo que quedaba por rehacer. */
-function addEvent(match: LiveMatch, event: NewEvent, now: Date): LiveMatch {
+export function addEvent(match: LiveMatch, event: NewEvent, now: Date): LiveMatch {
   return { ...changed(match, [...match.events, createEvent(event, now)], now), redo: [] };
 }
 

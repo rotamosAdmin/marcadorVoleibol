@@ -115,8 +115,9 @@ En una pantalla ancha los dos botones se colocan en paralelo:
 | **Se juega** | Control segmentado: al mejor de 5 sets, al mejor de 3 o **Amistoso**, sin número de sets fijo (ver [Amistoso al anotar](#amistoso-al-anotar)) | 5 |
 | **Jugar todos los sets** | Interruptor bajo «Se juega», solo al mejor de 5 o de 3 (con **Amistoso** desaparece y se apaga). Encendido, el partido termina al cerrarse el último set aunque un equipo ya haya ganado los necesarios (ver [Jugar todos los sets al anotar](#jugar-todos-los-sets-al-anotar)) | Apagado |
 | **Saca primero** | Control segmentado: el local o el visitante | El local |
+| **Rotación** | Control segmentado: **No**, **Local** o **Visitante**, el equipo del que se lleva la [rotación](#rotación-de-un-equipo) | **Local**; después, lo último elegido en el dispositivo |
 
-En **Partido**, «Se juega» y «Saca primero» se separan con espacio, sin raya.
+En **Partido**, «Se juega», «Saca primero» y «Rotación» se separan con espacio, sin raya.
 
 La cabecera del formulario tiene el mismo botón de **luna** o **sol** que la portada, y el formulario se ve en el tema elegido.
 
@@ -184,6 +185,7 @@ Confirmación para eliminar un partido:
 | Indicador de saque | Tocar el apagado pasa el saque a ese equipo; el encendido no hace nada |
 | **Tiempo muerto** | Bajo cada zona, a la izquierda. Lo registra y muestra en el mismo botón, en naranja, solo el reloj y el tiempo (*00:30*), una cuenta atrás informativa que dura lo que indiquen los [ajustes](#ajustes-y-nombres) (30 segundos por defecto) |
 | **Fallo de saque** | A la derecha de **Tiempo muerto**, a partes iguales. Habilitado solo mientras se juega y en el equipo que saca. Con un toque da el punto al rival, que pasa a sacar, y registra el fallo; **Deshacer** quita las dos cosas de una vez. Se puede pulsar con la cuenta atrás de un tiempo muerto en marcha, y si el punto gana el set se pregunta si se cierra, como con cualquier otro. Se puede ocultar en los [ajustes](#ajustes-y-nombres), y entonces **Tiempo muerto** ocupa toda la fila. En un móvil pequeño en horizontal, los dos botones van sin icono y en dos líneas |
+| **Rotación** | Solo en el equipo del que se lleva la rotación: abajo a la derecha de su zona, a la altura de las marcas de tiempo muerto, sin reducir los puntos. Abre la [ventana de la rotación](#rotación-de-un-equipo) o, si en este set aún no hay dorsales, la de ponerlos. Con **Siempre visible**, en su lugar está el campo con los seis dorsales. Apagado con el set ganado y sin cerrar |
 | Intercambiar (flechas) | Entre las dos zonas. Cambia de lado a los equipos solo en este dispositivo, por ejemplo al cambiar de campo; se recuerda al volver a abrir el partido y no afecta a quien lo sigue |
 | **Cerrar set** | Solo en un [amistoso](#amistoso-al-anotar) y con algún punto anotado: bajo **Deshacer** y **Rehacer**, cierra el set aunque no se haya llegado al objetivo. Pide confirmación |
 | **Terminar partido** | Solo en un amistoso y entre dos sets, en el mismo sitio. Pide confirmación |
@@ -208,6 +210,7 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 |---|---|
 | **Equipos** | Nombre de cada equipo y la muestra de su color, que abre el [selector de color](#elegir-el-color-de-un-equipo) |
 | **Partido** | El selector, sin recuadro ni título de fila: al mejor de 3, al mejor de 5 o **Amistoso**. No se puede elegir un formato con el que el partido ya estaría decidido, ni pasar de un amistoso a otro formato si hay sets cortados o empatados o el partido está terminado. Debajo, en 3 y 5, el interruptor **Jugar todos los sets** (ver [Jugar todos los sets al anotar](#jugar-todos-los-sets-al-anotar)). En la misma lista, el interruptor **Fallo de saque**, activado de partida, muestra u oculta esos botones; es del dispositivo, como el tema: se recuerda para todos los partidos que se anoten en él y no cambia el partido |
+| **Rotación** | **No**, **Con botón** o **Siempre visible** y, si no es **No**, de qué equipo: **Local** o **Visitante** (ver [Rotación de un equipo](#rotación-de-un-equipo)). Con **No**, lo registrado se conserva |
 | **Sets** | Plegado, como **Pausas**: se abre al tocar su título y siempre empieza cerrado. Para cada set, **Puntos** (1 o más), **Diferencia** (1 o más) y **T. muertos** (de 0 a 5). Los sets cerrados se ven, pero no se cambian. En un amistoso, una sola fila, **Todos los sets**, que vale para el set en curso y los siguientes |
 | **Pausas** | Plegado: se abre al tocar su título y siempre empieza cerrado. **Tiempo muerto**, en segundos (de 10 a 300, 30 por defecto), y **Descanso**, en minutos (de 1 a 15, 3 por defecto): lo que duran las cuentas atrás |
 
@@ -215,9 +218,38 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 - Las reglas nuevas valen para el set en curso y los siguientes. Nombres, colores y pausas no impiden **Rehacer**; un cambio de reglas, sí.
 - Las pausas son de este partido: se guardan con él, también en la nube, y las usa quien [toma el control](#35-relevo-tomar-el-control) desde otro dispositivo. Si se cambian con una cuenta atrás en marcha, esta sigue con la duración nueva (a los 10 segundos de un tiempo muerto de 30, pasarlo a 60 deja 00:50). Los valores deben ser números enteros. No cambian el marcador, el vídeo del estudio ni lo que pasa a un proyecto, y un partido anotado antes de poder cambiarlas conserva 30 segundos y 3 minutos.
 
-<img src="capturas/web-28-anotar-ajustes-pausas.png" width="250" alt="Ajustes del partido con Pausas abierto">
+<img src="capturas/web-28-anotar-ajustes-pausas.png" width="250" alt="Ajustes del partido, con la rotación y Pausas abierto">
 - Si con las reglas nuevas el set en curso ya se habría ganado antes (por ejemplo, va 22-18 y se pone a 21), se pregunta si **Mantener 22-18** o **Corregir a 21-18**. Mantener anota una corrección de marcador, que **Deshacer** quita; corregir borra lo anotado después de ganarse el set. En los dos casos se ofrece cerrarlo.
 - Quien sigue el partido ve los cambios en pocos segundos.
+
+#### Rotación de un equipo
+
+Mientras se anota se puede llevar la rotación de **un** equipo, solo con dorsales, para verla en cualquier momento y analizarla después en las [estadísticas](#estadísticas-del-partido). Con cada punto se calcula sola: el equipo rota al ganar un punto sin tener el saque, y solo entonces. No cambia el marcador, y quien sigue el partido no la ve mientras se juega.
+
+De qué equipo es se elige en **Rotación**, en el formulario de partido nuevo (**No**, **Local** o **Visitante**; la primera vez, **Local**, y después lo último elegido en el dispositivo), y se puede cambiar en los [ajustes](#ajustes-y-nombres). Un partido creado antes de existir esta opción sigue sin rotación hasta que se active ahí. Al [tomar el control](#35-relevo-tomar-el-control) desde otro dispositivo, sigue la misma rotación, en el punto en que estaba.
+
+| Dorsales del set | Rotación | Cambio | Siempre visible |
+|---|---|---|---|
+| <img src="capturas/web-41-dorsales.png" width="200" alt="Ventana para poner los dorsales del set 1"> | <img src="capturas/web-42-rotacion.png" width="200" alt="Ventana de la rotación, con quien saca destacado y el líbero marcado"> | <img src="capturas/web-43-cambio.png" width="200" alt="Elegir quién entra en un cambio"> | <img src="capturas/web-44-rotacion-siempre-visible.png" width="200" alt="El campo junto a los puntos"> |
+
+**Dorsales del set.** La ventana sale sola antes de cada set: al abrir el partido, a 0-0, y al cerrar el descanso o acabar su cuenta atrás. También al activar la rotación o cambiar de equipo en los ajustes.
+
+- El campo se ve desde detrás del equipo: la red arriba, las posiciones 4, 3 y 2 en la primera fila y 5, 6 y 1 (la del saque) en la segunda. Desde el segundo set salen escritos los dorsales con que empezó el anterior.
+- **Líbero (opc.)** es su dorsal y, en **Entra por**, se marca a una persona o a dos en posiciones opuestas (1 y 4, 2 y 5 o 3 y 6).
+- **Empezar set** los guarda y, tras el descanso, empieza el set con el saque de quien le toca por turno; un solo **Deshacer** vuelve al descanso. Con el set ya empezado el botón es **Guardar**, y la rotación cuenta desde ahí.
+- **Sin rotación** la quita de este partido y la siguiente vez el formulario propone **No**.
+- **×** o Escape cierran la ventana sin guardar. No vuelve a salir sola en ese set, se puede anotar igual y **Rotación** la abre otra vez.
+- No se guarda nada incompleto o no válido: se dice qué falla y se marca el campo. «Falta un dorsal.» (o «Faltan N dorsales.»), «El 7 está repetido.», «Los dorsales deben ser números enteros entre 0 y 99.», «Indica por quién entra el líbero.», «El líbero puede entrar por dos personas como mucho.» o «Las dos personas por las que entra el líbero deben estar en posiciones opuestas.».
+
+**Ventana de la rotación.** Sale sobre la zona del equipo y con su color: los seis dorsales en su sitio, quien saca relleno (nadie, si saca el rival) y el líbero con una **L**. Se cierra con **×**, con Escape o tocando fuera, y ese toque no suma ningún punto.
+
+- El **líbero** entra y sale solo: está en el sitio de su persona en las posiciones 1, 5 y 6, salvo en la 1 cuando saca su equipo, y sale cuando a esa persona le toca la 4.
+- **Cambio**: tocar un dorsal pregunta **¿Quién entra?**. Se elige entre los dorsales que el equipo ya ha usado en el partido y no están en el campo, o se escribe en **Otro** y se pulsa **Cambiar**. Si se toca al líbero, se avisa de que el cambio es de la persona a la que sustituye, y desde entonces entra por quien ha entrado. Un dorsal que ya está en el campo o el del líbero no se admiten. No se cuentan ni se limitan los cambios.
+- **Rotar** y **Atrás** mueven al equipo una posición, por si la rotación se ha descuadrado, sin cambiar el marcador ni el saque y sin cerrar la ventana.
+- **Editar dorsales** abre la ventana de los dorsales con los que hay ahora, para corregirlos.
+- **Deshacer** quita, uno a uno, los dorsales, los cambios y las correcciones.
+
+**Siempre visible** pone el campo en la zona del equipo, a la derecha de los puntos en vertical y debajo en horizontal. Es un solo botón: tocarlo abre la misma ventana. Esta elección es del dispositivo y se recuerda para todos los partidos.
 
 #### Fin de set, descanso y fin de partido
 
@@ -227,7 +259,7 @@ La **ruedecita** abre **Ajustes del partido**, que se pueden cambiar en cualquie
 
 1. Al alcanzar el set, se pregunta **¿Cerrar set?**, con quién lo gana y con qué resultado («Ibaiondo gana el set 25-23.»; con [todos los sets](#jugar-todos-los-sets-al-anotar), si es el que le da el partido, «Ibaiondo gana el set 25-23 y el partido.»). **Sí** lo cierra. **No**, como el **Cancelar** del resto de diálogos, es un botón con fondo azul suave, no un texto suelto. Con **No** (o Escape) queda sin cerrar, sin sumar más puntos: la pantalla indica quién lo ha ganado, con **Cerrar set** para confirmarlo y **Deshacer** para quitar el último punto. La pregunta vuelve a salir si se deshace y se vuelve a ganar (o se rehace), o al volver a abrir el partido.
 2. Al cerrarlo aparece la cuenta atrás del **descanso** (3 minutos por defecto, o lo que indiquen los ajustes). Se puede cerrar y no vuelve a salir.
-3. El siguiente set ya se muestra a 0-0, con el indicador de saque encendido en el equipo al que le toca por turno. Empieza al tocar el indicador apagado, que le da el saque al otro equipo, o al anotar el primer punto.
+3. El siguiente set ya se muestra a 0-0, con el indicador de saque encendido en el equipo al que le toca por turno. Empieza al tocar el indicador apagado, que le da el saque al otro equipo, al anotar el primer punto o, si se lleva la [rotación](#rotación-de-un-equipo), con **Empezar set** en la ventana de los dorsales, que sale al cerrar el descanso.
 4. Al terminar el partido, las zonas de los equipos dejan paso a la **ventana de fin de partido**: el título **Partido terminado** (o **Empate**, en un [amistoso](#amistoso-al-anotar) con los mismos sets) y, debajo, dos recuadros, cada uno del color de un equipo, con su nombre y sus sets ganados en grande, el ganador primero; debajo, los parciales de cada set en ese mismo orden (*25-20 / 23-25 / 25-18 / 25-21*). Bajo ella, **Estadísticas**, que abre la [pantalla de estadísticas](#estadísticas-del-partido), y **Compartir**, que abre el [menú «Compartir»](#compartir-imagen-pdf-e-historial). En la barra, **Deshacer**, que quita el cierre del último set y vuelve a la pantalla de anotar, y **Volver**. De la cabecera desaparece el recuadro **Resultado partido**, que ya está en la ventana; el resto se mantiene, con su **Compartir**. En horizontal, la ventana ocupa todo el ancho, **Deshacer** y **Volver** van en una fila debajo, en la parte inferior, y el título **Partido terminado** pasa a la franja de arriba, entre los botones de la izquierda y los de la derecha, en lugar del recuadro **Resultado partido**.
 
 #### Jugar todos los sets al anotar
@@ -271,7 +303,7 @@ Con **Se juega › Amistoso** no hay número de sets fijo ni set decisivo: todos
 
 Cuando la cronología de un set no cabe, se desliza en horizontal con el dedo mientras el tanteo final sigue a la vista; con el ratón, con la barra de desplazamiento. Los sets se recorren con el desplazamiento vertical de la página. Con el móvil en vertical caben menos puntos y se desliza igual. Los lectores de pantalla leen cada set como una tabla de dos filas, y cada reloj como «Tiempo muerto de» y el equipo.
 
-**Fallos de saque y rotación.** Solo si el partido los tiene registrados; sin ellos, la pantalla es la de siempre. Los fallos de saque se anotan en la [pantalla de anotar](#33-pantalla-de-anotar); la web todavía no anota la rotación, que solo llega en partidos [importados](#importar-proyecto) que ya la traen.
+**Fallos de saque y rotación.** Solo si el partido los tiene registrados; sin ellos, la pantalla es la de siempre. Los dos se anotan en la [pantalla de anotar](#33-pantalla-de-anotar).
 
 <img src="capturas/web-50-estadisticas-rotacion.png" width="250" alt="Fallos de saque y rotación del partido entero">
 

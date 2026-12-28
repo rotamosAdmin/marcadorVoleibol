@@ -171,6 +171,21 @@ Al pulsar **Abrir proyecto existente** se indica qué archivo no se puede leer. 
 - **«No hay ningún partido con el código…»**: revisa el código; no distingue mayúsculas y no usa 0, O, 1, I ni L. Si es correcto, el partido se borró de la nube: pasa 30 días después de su último cambio.
 - **«El servidor no responde ahora. Inténtalo más tarde.»**: puede ser un fallo pasajero o demasiadas consultas seguidas desde tu conexión (por ejemplo, al probar muchos códigos). Espera un minuto.
 
+## El programa no importa un partido anotado con rotación o fallos de saque
+
+Los partidos con dorsales, cambios o fallos de saque necesitan el programa **1.6.0** o posterior. Uno anterior rechaza los que llevan dorsales, tanto por código como desde un ZIP, y puede perder los fallos de saque sin avisar. Descarga la última versión e importa el partido otra vez: lo anotado no se ha perdido.
+
+## La rotación no coincide con el campo
+
+Suele ser por un punto dado al equipo equivocado, un cambio sin registrar o unos dorsales puestos en otra posición.
+
+- Si el error es de lo último anotado, **Deshacer**.
+- Si todo el equipo está movido, pulsa **Rotación** y después **Rotar** o **Atrás** hasta que en la posición 1 (abajo a la derecha) esté quien toca. El marcador y el saque no cambian.
+- Si falta un cambio, toca a quien ha salido y elige quién ha entrado. Si hay dorsales mal puestos, **Editar dorsales**.
+- Si quien saca no es el equipo correcto, corrígelo con **Saque**: eso no hace rotar.
+
+Lo corregido vale desde ese momento: las estadísticas de los puntos anteriores se quedan como estaban.
+
 ## Página no encontrada
 
 Sale al abrir una dirección de `marcador.rotamos.es` que no existe, casi siempre un enlace mal copiado o cortado. A los 5 segundos se abre la portada; si no, pulsa **Ir a la portada**. Para seguir un partido, usa el código de seis caracteres o el enlace completo que da **Compartir**.

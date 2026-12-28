@@ -1,0 +1,446 @@
+/*
+ * Rotación al anotar (D5 de `rotaciones-en-directo`): el botón o el campo en la tarjeta del equipo, la
+ * ventana con quién está en el campo y la de los dorsales. El campo se ve desde detrás del equipo, con la
+ * red arriba.
+ */
+
+/* ── En la tarjeta ───────────────────────────────────────────────────────────────────────────── */
+
+/* Abajo a la derecha, a la altura de las marcas: encima del área de punto, que no cambia de tamaño. */
+.live-rotation {
+  z-index: 1;
+  grid-area: 1 / 1 / -1 / -1;
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-note);
+  font-weight: 600;
+}
+
+.live-rotation[hidden] {
+  display: none;
+}
+
+.live-rotation:disabled {
+  opacity: 0.5;
+}
+
+.live-rotation:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+  border-radius: var(--radius-control);
+}
+
+/* «Siempre visible»: el campo tiene su columna, a la derecha de los puntos. */
+.live-card--court {
+  container-type: size;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.live-card--court .live-team-head {
+  grid-column: 1 / -1;
+}
+
+.live-card--court .live-score {
+  grid-area: 1 / 1 / -1 / 2;
+}
+
+.live-rotation--court {
+  /* Lo que deja la tarjeta bajo el nombre, hasta 60 px; en una muy baja, dorsales más anchos que altos. */
+  --cell: clamp(1.25rem, (100cqh - var(--head-height) - 0.75rem) / 2, 3.75rem);
+  grid-area: 2 / 2;
+  align-self: center;
+  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, max(2.5rem, var(--cell)));
+  grid-auto-rows: var(--cell);
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-1) 0;
+}
+
+.live-rotation--court .court-cell {
+  font-size: clamp(0.875rem, var(--cell) / 2, 1.5rem);
+}
+
+/* ── Dorsal en el campo ──────────────────────────────────────────────────────────────────────── */
+
+.court-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--on-team-muted, currentColor);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Quien saca, relleno como la pastilla «Saque». */
+.court-cell--serving {
+  border-color: var(--on-team);
+  background: var(--on-team);
+  color: var(--on-team-inverse);
+}
+
+.court-cell__libero {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.6875rem;
+  line-height: 1.1;
+}
+
+.court-net {
+  grid-column: 1 / -1;
+  margin: 0;
+  border-bottom: 2px dashed currentColor;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* ── Ventanas ────────────────────────────────────────────────────────────────────────────────── */
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dialog-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog-head h2:focus {
+  outline: 0;
+}
+
+.dialog-head__team {
+  display: block;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--font-note);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.dialog-close.dialog-close {
+  flex: none;
+  width: var(--tap-min);
+  padding: 0;
+}
+
+.dialog-close .icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+/* Sobre la tarjeta del equipo: la vista le pone el sitio con `left` y `top`. */
+dialog.rotation-dialog {
+  width: min(20rem, calc(100% - 1rem));
+  max-height: calc(100dvh - 1rem);
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-card);
+  outline: 2px solid var(--on-team);
+  outline-offset: -2px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Se sigue viendo el marcador. */
+dialog.rotation-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.rotation-box {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+
+.rotation-body {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.rotation-court {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.rotation-court .court-cell {
+  height: 60px;
+  font-size: 1.75rem;
+}
+
+.rotation-court .court-cell__libero {
+  top: 4px;
+  right: 7px;
+  font-size: 0.875rem;
+}
+
+.rotation-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 1.5px solid var(--on-team-muted);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rotation-button.dialog-close {
+  border: 0;
+}
+
+.rotation-button:active,
+.rotation-court .court-cell:active {
+  transform: scale(var(--press-scale));
+}
+
+.rotation-dialog :is(.rotation-button, .court-cell):focus-visible {
+  outline: 3px solid var(--on-team);
+  outline-offset: 1px;
+}
+
+.rotation-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.rotation-actions > * {
+  flex: 1 1 auto;
+}
+
+.rotation-note,
+.rotation-problem {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.rotation-problem {
+  font-weight: 700;
+}
+
+.rotation-problem:empty {
+  position: absolute;
+}
+
+.rotation-bench {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rotation-chip {
+  min-width: 48px;
+  font-size: 1.125rem;
+}
+
+.rotation-other {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.rotation-other label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.rotation-other input {
+  flex: 1;
+  min-width: 0;
+  box-shadow: none;
+}
+
+/* ── Dorsales ────────────────────────────────────────────────────────────────────────────────── */
+
+dialog.lineup-dialog {
+  padding: var(--space-3) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.lineup-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.lineup-court {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.lineup-court .court-net {
+  color: var(--text-secondary);
+}
+
+/* El número de la posición, en la esquina de su campo. */
+.lineup-cell {
+  position: relative;
+}
+
+.lineup-cell > span {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+}
+
+.lineup-form input[type='text'] {
+  font-size: 1.375rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lineup-cell input[type='text'] {
+  min-height: 56px;
+}
+
+.lineup-libero {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lineup-libero__number {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.lineup-libero__number input[type='text'] {
+  width: 5rem;
+}
+
+/* Los seis dorsales, como están en el campo. */
+.lineup-libero__for.lineup-libero__for {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.lineup-libero__for > legend {
+  grid-column: 1 / -1;
+}
+
+.lineup-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface-secondary);
+  font-weight: 600;
+}
+
+/* La casilla ocupa todo el botón, invisible: teclado y lectores de pantalla la usan como siempre. */
+.lineup-chip > input[type='checkbox'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.lineup-chip:has(:checked:not(:disabled)) {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.lineup-chip:has(:disabled) {
+  color: var(--text-tertiary);
+}
+
+.lineup-chip:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lineup-form .error {
+  margin: 0;
+}
+
+.lineup-form .error:empty {
+  position: absolute;
+}
+
+.lineup-form .actions {
+  margin-top: 0;
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+  .live-card--court {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--head-height) minmax(0, 1fr) auto;
+  }
+
+  .live-card--court .live-score {
+    grid-area: 1 / 1 / 3 / -1;
+  }
+
+  /* Debajo de los puntos. */
+  .live-rotation--court {
+    --cell: 2.5rem;
+    grid-area: 3 / 1;
+    justify-self: center;
+    grid-template-columns: repeat(3, 3rem);
+    padding: 0 0 var(--space-2);
+  }
+
+  /* El campo a la izquierda y el líbero a la derecha, para que quepa sin desplazarse. */
+  dialog.lineup-dialog {
+    width: min(38rem, calc(100% - 1rem));
+    margin: auto;
+    padding-block: var(--space-2);
+    border-radius: var(--radius-card);
+  }
+
+  .lineup-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .lineup-form > :is(.dialog-head, .error, .actions) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* En los ajustes: cómo se ve y, debajo, de qué equipo. */
+.live-settings__rotation {
+  display: grid;
+  gap: var(--space-2);
+}

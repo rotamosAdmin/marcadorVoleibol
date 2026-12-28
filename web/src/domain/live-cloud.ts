@@ -7,7 +7,7 @@ import type { LiveMatch } from './live-match';
  * estado de envío, las credenciales, lo que se puede rehacer y el intercambio de posiciones, que
  * solo le importan al móvil.
  */
-export type CloudMatch = Omit<LiveMatch, 'id' | 'sent' | 'cloud' | 'redo' | 'swapped'>;
+export type CloudMatch = Omit<LiveMatch, 'id' | 'sent' | 'cloud' | 'redo' | 'swapped' | 'rotation'>;
 
 export function toCloudMatch(match: LiveMatch): CloudMatch {
   const { createdAt, updatedAt, teams, bestOf, rules, pauses, firstServe, events, revision } = match;
