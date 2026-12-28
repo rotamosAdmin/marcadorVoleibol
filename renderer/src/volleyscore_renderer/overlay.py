@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from .errors import RendererError
+from .image_adjustments import NO_ADJUSTMENTS, ImageAdjustments, lut_filter
 from .image_list import image_list, list_args
 from .intro import ClosingImage, IntroImages, screens_filter
 from .placement import Placement, even_position, place_scoreboard
@@ -115,6 +116,7 @@ def composition_filter(
     closing: ClosingImage | None = None,
     *,
     size: tuple[int, int] | None = None,
+    image: ImageAdjustments = NO_ADJUSTMENTS,
 ) -> str:
     """With the video as input 0, the overlay as input 1, the intro, if any, as input 2, and then the layers
     of the overlay, its sponsor pieces and the closing screen. The result is `[out]`, in yuv420p.
@@ -123,15 +125,21 @@ def composition_filter(
 
     With `size`, the video is resized first, and the overlay and the intro have to be prepared for it: the
     scoreboard is drawn sharp, not resized (D6 of `limite-de-tamano-del-video`).
+
+    `image` only changes the recording, also where a transparent screen lets it be seen (D3 of
+    `ajustes-de-imagen`).
     """
     place = overlay.placement
     base = [f"[0:{video.stream_index}]settb=1/90000"]
-    if video.color_matrix is None and _is_hd(video):
-        # FFmpeg would take it for SD, players do not, and the scoreboard would change its colors.
+    if untagged_hd(video):
+        # The scoreboard would change its colors.
         base.append("setparams=colorspace=bt709")
     if size and size != (video.width, video.height):
         # The sizes keep the aspect, rounded to even numbers: the pixels stay square.
         base.append(f"scale={size[0]}:{size[1]},setsar=1")
+    if image:
+        # The tables are for 8 bits, limited range.
+        base.append(f"scale=out_range=tv,format=yuv420p,{lut_filter(image)}")
     x, y, odd_x, odd_y = even_position(place.x, place.y)
     scoreboard = ["[1:v]format=rgba"]
     if odd_x or odd_y:
@@ -198,5 +206,8 @@ def _seconds(ms: int) -> str:
     return f"{ms // 1000}.{ms % 1000:03}"
 
 
-def _is_hd(video: VideoInfo) -> bool:
+def untagged_hd(video: VideoInfo) -> bool:
+    """HD that does not say its color matrix: FFmpeg would take it for SD, players do not."""
+    if video.color_matrix is not None:
+        return False
     return max(video.width, video.height) >= 1280 or min(video.width, video.height) > 576

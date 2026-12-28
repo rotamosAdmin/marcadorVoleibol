@@ -18,6 +18,7 @@ from uuid import uuid4
 
 from . import keep_awake, queue_file
 from .errors import JobCancelled, RendererError
+from .image_adjustments import NO_ADJUSTMENTS, ImageAdjustments
 from .preflight import check_inputs, limit_details, too_small
 from .project_package import read_package
 from .queue_file import RUNNING, WAITING, Order
@@ -144,10 +145,12 @@ class VideoJobs:
         max_bytes: int | None = None,
         mode: str = "fast",
         short_side: int | None = None,
+        image: ImageAdjustments = NO_ADJUSTMENTS,
     ) -> dict:
         """`package` is the ZIP of the project, as exported: from now on, the project can change.
         `name` is the one chosen for the result, or `None` for that of the match. `max_bytes`, the size limit,
         if any, with its `mode`; `short_side`, the smaller size proposed for it, if the user accepts it.
+        `image`, the light and color of the recording.
 
         Returns an `id` for `enqueue`, or `None` if there are `errors`; with a size limit, also what will
         happen with it, as `estimate_limit`, in `limit`. Only the last one prepared can be queued.
@@ -169,7 +172,9 @@ class VideoJobs:
             self._replace_prepared(None)
             return {"id": None, "errors": [_NO_COPY], "warnings": []} | ({"limit": None} if limit else {})
         try:
-            return self._prepare(job_id, copy, project_id, video, folder, chosen, name, limit, short_side)
+            return self._prepare(
+                job_id, copy, project_id, video, folder, chosen, name, limit, short_side, image
+            )
         except BaseException:
             _delete(copy)
             raise
@@ -185,6 +190,7 @@ class VideoJobs:
         name: str | None,
         limit: SizeLimit | None,
         short_side: int | None,
+        image: ImageAdjustments,
     ) -> dict:
         checks = check_inputs(copy, video)
         errors, warnings = list(checks.errors), list(checks.warnings)
@@ -220,6 +226,7 @@ class VideoJobs:
                 quality=chosen,
                 size_limit=limit,
                 short_side=short_side,
+                image=image,
             )
             stamp = (stat.st_size, stat.st_mtime_ns)
             prepared = _Job(job_id, project_id, Order.of(job), copy, stamp, job)
@@ -486,8 +493,8 @@ class VideoJobs:
         task = job.job
         assert task is not None
         _log.info(
-            "Generating %s with quality %s, limit %s and short side %s from %s",
-            task.output, task.quality.name, task.size_limit, task.short_side, task.video.path,
+            "Generating %s with quality %s, limit %s, short side %s and %s from %s",
+            task.output, task.quality.name, task.size_limit, task.short_side, task.image, task.video.path,
         )  # fmt: skip
         try:
             result = self._render(
@@ -571,6 +578,7 @@ def _problem(job: _Job) -> str | None:
             quality=order.quality,
             size_limit=order.size_limit,
             short_side=order.short_side,
+            image=order.image,
         )
     shortage = space_shortage(job.job)
     return no_space(shortage) if shortage else None

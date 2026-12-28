@@ -60,6 +60,26 @@ export interface SizeLimitCheck {
   readonly limit: SizeLimitEstimate | null;
 }
 
+/** Luz y color de la grabación, de −100 a 100; 0 es no tocar. */
+interface ImageAdjustments {
+  readonly brightness: number;
+  readonly contrast: number;
+  readonly shadows: number;
+  readonly saturation: number;
+  readonly temperature: number;
+}
+
+/** Una imagen de la grabación, sin ajustes. */
+interface VideoFrameCheck {
+  readonly errors: readonly string[];
+  readonly frame: {
+    /** JPEG en base64, con el lado corto de 720 como mucho. */
+    readonly image: string;
+    /** La de la grabación: los ajustes se aplican a sus canales. */
+    readonly matrix: 'bt601' | 'bt709' | 'bt2020';
+  } | null;
+}
+
 type VideoJobState = 'waiting' | 'running' | 'done' | 'failed' | 'cancelled';
 
 /** Un vídeo de la cola: esperando, en marcha o ya terminado. */
@@ -181,6 +201,7 @@ export interface PythonApi {
     intro_ms: number,
     closing_ms: number,
   ): Promise<SizeLimitCheck>;
+  video_frame(video: string, ms: number): Promise<VideoFrameCheck>;
   prepare_video(
     id: string,
     base64: string,
@@ -191,6 +212,7 @@ export interface PythonApi {
     max_bytes: number | null,
     mode: LimitMode,
     short_side: number | null,
+    image: ImageAdjustments | null,
   ): Promise<PreparedVideo>;
   enqueue_video(id: string): Promise<number>;
   video_queue(): Promise<VideoQueue>;
@@ -252,6 +274,7 @@ export function createDesktop(api: PythonApi): Desktop {
         maxBytes,
         mode,
         shortSide,
+        null,
       ),
     enqueueVideo: (id) => api.enqueue_video(id),
     videoQueue: () => api.video_queue(),

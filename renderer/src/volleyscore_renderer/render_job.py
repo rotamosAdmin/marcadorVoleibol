@@ -1,5 +1,6 @@
 """The whole process: from the package and the video to the finished file, or to nothing at all."""
 
+import functools
 import logging
 import shutil
 import tempfile
@@ -14,6 +15,7 @@ from threading import Event
 from .composition import audio_notices, audio_stream_count, encoding_for, mp4_args
 from .errors import JobCancelled, RendererError
 from .ffmpeg_tools import FFmpegTools, run_ffmpeg
+from .image_adjustments import NO_ADJUSTMENTS, ImageAdjustments
 from .intro import ClosingImage, IntroImages, prepare_closing, prepare_intro
 from .overlay import Overlay, prepare_overlay
 from .project_package import ProjectPackage
@@ -58,6 +60,8 @@ class RenderJob:
     size_limit: SizeLimit | None = None
     # Of the result, if the user has accepted a smaller size than that of the video.
     short_side: int | None = None
+    # Of the recording.
+    image: ImageAdjustments = NO_ADJUSTMENTS
 
     @property
     def output_video(self) -> VideoInfo:
@@ -295,13 +299,16 @@ def _make(
     )
     size = (output.width, output.height) if job.short_side else None
     duration_ms = intro_ms + video.duration_ms + closing_ms
+    make_args = functools.partial(
+        mp4_args, video, overlay, encoding, partial, intro, closing, size=size, image=job.image
+    )
     if encoding.passes == 2:
         # It only writes the analysis, in the temporary folder: if it is cancelled, it goes with it.
-        args = mp4_args(video, overlay, encoding, partial, intro, closing, size=size, pass_number=1)
+        args = make_args(pass_number=1)
         on_time = _phase_progress(duration_ms, on_progress, ANALYZING, another_pass=True)
         run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
         _stop_if(cancel)
-    args = mp4_args(video, overlay, encoding, partial, intro, closing, size=size, pass_number=encoding.passes)
+    args = make_args(pass_number=encoding.passes)
     on_time = _phase_progress(duration_ms, on_progress, GENERATING)
     run_ffmpeg(tools, args, cwd=overlay.folder, cancel=cancel, on_time=on_time)
     _stop_if(cancel)

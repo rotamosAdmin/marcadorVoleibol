@@ -74,6 +74,8 @@ Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos
   - `ffmpeg_tools.py` y `video_info.py`: localización de FFmpeg y análisis del vídeo.
   - `placement.py` y `rasterizer.py`: posición y dibujo del marcador.
   - `overlay.py`: imágenes y lista temporal para FFmpeg y filtro de composición.
+  - `image_adjustments.py`: brillo, contraste, sombras, saturación y temperatura de la grabación: validación, fórmula y su tabla para FFmpeg. `fixtures/image-adjustments.json` tiene los casos que comparte con la web; si la fórmula cambia a propósito, se regenera con `python tests/image_adjustment_cases.py`.
+  - `video_frame.py`: una imagen de la grabación, sin ajustes, para la pantalla.
   - `composition.py`: MP4 final, compresión y audio.
   - `size_limit.py`: calidades, peso estimado y, con peso máximo, cuánto se notará y qué tamaño menor proponer. Recibe el peso del original como número: no lee el disco.
   - `intro.py`: pantallas antes y después de la grabación, en la misma codificación.
@@ -86,9 +88,9 @@ Un ZIP descargado de Internet hace que Windows marque como «de Internet» todos
 
 ### Capa que habla con FFmpeg
 
-Solo `ffmpeg_tools.py` ejecuta FFmpeg, pero sus argumentos y filtros se escriben en `video_info.py`, `overlay.py`, `intro.py`, `sponsors.py`, `image_list.py`, `composition.py`, `result_check.py` y `render_job.py`; esos módulos forman la capa de FFmpeg. `rasterizer.py` es el único que usa `resvg`.
+Solo `ffmpeg_tools.py` ejecuta FFmpeg, pero sus argumentos y filtros se escriben en `video_info.py`, `overlay.py`, `intro.py`, `sponsors.py`, `image_list.py`, `composition.py`, `result_check.py`, `video_frame.py`, `render_job.py` y, solo la tabla de los ajustes, `image_adjustments.py`; esos módulos forman la capa de FFmpeg. `rasterizer.py` es el único que usa `resvg`.
 
-Las reglas que no dependen de la herramienta quedan fuera de esa capa y se prueban sin FFmpeg ni `resvg`: `size_limit.py`, `sponsor_timing.py`, `placement.py` y `project_package.py`. `tests/test_pure_rules.py` comprueba que `size_limit.py` y `sponsor_timing.py` no cargan ninguno de los dos.
+Las reglas que no dependen de la herramienta quedan fuera de esa capa y se prueban sin FFmpeg ni `resvg`: `image_adjustments.py` (con su tabla para FFmpeg, que es la misma fórmula), `size_limit.py`, `sponsor_timing.py`, `placement.py` y `project_package.py`. `tests/test_pure_rules.py` comprueba que `image_adjustments.py`, `size_limit.py` y `sponsor_timing.py` no cargan ninguna de las dos herramientas.
 
 ### Carpeta del programa y ficheros de Windows
 

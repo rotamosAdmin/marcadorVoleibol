@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Protocol
 
 from .build_info import app_info
-from .preflight import check_limit, check_video
+from .image_adjustments import parse_adjustments
+from .preflight import check_limit, check_video, video_frame
 from .storage import Storage
 from .video_job import VideoJobs
 from .windows_files import write_safely
@@ -97,11 +98,27 @@ class Bridge:
         """How much a size limit will show, how much it will weigh and what smaller size is proposed."""
         return check_limit(_path(video), max_bytes, mode, intro_ms, closing_ms)
 
+    def video_frame(self, video, ms):
+        """`{errors, frame}`: the recording at `ms`, `{image, matrix}`, without adjustments (D4 of
+        `ajustes-de-imagen`). `image` is a JPEG in base64."""
+        return video_frame(_path(video), ms)
+
     def prepare_video(
-        self, project_id, content, video, folder, quality, name, max_bytes=None, mode="fast", short_side=None
+        self,
+        project_id,
+        content,
+        video,
+        folder,
+        quality,
+        name,
+        max_bytes=None,
+        mode="fast",
+        short_side=None,
+        image=None,
     ):
         """`content`: the ZIP of the project, in base64. `name`: of the result, or `None`. `max_bytes`: the
-        size limit, or `None`; `short_side`: the smaller size accepted, or `None`."""
+        size limit, or `None`; `short_side`: the smaller size accepted, or `None`; `image`: the adjustments
+        of the recording, from -100 to 100, or `None`."""
         if not isinstance(project_id, str):
             raise ValueError("Invalid project identifier")
         if name is not None and not isinstance(name, str):
@@ -110,7 +127,16 @@ class Bridge:
             raise ValueError("Invalid short side")
         package = base64.b64decode(content, validate=True)
         return self._jobs.prepare(
-            project_id, package, _path(video), _path(folder), quality, name, max_bytes, mode, short_side
+            project_id,
+            package,
+            _path(video),
+            _path(folder),
+            quality,
+            name,
+            max_bytes,
+            mode,
+            short_side,
+            parse_adjustments(image),
         )
 
     # --- Queue of videos (C8) ---
