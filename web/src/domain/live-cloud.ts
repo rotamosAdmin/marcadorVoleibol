@@ -170,5 +170,13 @@ export interface MatchConflict {
 export interface CloudMatchRecord {
   readonly code: string;
   readonly match: CloudMatch;
+  /**
+   * Solo si el club que creó el partido los dio. No va en `match`, que el móvil sustituye en cada envío
+   * (D2 de `escudos-desde-rotamos`).
+   */
+  readonly logos?: MatchLogos;
 }
+
+/** Dirección del escudo de cada equipo. La imagen se pide con `GET /api/logo/<código>/<A|B>`. */
+export type MatchLogos = Partial<PerTeam<string>>;
 

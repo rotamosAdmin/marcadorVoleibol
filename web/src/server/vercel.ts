@@ -6,6 +6,7 @@ import { Redis } from '@upstash/redis';
 import { PUBLIC_WEB_URL } from '../domain/live-cloud';
 import { liveApi, type Client, type LiveApi } from './live-api';
 import { route } from './live-router';
+import { parseLogoSources } from './partner-logos';
 import { parsePartners } from './partners';
 import { networkOf } from './rate-limits';
 import { redisStore } from './redis-store';
@@ -23,6 +24,7 @@ function liveApiFromEnv(): LiveApi {
     store: redisStore(new Redis({ url, token, automaticDeserialization: false })),
     limits: upstashLimits(new Redis({ url, token })),
     partners: parsePartners(process.env.PARTNER_TOKENS),
+    logoSources: parseLogoSources(process.env.PARTNER_LOGO_URLS),
     webUrl: webUrlOf(process.env),
   });
   return api;
