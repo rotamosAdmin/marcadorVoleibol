@@ -4,12 +4,12 @@ Cada grupo es una incidencia y un PR. El 2 depende del 1. El 3 necesita, además
 
 ## 1. API: recibir, guardar y servir los escudos
 
-- [ ] 1.1 `logoUrl` opcional en el contrato (D1); pruebas de dirección mal escrita, demasiado larga y repetición de la creación
-- [ ] 1.2 `PARTNER_LOGO_URLS` en el adaptador de la plataforma y comprobación del prefijo (D3); pruebas de otro club, `http`, `..`, usuario en la dirección, prefijo mal escrito y sin variable
-- [ ] 1.3 `logos` en el registro de edición y en el que se importa (D2); pruebas de que sobrevive a envíos y relevo, y de que un partido sin escudos se guarda igual que antes
-- [ ] 1.4 `GET /api/logo/<código>/<A|B>` (D4); pruebas de tipo por contenido, SVG, tamaño sin `Content-Length`, tiempo agotado, redirección, 404 y límites
-- [ ] 1.5 Rutas en `api/` y en `npm run dev`
-- [ ] 1.6 `docs/despliegue.md`: contrato, variable y alta de un club
+- [x] 1.1 `logoUrl` opcional en el contrato (D1); pruebas de dirección mal escrita, demasiado larga y repetición de la creación
+- [x] 1.2 `PARTNER_LOGO_URLS` en el adaptador de la plataforma y comprobación del prefijo (D3); pruebas de otro club, `http`, `..`, usuario en la dirección, prefijo mal escrito y sin variable
+- [x] 1.3 `logos` en el registro de edición y en el que se importa (D2); pruebas de que sobrevive a envíos y relevo, y de que un partido sin escudos se guarda igual que antes
+- [x] 1.4 `GET /api/logo/<código>/<A|B>` (D4); pruebas de tipo por contenido, SVG, tamaño sin `Content-Length`, tiempo agotado, redirección, 404 y límites
+- [x] 1.5 Rutas en `api/` y en `npm run dev`
+- [x] 1.6 `docs/despliegue.md`: contrato, variable y alta de un club
 
 ## 2. Windows: importar con los escudos
 

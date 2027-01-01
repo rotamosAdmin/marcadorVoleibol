@@ -31,6 +31,7 @@ El código está en [`web/src/server/`](../web/src/server) y usa las reglas de `
 | `DELETE /api/matches/<id>` | Borra el partido de la nube (sus tres claves), solo si el dispositivo del cuerpo es el que tiene el control. Un secreto falso, un dispositivo sin el control y un partido que no existe dan lo mismo: 403. | 204, 400, 403, 429, 503 |
 | `GET /api/live/<código>` | Resumen público para seguir el partido (L5). | 200, 404, 429, 503 |
 | `GET /api/log/<código>` | Registro completo, para importarlo en el escritorio (L7). | 200, 404, 429, 503 |
+| `GET /api/logo/<código>/<A o B>` | Imagen del escudo de un equipo, si el partido lo ha creado un club que lo ha dado. Ver [Escudos](#escudos). | 200, 404, 429, 502, 503 |
 | `POST /api/partner/matches` | La aplicación de un club crea un partido preparado. Ver [Aplicaciones de los clubes](#aplicaciones-de-los-clubes). | 201, 200, 400, 401, 403, 413, 429, 503 |
 | `GET /api/partner/matches/<id>` | La aplicación de un club consulta cómo va. | 200, 401, 403, 429, 503 |
 
@@ -45,8 +46,8 @@ Una ruta que existe con un método que no admite da 405 con la cabecera `Allow`.
 - **Datos guardados.** Solo nombres y colores de los equipos, formato y reglas, pausas si se han cambiado, saque inicial, punto de partida si se empezó a anotar ya comenzado, cronología con la hora real y revisión. El servidor descarta todo lo demás (también el id del partido, que forma parte del enlace de edición), rechaza los eventos con tiempo de vídeo y calcula él mismo el resumen público.
 - **Partido ya comenzado.** Lleva `initialState`: set, sets anteriores, tanteo, saque y tiempos muertos con los que se empezó a anotar. Falta si se anota desde el set 1 a 0-0. Da 400 si no se puede dar con las reglas del partido o no coincide con el primer `set_start` y `firstServe`. También si falta y el primer `set_start` no es el del set 1 a 0-0: es lo que enviaría una versión anterior de la web que tomase el control, y la nube conserva lo que tenía.
 - **Caducidad.** Cada partido son tres claves (`live:edit:<id>`, `live:summary:<código>` y `live:log:<código>`) que caducan 30 días después de la última modificación. Cada envío y cada relevo renuevan la caducidad.
-- **Caché (L5).** El resumen se envía con `Cache-Control: public, max-age=0, s-maxage=2, stale-while-revalidate=8`: la CDN de Vercel lo sirve 2 s sin llamar a la función. El navegador recibe `public, max-age=0` y la cabecera `X-Vercel-Cache` dice si vino de la caché (`HIT`, `STALE`) o no (`MISS`). Lo demás va con `no-store`.
-- **CORS.** Las dos lecturas por código admiten cualquier origen, para que el ejecutable, que se sirve desde `127.0.0.1`, pueda importar.
+- **Caché (L5).** El resumen se envía con `Cache-Control: public, max-age=0, s-maxage=2, stale-while-revalidate=8`: la CDN de Vercel lo sirve 2 s sin llamar a la función. El navegador recibe `public, max-age=0` y la cabecera `X-Vercel-Cache` dice si vino de la caché (`HIT`, `STALE`) o no (`MISS`). La CDN guarda cada escudo un día (`s-maxage=86400`). Lo demás va con `no-store`.
+- **CORS.** Las lecturas por código admiten cualquier origen, para que el ejecutable, que se sirve desde `127.0.0.1`, pueda importar.
 - **Límites (L9).** Con ventana deslizante, en la misma base de datos con `@upstash/ratelimit`, y contados por red de origen (la IPv4, o el `/64` de una IPv6), salvo los topes globales y el de cada club. Son los de `LIMITS` en [`rate-limits.ts`](../web/src/server/rate-limits.ts); al pasarlos, la respuesta es 429:
 
   | Regla | Límite | Qué cuenta |
@@ -56,7 +57,7 @@ Una ruta que existe con un método que no admite da 405 con la cabecera `Allow`.
   | `partnerCreateAll` | 30 por día, **entre todos los clubes** | Partidos nuevos de las aplicaciones de los clubes (`POST /api/partner/matches`). No afecta al público |
   | `partner` | 60 por minuto y club | Peticiones de la aplicación de un club, por el nombre de su credencial: salen de servidores con direcciones compartidas. Las que no llevan una credencial válida dan 401 sin consultar la base de datos |
   | `write` | 900 por hora | Envíos, relevos y comprobaciones de partidos guardados (`PUT`, `POST …/control`, `GET /api/matches/<id>`): un dispositivo envía unos 130 por hora, así que caben varias pistas en la misma wifi |
-  | `read` | 60 por minuto | Lecturas del resumen y del registro por código |
+  | `read` | 60 por minuto | Lecturas del resumen, del registro y de los escudos por código |
   | `delete` | 30 por hora | Borrados (`DELETE /api/matches/<id>`) |
   | `miss` | 10 cada 10 minutos | Códigos que no existen. Al llegar, se rechazan todas las lecturas (429) hasta que pasa la ventana |
 
@@ -75,7 +76,14 @@ La aplicación genera el id (un UUID en minúsculas) y el secreto (16 bytes alea
 ```json
 {
   "id": "0b9d7c2e-5a1f-4a0e-9a3b-2c5d6e7f8a9b",
-  "teams": { "A": { "name": "CV Marea", "color": "#0f766e" }, "B": { "name": "CV Norte" } },
+  "teams": {
+    "A": {
+      "name": "CV Marea",
+      "color": "#0f766e",
+      "logoUrl": "https://<proyecto>.supabase.co/storage/v1/object/public/club/escudo.png"
+    },
+    "B": { "name": "CV Norte" }
+  },
   "bestOf": 5,
   "playAllSets": false
 }
@@ -83,7 +91,7 @@ La aplicación genera el id (un UUID en minúsculas) y el secreto (16 bytes alea
 
 | Campo | Valor |
 |---|---|
-| `teams.A`, `teams.B` | El local y el visitante. `name`, de 1 a 100 caracteres; `color`, opcional, `#rrggbb` (si falta, el de por defecto) |
+| `teams.A`, `teams.B` | El local y el visitante. `name`, de 1 a 100 caracteres; `color`, opcional, `#rrggbb` (si falta, el de por defecto); `logoUrl`, opcional, la dirección del escudo ([Escudos](#escudos)) |
 | `bestOf` | `3`, `5` o `"friendly"` |
 | `playAllSets` | Opcional: jugar todos los sets. En un amistoso no puede ser `true` |
 
@@ -98,6 +106,18 @@ Responde 201, o 200 si ya existía; entonces no cambia nada, aunque los datos se
 ```
 
 El partido queda sin empezar: ningún dispositivo lo anota hasta que alguien abre `editUrl`, que muestra el formulario con estos datos, y pulsa **Empezar a anotar**. En una versión de prueba, los enlaces llevan la dirección de esa versión.
+
+#### Escudos
+
+`logoUrl` es una dirección `https` de 500 caracteres como máximo, también con los caracteres especiales codificados, y tiene que estar en el almacenamiento registrado para ese club en `PARTNER_LOGO_URLS`. Si no es así, o está mal escrita, **el partido se crea igual, sin ese escudo**, y la respuesta no lo dice: para saber si se ha admitido, mirar `logos` en `GET /api/log/<código>`. Repetir la creación no cambia los escudos de la primera vez.
+
+Solo se guarda la dirección, junto al partido y no dentro de él, así que se conserva aunque el móvil que anota no la conozca. `GET /api/log/<código>` la da en `logos` (`{ "A": "https://…", "B": "https://…" }`, solo con los equipos que tienen; sin ninguno, falta).
+
+`GET /api/logo/<código>/A` (o `B`) descarga la imagen y la devuelve:
+
+- Solo PNG, JPEG o WebP, comprobados por su contenido, no por lo que diga el almacenamiento. SVG no.
+- 1 MB y 5 segundos como máximo, y sin seguir redirecciones.
+- 404 si el partido no existe o el equipo no tiene escudo, y 502 `{"error":"logo_unavailable"}` si no se puede descargar o no es una imagen admitida.
 
 #### Consultar: `GET /api/partner/matches/<id>`
 
@@ -149,16 +169,20 @@ Los tipos están en [`web/src/domain/partner-match.ts`](../web/src/domain/partne
 
 2. Guardar la credencial, en claro, solo en la instalación de Rotamos de ese club. No se guarda en ningún otro sitio.
 3. En **Settings** → **Environment Variables** del proyecto en Vercel, añadir `nombre:resumen` a `PARTNER_TOKENS`, separado por una coma de los que haya. El nombre lleva letras sin tilde, números, `-` y `_`. La variable es *Sensitive* y no se puede leer después: hay que escribir la lista entera, así que conviene guardar aparte los resúmenes, que no sirven para entrar.
-4. Publicar de nuevo.
+4. Para que sus partidos lleven los escudos, añadir `nombre=prefijo` a `PARTNER_LOGO_URLS`, también separado por comas. El nombre es el mismo de `PARTNER_TOKENS` y el prefijo, la parte pública del almacenamiento de su Supabase, con la barra final: `https://<proyecto>.supabase.co/storage/v1/object/public/`. Sin esta entrada, sus partidos se crean sin escudos.
+5. Publicar de nuevo.
 
 Para **cambiar** una credencial sin cortes, añadir otra entrada con el mismo nombre, publicar, cambiarla en Rotamos y quitar la antigua. Para **retirar** un club, quitar su entrada y publicar de nuevo: sus peticiones dan 401, los demás clubes siguen igual y los partidos que ya creó se pueden seguir anotando y viendo con sus enlaces.
 
-Una entrada mal escrita se descarta, sin afectar a las demás, y deja en los registros de Vercel una línea con su posición.
+Una entrada mal escrita de cualquiera de las dos variables se descarta, sin afectar a las demás, y deja en los registros de Vercel una línea con su posición.
 
-Para probar en local, `npm run dev` lee la misma variable:
+Para dejar de recibir escudos, de un club o de todos, quitar su entrada o la variable y publicar de nuevo: los partidos ya creados conservan los suyos.
+
+Para probar en local, `npm run dev` lee las mismas variables:
 
 ```bash
-PARTNER_TOKENS="prueba:$(printf %s secreto | openssl dgst -sha256 -r | cut -d' ' -f1)" npm run dev
+PARTNER_TOKENS="prueba:$(printf %s secreto | openssl dgst -sha256 -r | cut -d' ' -f1)" \
+PARTNER_LOGO_URLS="prueba=https://<proyecto>.supabase.co/storage/v1/object/public/" npm run dev
 ```
 
 ### De dónde sale la IP
@@ -173,16 +197,16 @@ La lógica de la API (`live-api.ts`) no lee cabeceras de proxy: recibe el origen
 Basta con un adaptador nuevo, como `vercel.ts`, que:
 
 1. Saque la IP de lo que garantice esa plataforma, nunca de una cabecera que pueda poner quien llama (en Cloudflare Workers, `CF-Connecting-IP`, no el primer valor de `X-Forwarded-For`), y la pase por `networkOf`.
-2. Cree el almacén y los límites con las credenciales de la plataforma (`redisStore` y `upstashLimits` funcionan por HTTP en cualquier sitio), y le pase los clubes de `PARTNER_TOKENS` (`parsePartners`) y la dirección de la web.
+2. Cree el almacén y los límites con las credenciales de la plataforma (`redisStore` y `upstashLimits` funcionan por HTTP en cualquier sitio), y le pase los clubes de `PARTNER_TOKENS` (`parsePartners`), su almacenamiento de `PARTNER_LOGO_URLS` (`parseLogoSources`) y la dirección de la web.
 3. Llame a `route` (`live-router.ts`) con la petición y el origen. `route` ya responde 405, 404 y 503 y registra los fallos sin datos.
 
-Después, cambiar `web/vite.server.config.ts` (destino y salida), sustituir `api/` y `vercel.json`, y resolver la caché del resumen, que hoy guarda la CDN de Vercel por su `s-maxage`. `live-api.ts`, `live-router.ts`, el almacén, los límites y el cliente no cambian.
+Después, cambiar `web/vite.server.config.ts` (destino y salida), sustituir `api/` y `vercel.json`, y resolver la caché del resumen y de los escudos, que hoy guarda la CDN de Vercel por su `s-maxage`. `live-api.ts`, `live-router.ts`, el almacén, los límites y el cliente no cambian.
 
 ## Base de datos
 
 Upstash Redis, instalada desde el Marketplace de Vercel en el proyecto `volleyscore-studio`, con el plan gratuito, sin pago por uso y en Frankfurt (`eu-central-1`). Si se agota la cuota del mes, fallan el directo y la importación por código hasta el mes siguiente (las funciones responden 503); anotar en el móvil sigue funcionando.
 
-Se llama `volleyscore-directo` y está en **Storage**, pero **no está conectada** al proyecto: la conexión crea las variables como *Config*, visibles en el panel, y no se pueden editar ni convertir en Secret. En su lugar, el proyecto tiene dos variables propias, de tipo **Sensitive** y solo en *Production* y *Preview* (`PARTNER_TOKENS`, la tercera, es opcional y está en [Dar de alta un club](#dar-de-alta-un-club)):
+Se llama `volleyscore-directo` y está en **Storage**, pero **no está conectada** al proyecto: la conexión crea las variables como *Config*, visibles en el panel, y no se pueden editar ni convertir en Secret. En su lugar, el proyecto tiene dos variables propias, de tipo **Sensitive** y solo en *Production* y *Preview* (otras dos, `PARTNER_TOKENS` y `PARTNER_LOGO_URLS`, son opcionales y están en [Dar de alta un club](#dar-de-alta-un-club)):
 
 | Variable | Valor |
 |---|---|

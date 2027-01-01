@@ -1,6 +1,6 @@
 // Validación de lo que envía la aplicación de un club para crear un partido (`integrar-con-rotamos`, D1).
 import { isCloudId } from '../domain/live-cloud';
-import type { PartnerMatchRequest } from '../domain/partner-match';
+import type { PartnerMatchRequest, PartnerTeam } from '../domain/partner-match';
 import { MAX_NAME_LENGTH } from '../domain/presentation';
 import type { BestOf, Color } from '../domain/project';
 import { color, flag, invalid, object, oneOf, optional, perTeam, string, withoutMissing } from './parsers';
@@ -10,9 +10,11 @@ const fields = withoutMissing(
     id: string(isCloudId),
     teams: perTeam(
       withoutMissing(
-        object<{ name: string; color?: Color }>({
+        object<PartnerTeam>({
           name: string((value) => value.trim() !== '' && value.length <= MAX_NAME_LENGTH),
           color: optional<Color | undefined>(color, undefined),
+          // Un escudo mal escrito no impide anotar: se descarta (D1 de `escudos-desde-rotamos`).
+          logoUrl: (value) => (typeof value === 'string' ? value : undefined),
         }),
       ),
     ),

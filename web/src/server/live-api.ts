@@ -3,7 +3,7 @@
 // `dev-api.ts`), y devuelven la respuesta. Las rutas están en `live-router.ts`.
 //
 // Claves de cada partido, todas con la misma caducidad, renovada en cada envío, y que se borran juntas:
-// - `live:edit:<id>`: resumen del secreto, dispositivo que anota, código y revisión;
+// - `live:edit:<id>`: resumen del secreto, dispositivo que anota, código, revisión y escudos;
 // - `live:summary:<código>`: el resumen público;
 // - `live:log:<código>`: el registro, para importarlo o seguir anotando tras un relevo.
 import {
@@ -19,6 +19,7 @@ import {
   type CloudMatchRecord,
   type MatchCheck,
   type MatchConflict,
+  type MatchLogos,
   type MatchSaved,
 } from '../domain/live-cloud';
 import { DEFAULT_TEAM_COLORS } from '../domain/create-project';
@@ -30,6 +31,7 @@ import type { TeamId } from '../domain/project';
 import { parseCloudMatch } from '../format/cloud-match';
 import { parsePartnerMatch } from '../format/partner-match';
 import type { LiveStore } from './live-store';
+import { allowedLogos, downloadLogo, type LogoImage, type PartnerLogoSource } from './partner-logos';
 import type { Partner } from './partners';
 import { EVERYONE, type RateLimits } from './rate-limits';
 
@@ -43,7 +45,9 @@ export const MAX_BODY_BYTES = 96 * 1024;
 
 /** Lo sirve la CDN unos segundos: con cincuenta familias mirando, la base de datos apenas lo nota. */
 export const SUMMARY_CACHE = 'public, max-age=0, s-maxage=2, stale-while-revalidate=8';
-/** Para que el ejecutable, que se sirve desde otro origen, pueda leer el registro. */
+/** La CDN guarda cada escudo un día: volver a importar no lo descarga otra vez. */
+export const LOGO_CACHE = 'public, max-age=0, s-maxage=86400';
+/** Para que el ejecutable, que se sirve desde otro origen, pueda leer el registro y los escudos. */
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 
 interface EditRecord {
@@ -56,6 +60,8 @@ interface EditRecord {
   readonly deviceId: string | null;
   readonly code: string;
   readonly revision: number;
+  /** Direcciones ya comprobadas de los escudos; falta si no hay ninguno (D2 de `escudos-desde-rotamos`). */
+  readonly logos?: MatchLogos;
 }
 
 const keys = {
@@ -73,6 +79,10 @@ export interface LiveApiOptions {
   readonly newCode?: () => string;
   /** Aplicaciones de los clubes; sin ninguna, sus rutas responden 401 y lo demás no cambia. */
   readonly partners?: readonly Partner[];
+  /** Almacenamiento de cada club: solo se admiten escudos de ahí. Sin ninguno, no hay escudos. */
+  readonly logoSources?: readonly PartnerLogoSource[];
+  /** Descarga un escudo; `null` si no se puede o no es una imagen admitida. */
+  readonly fetchLogo?: (url: string) => Promise<LogoImage | null>;
   /** Dirección de la web, para los enlaces que se dan a los clubes. */
   readonly webUrl?: string;
 }
@@ -93,11 +103,14 @@ export function liveApi({
   limits,
   newCode = newReadCode,
   partners = [],
+  logoSources = [],
+  fetchLogo = downloadLogo,
   webUrl = PUBLIC_WEB_URL,
 }: LiveApiOptions) {
   /** Guarda el partido con su resumen y renueva la caducidad, si nadie lo ha cambiado antes. */
   const save = (id: string, before: string | null, edit: EditRecord, match: CloudMatch) => {
-    const record: CloudMatchRecord = { code: edit.code, match };
+    const { code, logos } = edit;
+    const record: CloudMatchRecord = { code, match, ...(logos && { logos }) };
     return store.commit({
       conditions: [
         { key: keys.edit(id), expected: before },
@@ -120,7 +133,11 @@ export function liveApi({
     id: string,
     keyHash: string,
     dailyLimit: 'createAll' | 'partnerCreateAll',
-    { deviceId, match }: { readonly deviceId: string | null; readonly match: CloudMatch },
+    {
+      deviceId,
+      match,
+      logos,
+    }: { readonly deviceId: string | null; readonly match: CloudMatch; readonly logos?: MatchLogos | undefined },
   ): Promise<{ readonly edit: EditRecord; readonly status: 200 | 201 } | Response> => {
     let counted = false;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -132,7 +149,13 @@ export function liveApi({
       // Solo cuenta para el tope global lo que de verdad se va a crear.
       if (!counted && !(await limits.hit(dailyLimit, EVERYONE))) return tooManyRequests();
       counted = true;
-      const edit: EditRecord = { keyHash, deviceId, code: newCode(), revision: match.revision };
+      const edit: EditRecord = {
+        keyHash,
+        deviceId,
+        code: newCode(),
+        revision: match.revision,
+        ...(logos && { logos }),
+      };
       if (await save(id, null, edit, match)) return { edit, status: 201 };
     }
     return busy();
@@ -205,7 +228,8 @@ export function liveApi({
       const wanted = parseRequest(body);
       if (!wanted) return badRequest();
       const match = preparedMatch(wanted);
-      const created = await createOnce(wanted.id, keyHash, 'partnerCreateAll', { deviceId: null, match });
+      const logos = allowedLogos(partner, wanted.teams, logoSources);
+      const created = await createOnce(wanted.id, keyHash, 'partnerCreateAll', { deviceId: null, match, logos });
       if (created instanceof Response) return created;
       const { edit, status } = created;
       return json<PartnerMatchLinks>(
@@ -360,6 +384,28 @@ export function liveApi({
       if (result.value === null) return notFound();
       return new Response(result.value, { headers: { ...jsonHeaders('no-store'), ...CORS } });
     },
+
+    /**
+     * `GET /api/logo/<código>/<A|B>`: la imagen del escudo (D4 de `escudos-desde-rotamos`), que se descarga
+     * del almacenamiento del club. Un partido sin ese escudo no cuenta como un código que no existe.
+     */
+    async readLogo(_request: Request, client: Client, code: string, team: string): Promise<Response> {
+      const result = await readByCode(client, code, keys.log);
+      if (!result) return tooManyRequests();
+      if (result.value === null || (team !== 'A' && team !== 'B')) return notFound();
+      const url = (JSON.parse(result.value) as CloudMatchRecord).logos?.[team];
+      if (!url) return notFound();
+      const image = await fetchLogo(url);
+      if (!image) return badGateway();
+      return new Response(image.bytes, {
+        headers: {
+          'Content-Type': image.type,
+          'Cache-Control': LOGO_CACHE,
+          'X-Content-Type-Options': 'nosniff',
+          ...CORS,
+        },
+      });
+    },
   };
 }
 
@@ -469,4 +515,6 @@ const notFound = () => error(404, 'not_found', CORS);
 const tooManyRequests = () => error(429, 'rate_limited', { ...CORS, 'Retry-After': '60' });
 /** El partido pasa del tamaño que admite la nube (D7): no sirve reintentarlo. */
 const tooLarge = () => error(413, 'too-large');
+/** El escudo no se puede descargar o no es una imagen admitida. */
+const badGateway = () => error(502, 'logo_unavailable', CORS);
 const busy = () => error(503, 'busy');

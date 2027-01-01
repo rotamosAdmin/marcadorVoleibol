@@ -2,7 +2,12 @@
 // (`dev-api.ts`) y las pruebas; los ficheros de `api/` existen solo porque Vercel quiere uno por ruta.
 import { preflight, type Client, type LiveApi } from './live-api';
 
-type Handler = (api: LiveApi, request: Request, client: Client, param: string) => Promise<Response> | Response;
+type Handler = (
+  api: LiveApi,
+  request: Request,
+  client: Client,
+  ...params: readonly string[]
+) => Promise<Response> | Response;
 
 const ROUTES: readonly {
   readonly pattern: RegExp;
@@ -37,6 +42,13 @@ const ROUTES: readonly {
     pattern: /^\/api\/log\/([^/]+)\/?$/,
     methods: { GET: (api, request, client, code) => api.readLog(request, client, code), OPTIONS: preflight },
   },
+  {
+    pattern: /^\/api\/logo\/([^/]+)\/([^/]+)\/?$/,
+    methods: {
+      GET: (api, request, client, code = '', team = '') => api.readLogo(request, client, code, team),
+      OPTIONS: preflight,
+    },
+  },
 ];
 
 /** La respuesta de la ruta que corresponda: 404 si no hay ninguna y 405 si no admite el método. */
@@ -51,7 +63,7 @@ export async function routeLiveApi(api: LiveApi, request: Request, client: Clien
     }
     // Un segmento que no se puede decodificar es un código o id sin forma válida: 404 en las lecturas
     // y 403 en las de edición, como cualquier otro.
-    return handle(api, request, client, safeDecode(match[1] ?? '') ?? '');
+    return handle(api, request, client, ...match.slice(1).map((segment) => safeDecode(segment) ?? ''));
   }
   return error(404, 'not_found');
 }

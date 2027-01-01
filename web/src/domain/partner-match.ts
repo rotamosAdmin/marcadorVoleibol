@@ -6,10 +6,22 @@ import { liveLog, viewLiveMatch } from './live-match';
 import { replay, type MatchStep } from './match-state';
 import type { BestOf, Color, PerTeam, Score, TeamId, Timestamp } from './project';
 
+export const MAX_LOGO_URL_LENGTH = 500;
+
+export interface PartnerTeam {
+  readonly name: string;
+  readonly color?: Color;
+  /**
+   * Dirección `https` del escudo, de `MAX_LOGO_URL_LENGTH` caracteres como máximo, en el almacenamiento
+   * del club. Si no lo es, el partido se crea sin él (D1 de `escudos-desde-rotamos`).
+   */
+  readonly logoUrl?: string;
+}
+
 /** `POST /api/partner/matches`. El equipo A es el local. */
 export interface PartnerMatchRequest {
   readonly id: string;
-  readonly teams: PerTeam<{ readonly name: string; readonly color?: Color }>;
+  readonly teams: PerTeam<PartnerTeam>;
   readonly bestOf: BestOf;
   readonly playAllSets?: boolean;
 }
